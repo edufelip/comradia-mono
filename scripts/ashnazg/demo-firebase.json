@@ -1,0 +1,17 @@
+{
+  "project_info": {
+    "project_number": "123456789000",
+    "project_id": "demo-comradia",
+    "storage_bucket": "demo-comradia.appspot.com"
+  },
+  "client": [
+    {
+      "client_info": {
+        "mobilesdk_app_id": "1:123456789000:android:0000000000000000000000",
+        "android_client_info": { "package_name": "com.edufelip.comradia.dev" }
+      },
+      "api_key": [{ "current_key": "demo-emulator-only" }]
+    }
+  ],
+  "configuration_version": "1"
+}
