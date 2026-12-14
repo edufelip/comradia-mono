@@ -13,7 +13,7 @@ class SmokeTest(unittest.TestCase):
             replies.append({"snapshotId": i + 7, "truncated": False, "nodes": [
                 {"id": 42, "testId": name, "rect": [4, 8, 52, 90],
                  "enabled": True, "clickable": True} for name in names]})
-            if smoke.FLOW[i][0] == "tap":
+            if smoke.FLOW[i][0] in ("tap", "back"):
                 replies.append({"settled": True})
         client.call.side_effect = replies
         return client
@@ -26,8 +26,11 @@ class SmokeTest(unittest.TestCase):
         smoke.journey(client, lambda: True)
         expected = [(i + 7, 42) for i, (op, _) in enumerate(smoke.FLOW) if op == "tap"]
         self.assertTrue(expected)
+        actions = [c.args[1] for c in client.call.call_args_list if c.args[0] == "ui_act"]
+        self.assertEqual(actions[-1], {"action": "back"})
+        self.assertEqual(len(actions), len(expected) + 1)
         self.assertEqual([(c.args[1]["target"]["snapshotId"], c.args[1]["target"]["id"])
-                          for c in client.call.call_args_list if c.args[0] == "ui_act"], expected)
+                          for c in client.call.call_args_list if c.args[0] == "ui_act" and c.args[1]["action"] == "tap"], expected)
         self.assertEqual(sum(c.args[0] == "ui_snapshot" for c in client.call.call_args_list), len(ids))
 
     def test_ambiguous_or_truncated_never_taps(self):
@@ -70,6 +73,18 @@ class SmokeTest(unittest.TestCase):
                 smoke.run(emu, lambda: harness, Mock(), (), "dev.apk")
             self.assertNotIn("PASS", log.getvalue())
         emu.stop.assert_called_once()
+
+    def test_back_requires_current_screen_and_a_settled_transition(self):
+        with patch.object(smoke, "FLOW", (("back", "close"), ("see", "home"))):
+            client = self.client([["close"]])
+            with patch("smoke.time.sleep", side_effect=TimeoutError), self.assertRaises(TimeoutError):
+                smoke.journey(client, lambda: False)
+            client.call.assert_called_once_with("ui_snapshot")
+            client = self.client([["close"]])
+            client.call.side_effect = [next(client.call.side_effect), {"settled": False}]
+            with self.assertRaisesRegex(RuntimeError, "Unsettled Android Back"):
+                smoke.journey(client, lambda: True)
+            self.assertEqual(client.call.call_count, 2)
 
     def test_unsettled_tap_is_not_retried(self):
         with patch.object(smoke, "FLOW", (("tap", "next"), ("see", "done"))):
