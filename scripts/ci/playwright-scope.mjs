@@ -11,7 +11,7 @@ const wallet = {
 const routes = [
   [/^(features\/welcome\/|app\/\(auth\)\/welcome\.tsx$)/, ['sign-in', 'a11y', 'gamification']],
   [/^(features\/discovery\/|app\/\(tabs\)\/discover\.tsx$)/, ['discover', 'match-chat', 'safety', 'photos', 'private-beta', 'a11y']],
-  [/^(features\/chat\/|app\/chat\/)/, ['chat-history', 'match-chat', 'safety', 'a11y']],
+  [/^(features\/chat\/|app\/chat\/)/, ['chat-history', 'match-chat', 'safety', 'photos', 'a11y']],
   [/^(features\/matches\/|app\/match\/|app\/\(tabs\)\/matches\.tsx$)/, ['match-chat', 'chat-history', 'safety', 'photos', 'gamification']],
   [/^(features\/profile\/|app\/\(tabs\)\/profile\.tsx$)/, ['photos', 'onboarding', 'discover', 'match-chat', 'private-beta', 'safety', 'a11y', 'gamification']],
   [/^(features\/gamification\/|app\/cravos\.tsx$|app\/conquista\/)/, ['match-chat', 'private-beta', 'gamification']],

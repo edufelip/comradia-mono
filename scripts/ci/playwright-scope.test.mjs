@@ -79,3 +79,8 @@ test('distribution is manual and every selected browser job contributes to the r
   assert.match(mobile, /needs\.e2e-web\.result/);
   assert.doesNotMatch(mobile, /macos-|self-hosted/);
 });
+
+test('chat-only changes exercise the portrait in the chat header', () => {
+  const { include } = matrixFor(['apps/mobile/app/chat/[id].tsx']);
+  assert.match(include[0].args, /photos\.spec\.ts/);
+});
