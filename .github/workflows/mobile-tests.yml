@@ -3,12 +3,18 @@ name: Mobile tests
 on:
   # Every PR runs this, so branch protection can require it.
   pull_request:
+  workflow_dispatch:
+  schedule:
+    - cron: '23 5 * * *'
   push:
-    branches: [develop, main]
-    paths: ['apps/mobile/**', 'apps/firebase/**', '.github/workflows/mobile-tests.yml']
+    branches: [develop, main, 'release/**', 'hotfix/**']
+    paths: ['apps/mobile/**', 'apps/firebase/**', 'scripts/ci/**', '.github/workflows/mobile-tests.yml']
+
+permissions:
+  contents: read
 
 concurrency:
-  group: mobile-tests-${{ github.ref }}
+  group: mobile-tests-${{ github.event_name }}-${{ github.ref }}
   cancel-in-progress: true
 
 defaults:
@@ -37,23 +43,38 @@ jobs:
       - run: yarn test
       - run: yarn test:component:coverage
 
+  scope:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    outputs:
+      matrix: ${{ steps.plan.outputs.matrix }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+      - run: node --test scripts/ci/playwright-scope.test.mjs
+        working-directory: .
+      - id: plan
+        working-directory: .
+        env:
+          BASE: ${{ github.base_ref || github.ref_name }}
+          BEFORE: ${{ github.event.pull_request.base.sha || github.event.before }}
+          AFTER: ${{ github.event.pull_request.head.sha || github.sha }}
+        run: node scripts/ci/playwright-scope.mjs >> "$GITHUB_OUTPUT"
+
   e2e-web:
+    needs: scope
     name: ${{ matrix.name }}
     # Each suite gets a fresh VM so a Firestore process left by one suite cannot block the next.
     runs-on: ubuntu-latest
     timeout-minutes: 30
     strategy:
       fail-fast: false
-      matrix:
-        include:
-          - suite: web
-            name: E2E (Playwright web)
-            args: ''
-            gamification: '0'
-          - suite: cravos
-            name: E2E (Cravos wallet)
-            args: tests/e2e/gamification.spec.ts --project=iphone-chromium --project=iphone-webkit --workers=1
-            gamification: '1'
+      matrix: ${{ fromJSON(needs.scope.outputs.matrix) }}
     steps:
       - uses: actions/checkout@v4
       # Playwright starts the Firebase emulators (`yarn --cwd ../firebase emulators`),
@@ -73,8 +94,11 @@ jobs:
       - run: yarn install --frozen-lockfile
         working-directory: apps/firebase
       - run: npx playwright install --with-deps chromium webkit
-      - run: yarn test:e2e ${{ matrix.args }}
+      - run: |
+          read -r -a args <<< "$TEST_ARGS"
+          yarn test:e2e "${args[@]}"
         env:
+          TEST_ARGS: ${{ matrix.args }}
           CI: '1'
           E2E_GAMIFICATION: ${{ matrix.gamification }}
       - if: failure()
@@ -85,3 +109,16 @@ jobs:
             apps/mobile/playwright-report
             apps/mobile/test-results
           retention-days: 7
+
+  e2e-gate:
+    name: E2E (Playwright web)
+    if: always()
+    needs: [scope, e2e-web]
+    runs-on: ubuntu-latest
+    timeout-minutes: 2
+    steps:
+      - working-directory: .
+        env:
+          SCOPE: ${{ needs.scope.result }}
+          BROWSERS: ${{ needs.e2e-web.result }}
+        run: test "$SCOPE" = success && test "$BROWSERS" = success
