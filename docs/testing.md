@@ -131,20 +131,30 @@ Gotchas:
 
 ## CI
 
-The repo is public, so every job runs on free GitHub-hosted `ubuntu-latest` runners. Each job gets its own VM, so the fixed emulator and web-server ports (9099, 8089, 9199, 8199) never clash. `setup-node` caches yarn per lockfile.
+Public PR checks run on GitHub-hosted `ubuntu-latest` runners. Each job gets its own VM, so the fixed emulator and web-server ports (9099, 8089, 9199, 8199) never clash. `setup-node` caches yarn per lockfile.
 
 - Workflows from forks need approval before they run (Settings → Actions → "Require approval for all external contributors"). Never add a self-hosted runner to this repo: a fork PR could run code on it.
-- Only the App Distribution workflows use secrets, and they run only on `push` to `develop` or by hand, never on `pull_request`. Keep it that way for any new job with secrets.
-- **iOS jobs** need a Mac: run them on GitHub-hosted `macos-15` (free for public repos) and gate each with the repo variable `IOS_CI_ENABLED` (`if: vars.IOS_CI_ENABLED == 'true'`).
+- App Distribution credentials are only used on manual dispatch. Keep PRs free of secrets.
+- **Signed iOS builds** run on GitHub-hosted `macos-15` with `IOS_CI_ENABLED=true`. Ashnazg smoke checks remain separate from PRs. No iOS job runs on a schedule or a local Mac.
 
 | Workflow | Runs when | Jobs |
 | --- | --- | --- |
-| `.github/workflows/mobile-tests.yml` | every PR; pushes to `develop` / `main` touching `apps/mobile/**` or `apps/firebase/**` | `checks` (typecheck, lint, format, unit, component + coverage) and `e2e-web` (the main Playwright suite and the Cravos wallet journey run on separate VMs with separate failure reports) |
+| `.github/workflows/mobile-tests.yml` | every PR, relevant pushes to `develop`, `main`, `release/**` and `hotfix/**`, nightly at 05:23 UTC and manual | typecheck, lint, format, unit and component coverage, alongside a separate required Playwright result |
 | `.github/workflows/firebase-rules.yml` | every PR; pushes to `develop` / `main` touching `apps/firebase/**` or `apps/mobile/features/profile/profile-schema.ts` | `yarn test` in `apps/firebase`: rules tests under a Firestore emulator |
-| `.github/workflows/mobile-firebase-distribution-android.yml` | pushes to `develop` touching `apps/mobile/**`; manual | dev release APK (arm64, React Native debug key) to Firebase App Distribution, group `base-group` |
+| `.github/workflows/mobile-firebase-distribution-android.yml` | manual only | dev release APK (arm64, React Native debug key) to Firebase App Distribution, group `base-group` |
 | `.github/workflows/mobile-firebase-distribution-ios.yml` | the same, when `IOS_CI_ENABLED` is `true` | dev Ad Hoc IPA on `macos-15` to Firebase App Distribution, group `base-group` |
 
+### Playwright selection
+
+Every PR runs the welcome and two-account journeys in all three web projects. The two-account test signs up, completes onboarding, matches two people and verifies chat after a reload. On PRs into `develop` and on pushes there, `scripts/ci/playwright-scope.mjs` adds journeys for each changed feature. Documentation and website-only changes need only smoke coverage. A wallet, admin, profile, welcome or matches change also runs the Cravos journey on a separate VM with its treatment enabled.
+
+Changes spanning three or more mobile areas or touching shared code, Firebase, dependencies, CI or unrecognized paths select the full suite, including Cravos. Missing or empty diffs do the same. Releases, hotfixes, other PR targets, nightly runs and **Actions → Mobile tests → Run workflow** always run the full web suite. Nightly runs use the default branch.
+
+The required **E2E (Playwright web)** result fails if selection or any selected browser job fails or is skipped. Keep that check name unchanged. Run `node --test scripts/ci/playwright-scope.test.mjs` from the repo root when changing the selection rules.
+
 ### App Distribution builds
+
+Use **Actions → Android Firebase Distribution** or **iOS Firebase Distribution → Run workflow** to send a tester build. Pushes and nightly checks do not distribute builds.
 
 Both workflows run `expo prebuild` for the dev variant (`com.edufelip.comradia.dev`, Firebase project `comradia-dev`) and upload with the `app-distribution-ci` service account (App Distribution Admin on `comradia-dev`). Testers in the App Distribution group `base-group` get each build.
 

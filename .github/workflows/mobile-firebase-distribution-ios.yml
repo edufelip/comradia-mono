@@ -1,16 +1,11 @@
 name: iOS Firebase Distribution
 
 # Builds the dev variant (com.edufelip.comradia.dev, Firebase project comradia-dev) as an Ad Hoc IPA
-# and sends it to the App Distribution group base-group. Only devices in the Ad Hoc profile can
-# install it. Gated by the repo variable IOS_CI_ENABLED; secrets are only read on push and manual
-# runs, never on pull requests (docs/testing.md, "CI").
+# and sends it to the App Distribution group base-group.
+# Only devices in the Ad Hoc profile can install it. Requires IOS_CI_ENABLED.
+# Only manual runs read credentials (docs/testing.md, "CI").
 on:
   workflow_dispatch: {}
-  push:
-    branches: [develop]
-    paths:
-      - 'apps/mobile/**'
-      - '.github/workflows/mobile-firebase-distribution-ios.yml'
 
 permissions:
   contents: read
@@ -44,7 +39,7 @@ jobs:
       - name: Select Xcode 26
         run: |
           set -euo pipefail
-          xcode_app=$(ls -d /Applications/Xcode_26*.app 2>/dev/null | sort -V | tail -n 1 || true)
+          xcode_app=$(find /Applications -maxdepth 1 -name 'Xcode_26*.app' | sort -V | tail -n 1)
           [ -n "$xcode_app" ] || { echo "::error::Xcode 26 is not installed on this runner." >&2; exit 1; }
           echo "DEVELOPER_DIR=$xcode_app/Contents/Developer" >> "$GITHUB_ENV"
           DEVELOPER_DIR="$xcode_app/Contents/Developer" xcodebuild -version

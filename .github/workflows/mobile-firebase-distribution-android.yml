@@ -1,15 +1,10 @@
 name: Android Firebase Distribution
 
 # Builds the dev variant (com.edufelip.comradia.dev, Firebase project comradia-dev) as a release APK
-# and sends it to the App Distribution group base-group. Secrets are only read on push and manual
-# runs, never on pull requests (docs/testing.md, "CI").
+# and sends it to the App Distribution group base-group.
+# Only manual runs read credentials (docs/testing.md, "CI").
 on:
   workflow_dispatch: {}
-  push:
-    branches: [develop]
-    paths:
-      - 'apps/mobile/**'
-      - '.github/workflows/mobile-firebase-distribution-android.yml'
 
 permissions:
   contents: read
@@ -101,7 +96,7 @@ jobs:
         run: |
           set -euo pipefail
           apk=android/app/build/outputs/apk/release/app-release.apk
-          apksigner="$ANDROID_HOME/build-tools/$(ls "$ANDROID_HOME/build-tools" | sort -V | tail -n 1)/apksigner"
+          apksigner=$(find "$ANDROID_HOME/build-tools" -mindepth 2 -maxdepth 2 -name apksigner | sort -V | tail -n 1)
           sha1=$("$apksigner" verify --print-certs "$apk" | awk '/Signer #1 certificate SHA-1 digest/ {print $NF}')
           [ "$sha1" = "$EXPECTED_SIGNER_SHA1" ] || { echo "::error::APK signed with $sha1, expected $EXPECTED_SIGNER_SHA1." >&2; exit 1; }
 
