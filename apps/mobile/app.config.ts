@@ -119,6 +119,14 @@ export default ({ config: baseConfig }: ConfigContext): ExpoConfig => {
       },
       infoPlist: {
         ...config.ios?.infoPlist,
+        UIApplicationSceneManifest: {
+          UIApplicationSupportsMultipleScenes: false,
+          UISceneConfigurations: {
+            UIWindowSceneSessionRoleApplication: [
+              { UISceneDelegateClassName: '$(PRODUCT_MODULE_NAME).ComradiaSceneDelegate' },
+            ],
+          },
+        },
         UIBackgroundModes: [
           ...new Set([
             ...((config.ios?.infoPlist?.UIBackgroundModes as string[] | undefined) ?? []),
@@ -134,6 +142,7 @@ export default ({ config: baseConfig }: ConfigContext): ExpoConfig => {
     },
     plugins: [
       ...(config.plugins ?? []),
+      './plugins/with-ios-scene.cjs',
       [
         'expo-localization',
         {
