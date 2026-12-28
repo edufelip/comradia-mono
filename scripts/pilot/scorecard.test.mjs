@@ -7,21 +7,21 @@ const cohort = {
   asOf: 10 * day,
   accounts: [
     { key: 1, signup: 0, completed: day / 2, firstCard: day, returned: 3 * day },
-    { key: 2, signup: 2 * day, completed: 2 * day, firstCard: 4 * day },
-    { key: 3, signup: 4 * day, completed: 4 * day },
+    { key: 2, signup: 2 * day, completed: 2 * day, firstCard: 2 * day },
+    { key: 3, signup: 3 * day, completed: 3 * day, firstCard: 5 * day },
     { key: 4, signup: 3 * day },
   ],
   pairs: [
     { members: [1, 2], matched: 3 * day, firstSends: [7 * day, 8 * day] },
-    { members: [2, 3], matched: 4 * day, firstSends: [5 * day, 6 * day] },
+    { members: [2, 3], matched: 5 * day, firstSends: [5 * day, 6 * day] },
   ],
   reports: 1, blocks: 2, unresolved: 0, exits: 0,
 };
 
 test('uses separate observation clocks for pairs and accounts, counting each account once', () => {
   assert.deepEqual(scorecard(cohort), {
-    starts: 4, completed: 3, observed24h: 3, firstCard24h: 1,
-    matureAccounts: 3, returned7d: 1, accountsWithChat7d: 1,
+    starts: 4, completed: 3, observed24h: 3, firstCard24h: 2,
+    matureAccounts: 4, returned7d: 1, accountsWithChat7d: 2,
     maturePairs: 1, pendingPairs: 1, reciprocal7d: 1,
     started: 2, observedReplies24h: 2, replies24h: 2,
     reports: 1, blocks: 2, unresolved: 0, exits: 0,
@@ -52,4 +52,11 @@ test('rejects reversed duplicates, unrecognized fields, unknown members and impo
   ]) assert.throws(() => scorecard({ ...cohort, pairs: [pair, extra] }));
   assert.throws(() => scorecard({ ...cohort, accounts: [{ key: 'name', signup: 0 }] }));
   assert.throws(() => scorecard({ ...cohort, reports: -1 }));
+});
+
+test('a match requires prior first-card reach by both members', () => {
+  for (const firstCard of [null, 4 * day]) {
+    const accounts = cohort.accounts.map((a) => a.key === 1 ? { ...a, firstCard } : a);
+    assert.throws(() => scorecard({ ...cohort, accounts }));
+  }
 });

@@ -52,7 +52,7 @@ export function scorecard(input) {
     const { members, matched, firstSends } = pair;
     requireValid(Array.isArray(members) && members.length === 2 && members[0] !== members[1]);
     requireValid(Array.isArray(firstSends) && firstSends.length === 2);
-    requireValid(members.every((key) => observed(matched, byKey.get(key)?.completed)));
+    requireValid(members.every((key) => observed(matched, byKey.get(key)?.firstCard)));
     const id = [...members].sort((a, b) => a - b).join('/');
     requireValid(!seen.has(id));
     seen.add(id);
