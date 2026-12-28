@@ -36,6 +36,7 @@ test('opening requires complete, verified settings and a same-origin HTTPS endpo
     { policyUrl: '#' },
     { policyUrl: 'pending' },
     { retentionDays: 0 },
+    { retentionDays: 31 },
     { withdrawalEmail: 'help' },
   ])
     assert.equal(canEnroll({ ...approved, ...changes }, origin), false);

@@ -86,3 +86,34 @@ available, checks the JPEG signature from the first three bytes. It then lists t
 folder and removes oldest objects until at most three remain, preserving the path currently
 referenced by `profiles/{uid}.photoPath`. Missing objects are tolerated on delete. The trigger
 has no minimum instances; no scheduled cleanup or external image service is used.
+
+## Closed pilot intake
+
+`requestPilotInvite` accepts POST only. It has no read, login, messaging or invitation operation.
+It stays closed unless all four server settings below are valid. The website also defaults to closed.
+
+| Setting | Meaning |
+| --- | --- |
+| `PILOT_OPEN` | Only the literal `true` opens the route |
+| `PILOT_ORIGIN` | Exact HTTPS website origin, without a trailing slash |
+| `PILOT_RETENTION_DAYS` | Approved whole number from 1 to 30, matching the website |
+| `PILOT_NOTICE_VERSION` | Version of the consent notice shown at enrollment |
+
+The site needs a same-origin HTTPS route proxying the POST to this function without a redirect.
+No public route is configured by this change. See the [website contract](../../website/README.md).
+An origin check limits browser submissions. It does not authenticate people or stop automated
+submissions. Before opening, verify rate limits at the public edge, restricted operator IAM,
+the withdrawal inbox, retention and the published notice. Keep requests separate from confirmed
+participants. A request only records self-reported age and consent. Verify control of the email
+address before sending an invitation. Do not count raw requests as confirmed adults.
+
+The Admin SDK creates a private `pilotRequests` record once per normalized email.
+Client reads and writes remain denied. Retries never update the city or consent timestamp.
+For an approved withdrawal, verify the requester, look up the contact in the restricted console,
+and remove the record under the approved process. Exclude expired requests from outreach,
+including while TTL cleanup is pending. Validate the TTL policy on `expireAt` and actual
+removal before promising a deletion deadline. To close intake, disable the server setting
+and the website flag. No personal data belongs in logs or analytics.
+
+Run `yarn test` from `apps/firebase` after installing both lockfiles. The integration test
+uses the website request helper, a loopback HTTP listener and the Firestore emulator.

@@ -4,7 +4,8 @@ import { getMessaging } from 'firebase-admin/messaging';
 import { getStorage } from 'firebase-admin/storage';
 import { logger } from 'firebase-functions';
 import * as functions from 'firebase-functions/v1';
-import { onCall } from 'firebase-functions/v2/https';
+import { pilotHandler } from './pilot';
+import { onCall, onRequest } from 'firebase-functions/v2/https';
 import { onDocumentCreated, onDocumentDeleted } from 'firebase-functions/v2/firestore';
 import { onObjectFinalized } from 'firebase-functions/v2/storage';
 import {
@@ -40,6 +41,11 @@ import { simulateFromStore } from './gamification/admin/simulate';
 
 const DATABASE_REGION = 'southamerica-east1';
 const app = initializeApp();
+export const requestPilotInvite = onRequest(
+  { region: DATABASE_REGION, minInstances: 0, maxInstances: 1, cors: false },
+  pilotHandler(getFirestore(app), process.env),
+);
+
 const dispatch = createNotificationDispatcher(
   new FirestoreNotificationStore(getFirestore(app)),
   getMessaging(app),

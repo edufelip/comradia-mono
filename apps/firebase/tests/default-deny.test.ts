@@ -1,6 +1,6 @@
 import { after, before, beforeEach, describe, it } from 'node:test';
 import { assertFails, assertSucceeds, type RulesTestEnvironment } from '@firebase/rules-unit-testing';
-import { addDoc, collection, doc, getDoc, getDocs, setDoc } from 'firebase/firestore';
+import { addDoc, collection, deleteDoc, doc, getDoc, getDocs, setDoc } from 'firebase/firestore';
 import { db, profile, testEnvironment } from './helpers';
 
 let env: RulesTestEnvironment;
@@ -24,6 +24,19 @@ beforeEach(async () => {
 // Everything the rules do not model (profiles, users, users/*/swipes, likes, matches,
 // matches/*/messages) is denied by default.
 describe('default deny', () => {
+  it('keeps pilot contacts private and rejects direct client writes', async () => {
+    await env.withSecurityRulesDisabled(async (context) => {
+      await setDoc(doc(db(context), 'pilotRequests/request'), { email: 'fixture@example.org' });
+    });
+    for (const client of [alice, signedOut]) {
+      const requests = collection(db(client), 'pilotRequests');
+      await assertFails(getDoc(doc(requests, 'request')));
+      await assertFails(getDocs(requests));
+      await assertFails(setDoc(doc(requests, 'new'), { consent: true }));
+      await assertFails(deleteDoc(doc(requests, 'request')));
+    }
+  });
+
   it('denies read and write on an unknown collection', async () => {
     await assertFails(setDoc(doc(db(alice), 'messages/m1'), { body: 'hi' }));
     await assertFails(getDoc(doc(db(alice), 'messages/m1')));

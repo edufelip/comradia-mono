@@ -29,6 +29,7 @@ export function canEnroll(config, origin) {
       !policy.password &&
       Number.isSafeInteger(config.retentionDays) &&
       config.retentionDays > 0 &&
+      config.retentionDays <= 30 &&
       emailPattern.test(config.withdrawalEmail)
     );
   } catch {
