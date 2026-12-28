@@ -168,7 +168,7 @@ export const esES: Record<TranslationKey, string> = {
   'auth.step_login': 'INICIAR SESIÓN',
   'auth.title': 'Crea tu cuenta.',
   'auth.title_login': 'Qué bueno verte de nuevo.',
-  'auth.lede': 'Únete a gente interesante cerca de ti. Solo identidades verificadas.',
+  'auth.lede': 'Únete a gente interesante cerca de ti.',
   'auth.lede_login': 'Entra de la misma forma que la última vez.',
   'auth.apple': 'Continuar con Apple',
   'auth.google': 'Continuar con Google',

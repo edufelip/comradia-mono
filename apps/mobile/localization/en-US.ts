@@ -162,7 +162,7 @@ export const enUS = {
   'auth.step_login': 'LOG IN',
   'auth.title': 'Create your account.',
   'auth.title_login': 'Welcome back.',
-  'auth.lede': 'Join thoughtful people nearby. Verified identities only.',
+  'auth.lede': 'Join thoughtful people nearby.',
   'auth.lede_login': 'Sign in the same way you did last time.',
   'auth.apple': 'Continue with Apple',
   'auth.google': 'Continue with Google',

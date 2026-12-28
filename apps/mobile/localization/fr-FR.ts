@@ -169,7 +169,7 @@ export const frFR: Record<TranslationKey, string> = {
   'auth.step_login': 'CONNEXION',
   'auth.title': 'Créez votre compte.',
   'auth.title_login': 'Heureux de vous revoir.',
-  'auth.lede': 'Rejoignez des personnes engagées près de vous. Identités vérifiées uniquement.',
+  'auth.lede': 'Rejoignez des personnes engagées près de vous.',
   'auth.lede_login': 'Connectez-vous avec la même méthode que la dernière fois.',
   'auth.apple': 'Continuer avec Apple',
   'auth.google': 'Continuer avec Google',

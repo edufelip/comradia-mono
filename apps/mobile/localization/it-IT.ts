@@ -167,7 +167,7 @@ export const itIT: Record<TranslationKey, string> = {
   'auth.step_login': 'ACCESSO',
   'auth.title': 'Crea il tuo account.',
   'auth.title_login': 'Che bello rivederti.',
-  'auth.lede': 'Conosci persone consapevoli vicino a te. Solo identità verificate.',
+  'auth.lede': 'Conosci persone consapevoli vicino a te.',
   'auth.lede_login': 'Accedi con lo stesso metodo usato l’ultima volta.',
   'auth.apple': 'Continua con Apple',
   'auth.google': 'Continua con Google',

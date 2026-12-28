@@ -169,7 +169,7 @@ export const ptBR: Record<TranslationKey, string> = {
   'auth.step_login': 'ENTRAR',
   'auth.title': 'Crie sua conta.',
   'auth.title_login': 'Que bom te ver de novo.',
-  'auth.lede': 'Junte-se a pessoas incríveis perto de você. Só identidades verificadas.',
+  'auth.lede': 'Junte-se a pessoas incríveis perto de você.',
   'auth.lede_login': 'Entre do mesmo jeito que da última vez.',
   'auth.apple': 'Continuar com a Apple',
   'auth.google': 'Continuar com o Google',

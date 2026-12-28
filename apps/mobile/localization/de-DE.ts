@@ -167,7 +167,7 @@ export const deDE: Record<TranslationKey, string> = {
   'auth.step_login': 'ANMELDUNG',
   'auth.title': 'Erstelle dein Konto.',
   'auth.title_login': 'Schön, dass du wieder da bist.',
-  'auth.lede': 'Lerne interessante Menschen in deiner Nähe kennen. Nur verifizierte Identitäten.',
+  'auth.lede': 'Lerne interessante Menschen in deiner Nähe kennen.',
   'auth.lede_login': 'Melde dich genauso an wie beim letzten Mal.',
   'auth.apple': 'Mit Apple fortfahren',
   'auth.google': 'Mit Google fortfahren',

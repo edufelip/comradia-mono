@@ -44,6 +44,12 @@ const LOCALES: { locale: SupportedLocale; dictionary: Record<TranslationKey, str
 const EN_KEYS = (Object.keys(enUS) as TranslationKey[]).sort();
 
 describe('Comradia localization', () => {
+  void it('does not claim identity verification on signup', () => {
+    for (const dictionary of Object.values(DICTIONARIES)) {
+      assert.doesNotMatch(dictionary['auth.lede'], /verifi|vérifi/i);
+    }
+  });
+
   void it('warns about unavailable legal pages without assuming a test build', () => {
     for (const dictionary of Object.values(DICTIONARIES)) {
       assert.doesNotMatch(dictionary['auth.legal_unavailable'], /test|prueba|prova/i);
