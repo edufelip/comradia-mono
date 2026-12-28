@@ -33,12 +33,17 @@ it('ignores a debug token for production and unknown variants', () => {
 });
 
 describe('shouldInitializeWebAppCheck', () => {
+  it('defers a configured provider until a browser document exists', () => {
+    assert.equal(shouldInitializeWebAppCheck(null, 'site-key', false), false);
+    assert.equal(shouldInitializeWebAppCheck(null, 'site-key', true), true);
+  });
+
   it('requires a non-empty site key and skips all emulator hosts', () => {
-    assert.equal(shouldInitializeWebAppCheck(null, 'site-key'), true);
-    assert.equal(shouldInitializeWebAppCheck(null, '  site-key  '), true);
-    assert.equal(shouldInitializeWebAppCheck(null, undefined), false);
-    assert.equal(shouldInitializeWebAppCheck(null, '  '), false);
-    assert.equal(shouldInitializeWebAppCheck('127.0.0.1', 'site-key'), false);
+    assert.equal(shouldInitializeWebAppCheck(null, 'site-key', true), true);
+    assert.equal(shouldInitializeWebAppCheck(null, '  site-key  ', true), true);
+    assert.equal(shouldInitializeWebAppCheck(null, undefined, true), false);
+    assert.equal(shouldInitializeWebAppCheck(null, '  ', true), false);
+    assert.equal(shouldInitializeWebAppCheck('127.0.0.1', 'site-key', true), false);
   });
 });
 

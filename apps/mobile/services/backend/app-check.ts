@@ -5,8 +5,9 @@ type ProviderOptions = Parameters<ReactNativeFirebaseAppCheckProvider['configure
 export function shouldInitializeWebAppCheck(
   emulatorHost: string | null,
   siteKey: string | undefined,
+  hasDocument: boolean,
 ): boolean {
-  return webAppCheckConfiguration(emulatorHost, siteKey) === 'configured';
+  return hasDocument && webAppCheckConfiguration(emulatorHost, siteKey) === 'configured';
 }
 
 export function webAppCheckConfiguration(
