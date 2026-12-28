@@ -108,7 +108,8 @@ participants. A request only records self-reported age and consent. Verify contr
 address before sending an invitation. Do not count raw requests as confirmed adults.
 
 The Admin SDK creates a private `pilotRequests` record once per normalized email.
-Client reads and writes remain denied. Retries never update the city or consent timestamp.
+Client reads and writes remain denied. Retries never update an active request.
+A new submission after expiry replaces the expired record atomically, even during TTL cleanup.
 For an approved withdrawal, verify the requester, look up the contact in the restricted console,
 and remove the record under the approved process. Exclude expired requests from outreach,
 including while TTL cleanup is pending. Validate the TTL policy on `expireAt` and actual

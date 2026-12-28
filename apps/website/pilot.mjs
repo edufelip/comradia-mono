@@ -1,6 +1,7 @@
 // Remain closed until the private destination and all disclosures are verified.
 export const pilot = {
   verified: false,
+  noticeVersion: '',
   endpoint: '',
   policyUrl: '',
   retentionDays: 0,
@@ -18,6 +19,8 @@ export function canEnroll(config, origin) {
     const policy = new URL(config.policyUrl, origin);
     return (
       config.verified === true &&
+      typeof config.noticeVersion === 'string' &&
+      /^[a-zA-Z0-9._-]{1,64}$/.test(config.noticeVersion) &&
       endpoint.protocol === 'https:' &&
       endpoint.origin === origin &&
       endpoint.pathname !== '/' &&
@@ -58,10 +61,15 @@ export async function requestInvite(config, origin, fields, send = fetch) {
     mode: 'same-origin',
     credentials: 'omit',
     redirect: 'error',
-    headers: { 'Content-Type': 'application/json' },
+    headers: {
+      'Content-Type': 'application/json',
+      'X-Pilot-Notice': config.noticeVersion,
+      'X-Pilot-Days': String(config.retentionDays),
+    },
     body: JSON.stringify({ city, email, adult, consent }),
     signal: AbortSignal.timeout(15000),
   });
+  if (response.status === 409) throw new Error('Notice changed');
   if (!response.ok || (await response.json())?.accepted !== true) {
     throw new Error('Missing acknowledgment');
   }
@@ -71,8 +79,9 @@ function openEnrollment(section) {
   const container = document.createElement('div');
   container.innerHTML = `
     <p>Usamos sua cidade para escolher onde testar o app e seu e-mail só para enviar um possível convite.
-      O pedido não cria um perfil nem garante uma vaga. Guardamos os dados por até
-      ${pilot.retentionDays} ${pilot.retentionDays === 1 ? 'dia' : 'dias'}. Para retirar o consentimento e pedir a exclusão, escreva para
+      O pedido não cria um perfil nem garante uma vaga. O pedido vale por
+      ${pilot.retentionDays} ${pilot.retentionDays === 1 ? 'dia' : 'dias'}. Depois, paramos de usar os dados e
+      os encaminhamos para exclusão automática, que pode levar mais tempo. Para retirar o consentimento e pedir a exclusão, escreva para
       <span></span>. <a rel="noreferrer">Política de privacidade</a></p>
     <form method="post">
       <fieldset>
@@ -116,7 +125,11 @@ function openEnrollment(section) {
       });
       form.remove();
       status.textContent = 'Pedido recebido. Se houver convite para você, ele chegará por e-mail.';
-    } catch {
+    } catch (error) {
+      if (error.message === 'Notice changed') {
+        status.textContent = 'As condições mudaram. Recarregue a página e leia o aviso atualizado.';
+        return;
+      }
       controls.disabled = false;
       status.textContent = 'Não foi possível confirmar seu pedido. Tente novamente.';
     }

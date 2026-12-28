@@ -18,11 +18,14 @@ from this folder for the default state, configuration, validation and mocked req
 
 Only after approval and an end-to-end check with synthetic data, configure `pilot` in
 `pilot.mjs` with a same-origin HTTPS endpoint path, an approved privacy policy URL, a positive
-integer retention period in days and a monitored withdrawal email. Set `verified` to true last.
+integer retention period of up to 30 days, a `noticeVersion` matching `PILOT_NOTICE_VERSION` and a
+monitored withdrawal email. Set `verified` to true last.
 This flag records a human review. It cannot verify the service or authorize access. Set it back
 to false to hide the form and close intake separately at the server.
 
-The endpoint must accept a JSON POST without cookies or redirects. The four fields are
+The endpoint must accept a JSON POST without cookies or redirects. The `X-Pilot-Notice` and
+`X-Pilot-Days` headers must match the server. Bump the version whenever a disclosure changes.
+A stale client receives HTTP 409 and must reload before giving consent. The four fields are
 `city` (municipality only, up to 100 characters), `email` (up to 254), `adult: true` and
 `consent: true`. Validate on the server, reject unknown fields and do not log request bodies.
 Deduplicate by email and return the same 2xx JSON `{"accepted":true}` for a persisted request

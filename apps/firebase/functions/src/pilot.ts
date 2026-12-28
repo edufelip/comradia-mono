@@ -25,7 +25,7 @@ export function pilotHandler(db: Firestore, config: NodeJS.ProcessEnv) {
     const { PILOT_OPEN, PILOT_ORIGIN, PILOT_RETENTION_DAYS, PILOT_NOTICE_VERSION } = config;
     const days = Number(PILOT_RETENTION_DAYS);
     if (PILOT_OPEN !== 'true' || !PILOT_ORIGIN || !/^https:\/\/[a-z\d.-]+$/i.test(PILOT_ORIGIN) ||
-        !PILOT_NOTICE_VERSION?.trim() || !Number.isInteger(days) || days < 1 || days > 30) {
+        !PILOT_NOTICE_VERSION || !/^[a-zA-Z0-9._-]{1,64}$/.test(PILOT_NOTICE_VERSION) || !Number.isInteger(days) || days < 1 || days > 30) {
       res.sendStatus(404);
       return;
     }
@@ -37,28 +37,34 @@ export function pilotHandler(db: Firestore, config: NodeJS.ProcessEnv) {
       res.sendStatus(403);
       return;
     }
+    if (req.get('X-Pilot-Notice') !== PILOT_NOTICE_VERSION || req.get('X-Pilot-Days') !== String(days)) {
+      res.sendStatus(409);
+      return;
+    }
     const invite = req.is('application/json') && parseInvite(req.body);
     if (!invite) {
       res.sendStatus(400);
       return;
     }
 
-    // create() is atomic. A duplicate must never replace another person's city or renew consent.
     const id = createHash('sha256').update(invite.email).digest('hex');
+    const ref = db.collection('pilotRequests').doc(id);
     const consentedAt = Timestamp.now();
     try {
-      await db.collection('pilotRequests').doc(id).create({
-        ...invite,
-        noticeVersion: PILOT_NOTICE_VERSION,
-        consentedAt,
-        expireAt: Timestamp.fromMillis(consentedAt.toMillis() + days * 86400000),
+      await db.runTransaction(async transaction => {
+        const current = await transaction.get(ref);
+        // Never renew active requests. An expired record can still be awaiting TTL cleanup.
+        if (current.exists && current.get('expireAt').toMillis() > consentedAt.toMillis()) return;
+        transaction.set(ref, {
+          ...invite,
+          noticeVersion: PILOT_NOTICE_VERSION,
+          consentedAt,
+          expireAt: Timestamp.fromMillis(consentedAt.toMillis() + days * 86400000),
+        });
       });
-    } catch (error) {
-      // gRPC ALREADY_EXISTS gets the same acknowledgment. Do not log contact details.
-      if ((error as { code?: number })?.code !== 6) {
-        res.sendStatus(503);
-        return;
-      }
+    } catch {
+      res.sendStatus(503);
+      return;
     }
     res.status(202).json({ accepted: true });
   };

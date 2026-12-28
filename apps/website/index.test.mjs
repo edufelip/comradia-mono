@@ -7,6 +7,7 @@ const html = readFileSync(new URL('./index.html', import.meta.url), 'utf8');
 const origin = 'https://pilot.example';
 const approved = {
   verified: true,
+  noticeVersion: 'test-1',
   endpoint: '/requests',
   policyUrl: '/privacy',
   retentionDays: 30,
@@ -30,6 +31,7 @@ test('opening requires complete, verified settings and a same-origin HTTPS endpo
   }
   for (const changes of [
     { verified: false },
+    { noticeVersion: '   ' },
     { endpoint: '//example.org' },
     { endpoint: '/\\example.org' },
     { policyUrl: 'javascript:void(0)' },
@@ -68,6 +70,8 @@ test('new and duplicate requests send only the four fields and receive the same 
     assert.equal(options.method, 'POST');
     assert.equal(options.redirect, 'error');
     assert.equal(options.credentials, 'omit');
+    assert.equal(options.headers['X-Pilot-Notice'], 'test-1');
+    assert.equal(options.headers['X-Pilot-Days'], '30');
     payloads.push(JSON.parse(options.body));
     return Response.json({ accepted: true });
   };
@@ -88,4 +92,11 @@ test('network errors, server failures, or missing acknowledgment never count as 
     async () => Response.json({ accepted: 'true' }),
   ])
     await assert.rejects(requestInvite(approved, origin, entry, send));
+});
+
+test('a stale consent notice requires a reload', async () => {
+  await assert.rejects(
+    requestInvite(approved, origin, entry, async () => new Response(null, { status: 409 })),
+    /Notice changed/,
+  );
 });
