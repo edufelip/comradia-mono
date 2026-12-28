@@ -180,7 +180,8 @@ export const esES: Record<TranslationKey, string> = {
   'auth.privacy': 'Sin anuncios. Sin venta de datos.',
   'auth.terms_link': 'Términos de uso',
   'auth.support_link': 'Ayuda',
-  'auth.legal_unavailable': 'Versión de prueba sin documentos legales. Usa solo datos ficticios.',
+  'auth.legal_unavailable':
+    'Términos y Política de Privacidad no disponibles. No introduzcas datos personales.',
   'auth.terms': 'Al continuar, aceptas nuestros Términos y la Política de Privacidad.',
   'auth.switch_to_login': '¿Ya tienes cuenta? Inicia sesión',
   'auth.switch_to_signup': '¿Eres nuevo? Crea una cuenta',

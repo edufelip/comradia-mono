@@ -33,7 +33,7 @@ it('ignores a debug token for production and unknown variants', () => {
 });
 
 describe('shouldInitializeWebAppCheck', () => {
-  it('defers a configured provider until a browser document exists', () => {
+  void it('defers a configured provider until a browser document exists', () => {
     assert.equal(shouldInitializeWebAppCheck(null, 'site-key', false), false);
     assert.equal(shouldInitializeWebAppCheck(null, 'site-key', true), true);
   });
@@ -47,8 +47,8 @@ describe('shouldInitializeWebAppCheck', () => {
   });
 });
 
-describe('webAppCheckConfiguration', () => {
-  it('reports emulator, configured and missing-key states explicitly', () => {
+void describe('webAppCheckConfiguration', () => {
+  void it('reports emulator, configured and missing-key states explicitly', () => {
     assert.equal(webAppCheckConfiguration('127.0.0.1', 'site-key'), 'emulator');
     assert.equal(webAppCheckConfiguration(null, 'site-key'), 'configured');
     assert.equal(webAppCheckConfiguration(null, undefined), 'missing-site-key');

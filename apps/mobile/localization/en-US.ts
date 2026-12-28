@@ -174,7 +174,8 @@ export const enUS = {
   'auth.privacy': 'No ads. No data brokers.',
   'auth.terms_link': 'Terms of use',
   'auth.support_link': 'Support',
-  'auth.legal_unavailable': 'Test build. Legal documents are unavailable. Use test data only.',
+  'auth.legal_unavailable':
+    'Terms and Privacy Policy unavailable. Do not enter personal information.',
   'auth.terms': 'By continuing you agree to our Terms and Privacy Policy.',
   'auth.switch_to_login': 'Already have an account? Log in',
   'auth.switch_to_signup': 'New here? Create an account',

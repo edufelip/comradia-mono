@@ -182,7 +182,7 @@ export const frFR: Record<TranslationKey, string> = {
   'auth.terms_link': 'Conditions d’utilisation',
   'auth.support_link': 'Assistance',
   'auth.legal_unavailable':
-    'Version de test sans documents juridiques. Utilisez uniquement des données fictives.',
+    'Conditions et politique de confidentialité indisponibles. Ne saisissez pas de données personnelles.',
   'auth.terms':
     'En continuant, vous acceptez nos conditions d’utilisation et notre politique de confidentialité.',
   'auth.switch_to_login': 'Déjà un compte ? Connectez-vous',

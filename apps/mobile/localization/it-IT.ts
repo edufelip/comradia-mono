@@ -179,7 +179,8 @@ export const itIT: Record<TranslationKey, string> = {
   'auth.privacy': 'Niente pubblicità. Niente vendita di dati.',
   'auth.terms_link': 'Termini di utilizzo',
   'auth.support_link': 'Assistenza',
-  'auth.legal_unavailable': 'Versione di prova senza documenti legali. Usa solo dati di prova.',
+  'auth.legal_unavailable':
+    'Termini e Informativa sulla privacy non disponibili. Non inserire dati personali.',
   'auth.terms': 'Continuando accetti i nostri Termini e l’Informativa sulla privacy.',
   'auth.switch_to_login': 'Hai già un account? Accedi',
   'auth.switch_to_signup': 'Prima volta qui? Crea un account',
