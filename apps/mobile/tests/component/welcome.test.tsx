@@ -50,16 +50,15 @@ afterEach(() => {
 });
 
 describe('WelcomeScreen', () => {
-  it('renders the English pitch: headline, lede, map caption and social proof', async () => {
+  it('suggests places to meet and explains matching without activity or weather claims', async () => {
     await renderWelcome();
 
     expect(screen.getByRole('header')).toHaveTextContent('Meet someone who gives a damn.');
     expect(screen.getByText(enUS['welcome.lede'])).toBeOnTheScreen();
-    expect(screen.getByText(enUS['welcome.map_caption'])).toBeOnTheScreen();
+    expect(screen.getByText('Where to meet')).toBeOnTheScreen();
     expect(screen.getByText(enUS['welcome.map_places'])).toBeOnTheScreen();
-    expect(screen.getByText(/nearby are already here/)).toHaveTextContent(
-      '12.4k people nearby are already here',
-    );
+    expect(screen.getByText('Chat when you both like each other.')).toBeOnTheScreen();
+    expect(screen.queryByText(/214|12.4k|°C/)).not.toBeOnTheScreen();
     expect(screen.getByText(/SÃO PAULO/)).toBeOnTheScreen();
   });
 

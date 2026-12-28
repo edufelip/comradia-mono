@@ -3,13 +3,7 @@ import { ScrollView, StyleSheet, Text, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { DsMotionView } from '@/components/ds/motion/DsMotionView';
 import { DsPillButton } from '@/components/ds/primitives/DsPillButton';
-import {
-  DsFontFamily,
-  DsLayout,
-  DsSpace,
-  DsTypography,
-  getDsTheme,
-} from '@/constants/design-system';
+import { DsLayout, DsSpace, DsTypography, getDsTheme } from '@/constants/design-system';
 import { DateMapCard, FaceStack, SunBurst, TopoRings } from '@/features/welcome/welcome-art';
 import { useColorScheme } from '@/hooks/use-color-scheme';
 import { useTranslation } from '@/localization';
@@ -45,8 +39,6 @@ export default function WelcomeScreen() {
           <Text style={[DsTypography.eyebrow, { color: ds.color.textSecondary }]}>
             {t('welcome.location_city')} ·{' '}
             <Text style={{ color: ds.color.accentText }}>{t('welcome.location_coords')}</Text>
-            {'\n'}
-            {t('welcome.conditions')}
           </Text>
 
           <Text
@@ -73,11 +65,10 @@ export default function WelcomeScreen() {
         <View style={styles.bottom}>
           <View style={styles.faces}>
             <FaceStack scheme={scheme} />
-            <Text style={[DsTypography.caption, { color: ds.color.textSecondary }]}>
-              <Text style={[styles.socialProofCount, { color: ds.color.textPrimary }]}>
-                {t('welcome.social_proof_count')}
-              </Text>{' '}
-              {t('welcome.social_proof_rest')}
+            <Text
+              style={[DsTypography.caption, styles.chatHint, { color: ds.color.textSecondary }]}
+            >
+              {t('welcome.chat_hint')}
             </Text>
           </View>
 
@@ -155,8 +146,8 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
     gap: DsSpace.sm,
   },
-  socialProofCount: {
-    fontFamily: DsFontFamily.bold,
+  chatHint: {
+    flex: 1,
   },
   cta: {
     minHeight: DsLayout.fieldHeight,

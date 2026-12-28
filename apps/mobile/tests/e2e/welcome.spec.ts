@@ -13,10 +13,10 @@ test.describe('welcome', () => {
 
     await expectWelcomeScreen(page);
     await expect(page.getByText('SÃO PAULO · 23.55°S 46.63°W')).toBeVisible();
-    await expect(page.getByText('TONIGHT · 24°C · CLEAR SKIES')).toBeVisible();
-    await expect(page.getByText('214 first dates this week')).toBeVisible();
+    await expect(page.getByText(/°C|214 first dates|12\.4k people/)).toHaveCount(0);
+    await expect(page.getByText('Where to meet')).toBeVisible();
     await expect(page.getByText('PINHEIROS · VILA MADÁ · BIXIGA')).toBeVisible();
-    await expect(page.getByText('12.4k people nearby are already here')).toBeVisible();
+    await expect(page.getByText('Chat when you both like each other.')).toBeVisible();
     await expect(welcomeCta(page, 'start')).toHaveText('Find your person →');
     await expect(welcomeCta(page, 'login')).toHaveText('I already have an account');
   });
@@ -100,7 +100,7 @@ test.describe('welcome', () => {
 
       await expect(page.getByTestId('welcome-cta-start')).toHaveText('Encontre sua pessoa →');
       await expect(page.getByRole('button', { name: 'Já tenho uma conta' })).toBeVisible();
-      await expect(page.getByText('214 primeiros encontros esta semana')).toBeVisible();
+      await expect(page.getByText('Onde se encontrar')).toBeVisible();
     });
   });
 
@@ -112,7 +112,7 @@ test.describe('welcome', () => {
 
       await expect(page.getByTestId('welcome-cta-start')).toHaveText('Encuentra a tu persona →');
       await expect(page.getByRole('button', { name: 'Ya tengo una cuenta' })).toBeVisible();
-      await expect(page.getByText('214 primeras citas esta semana')).toBeVisible();
+      await expect(page.getByText('Dónde quedar')).toBeVisible();
     });
   });
 });

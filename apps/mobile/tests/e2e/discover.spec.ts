@@ -103,9 +103,13 @@ async function waitForSwipe(uid: string, targetId: string): Promise<void> {
     .toBe(true);
 }
 
-/** Passes every remaining card and asserts the empty state. */
-async function emptyDeck(page: Page): Promise<void> {
-  await passUntil(page, () => false);
+/** Fail on any replay before passing a card, even if new accounts joined mid-test. */
+async function emptyDeck(page: Page, seen: Set<string>): Promise<void> {
+  await passUntil(page, (id) => {
+    expect(seen.has(id), `profile ${id} was already passed`).toBe(false);
+    seen.add(id);
+    return false;
+  });
   await expect(deck(page).getByText(EMPTY_TITLE)).toBeVisible();
 }
 
@@ -198,13 +202,18 @@ test.describe('discover deck', () => {
   test('shows the empty state once everyone has been swiped', async ({ page }) => {
     await readyUser(page);
 
-    await emptyDeck(page);
+    const seen = new Set<string>();
+    await emptyDeck(page, seen);
+    expect(seen.size).toBeGreaterThan(0);
     await expect(page.getByTestId('discover-like')).toHaveCount(0);
-    await expect(page.getByTestId('discover-refresh')).toBeVisible();
+    await expect(
+      page.getByText('Refresh to look for new profiles. Your likes and passes stay saved.'),
+    ).toBeVisible();
+    await expect(page.getByTestId('discover-refresh')).toHaveAccessibleName('Refresh');
 
     // Refresh asks Firestore again with the same swipes; only new sign-ups can show up.
     await page.getByTestId('discover-refresh').click();
-    await emptyDeck(page);
+    await emptyDeck(page, seen);
   });
 
   test('signing out from Profile returns to /welcome', async ({ page }) => {

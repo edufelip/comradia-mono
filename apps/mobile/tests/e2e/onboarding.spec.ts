@@ -132,12 +132,37 @@ test.describe('onboarding S2–S4', () => {
     await fillBasics(page);
     await onboardingStep(page, 'vibe').getByTestId('vibe-bookworm').click();
     await onboardingStep(page, 'vibe').getByTestId('looking-for-everyone').click();
+    const vibe = onboardingStep(page, 'vibe');
+    await vibe.getByTestId('union-toggle').click();
+    const hint = vibe.getByRole('alert');
+    await expect(hint).toHaveText('Choose a union or turn off the badge.');
+    await expect(hint).toHaveAttribute('aria-live', 'polite');
+    // RN Web uses pixel sizes. Double both metrics to exercise wrapping at 200%.
+    await hint.evaluate((element) => {
+      const { fontSize, lineHeight } = getComputedStyle(element);
+      element.style.fontSize = `${parseFloat(fontSize) * 2}px`;
+      element.style.lineHeight = `${parseFloat(lineHeight) * 2}px`;
+    });
+    await hint.scrollIntoViewIfNeeded();
+    await expect(hint).toBeInViewport({ ratio: 1 });
+    expect(
+      await hint.evaluate(
+        (element) =>
+          element.scrollWidth <= element.clientWidth &&
+          element.scrollHeight <= element.clientHeight,
+      ),
+    ).toBe(true);
+    await expect(continueButton(page)).toHaveAttribute('aria-disabled', 'true');
+    await vibe.getByTestId('union-seesp').click();
+    await expect(hint).toHaveCount(0);
     await continueButton(page, 'vibe').click();
     await expectPathname(page, '/values');
 
     await onboardingStep(page, 'values').getByTestId('onboarding-back').click();
 
     await expectPathname(page, '/vibe');
+    await expect(vibe.getByTestId('union-seesp')).toHaveAttribute('aria-checked', 'true');
+    await expect(hint).toHaveCount(0);
     await expect(onboardingStep(page, 'vibe').getByTestId('onboarding-name')).toHaveValue('Rosa');
     await expect(onboardingStep(page, 'vibe').getByTestId('onboarding-birthday')).toHaveValue(
       '14/03/1994',
