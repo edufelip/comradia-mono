@@ -177,13 +177,19 @@ export default function StarterScreen() {
             {t('onboarding.consent.toggle')}
           </Text>
         </View>
-        <ExternalLink
-          href={LEGAL_URLS.privacy}
-          style={[DsTypography.body, { color: ds.color.accentText }]}
-          testID="starter-consent-privacy"
-        >
-          {t('onboarding.consent.privacy_link')}
-        </ExternalLink>
+        {LEGAL_URLS ? (
+          <ExternalLink
+            href={LEGAL_URLS.privacy}
+            style={[DsTypography.body, { color: ds.color.accentText }]}
+            testID="starter-consent-privacy"
+          >
+            {t('onboarding.consent.privacy_link')}
+          </ExternalLink>
+        ) : (
+          <Text style={[DsTypography.caption, { color: ds.color.textSecondary }]}>
+            {t('auth.legal_unavailable')}
+          </Text>
+        )}
       </DsCard>
     </OnboardingScreen>
   );

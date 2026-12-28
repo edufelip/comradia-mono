@@ -12,6 +12,8 @@ import { DsMotionView } from '@/components/ds/motion/DsMotionView';
 import { DsBackButton } from '@/components/ds/primitives/DsBackButton';
 import { DsPillButton } from '@/components/ds/primitives/DsPillButton';
 import { DsLayout, DsRadius, DsSpace, DsTypography, getDsTheme } from '@/constants/design-system';
+import { ExternalLink } from '@/components/external-link';
+import { LEGAL_URLS } from '@/constants/legal';
 import { AuthError, type AuthErrorCode } from '@/features/auth/components/auth-error';
 import { PhoneField } from '@/features/auth/components/phone-field';
 import { formatBR, toE164BR } from '@/features/auth/phone';
@@ -258,9 +260,40 @@ export default function RegisterScreen() {
           <Text style={[DsTypography.caption, { color: ds.color.textSecondary }]}>
             {t('auth.privacy')}
           </Text>
-          <Text style={[DsTypography.caption, { color: ds.color.textSecondary }]}>
-            {t('auth.terms')}
-          </Text>
+          {LEGAL_URLS ? (
+            <>
+              <Text style={[DsTypography.caption, { color: ds.color.textSecondary }]}>
+                {t('auth.terms')}
+              </Text>
+              <View style={styles.links}>
+                <ExternalLink
+                  testID="register-terms"
+                  style={[DsTypography.body, { color: ds.color.accentText }]}
+                  href={LEGAL_URLS.terms}
+                >
+                  {t('auth.terms_link')}
+                </ExternalLink>
+                <ExternalLink
+                  testID="register-privacy"
+                  style={[DsTypography.body, { color: ds.color.accentText }]}
+                  href={LEGAL_URLS.privacy}
+                >
+                  {t('onboarding.consent.privacy_link')}
+                </ExternalLink>
+                <ExternalLink
+                  testID="register-support"
+                  style={[DsTypography.body, { color: ds.color.accentText }]}
+                  href={LEGAL_URLS.support}
+                >
+                  {t('auth.support_link')}
+                </ExternalLink>
+              </View>
+            </>
+          ) : (
+            <Text style={[DsTypography.caption, { color: ds.color.textSecondary }]}>
+              {t('auth.legal_unavailable')}
+            </Text>
+          )}
           <DsMotionPressable
             accessibilityRole="link"
             feedbackScale={0.985}
@@ -338,6 +371,11 @@ const styles = StyleSheet.create({
     gap: DsSpace.xs,
     marginTop: 'auto',
     paddingTop: DsSpace.xl,
+  },
+  links: {
+    flexDirection: 'row',
+    flexWrap: 'wrap',
+    gap: DsSpace.md,
   },
   switchMode: {
     alignSelf: 'flex-start',

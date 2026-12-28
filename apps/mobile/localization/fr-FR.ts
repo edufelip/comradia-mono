@@ -178,7 +178,11 @@ export const frFR: Record<TranslationKey, string> = {
   'auth.phone_placeholder': '(11) 98765-4321',
   'auth.country_code_label': 'Indicatif téléphonique {code}',
   'auth.send_code': 'Envoyer un code par SMS',
-  'auth.privacy': 'Aucune publicité. Aucune revente de données. Une communauté vérifiée.',
+  'auth.privacy': 'Aucune publicité. Aucune revente de données.',
+  'auth.terms_link': 'Conditions d’utilisation',
+  'auth.support_link': 'Assistance',
+  'auth.legal_unavailable':
+    'Version de test sans documents juridiques. Utilisez uniquement des données fictives.',
   'auth.terms':
     'En continuant, vous acceptez nos conditions d’utilisation et notre politique de confidentialité.',
   'auth.switch_to_login': 'Déjà un compte ? Connectez-vous',

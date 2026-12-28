@@ -6,6 +6,14 @@ import WelcomeScreen from '@/app/(auth)/welcome';
 import { enUS } from '@/localization/en-US';
 import { fakeBackend } from './mocks/backend';
 
+jest.mock('@/constants/legal', () => ({
+  LEGAL_URLS: {
+    privacy: 'https://pilot.example/privacy',
+    terms: 'https://pilot.example/terms',
+    support: 'https://pilot.example/support',
+  },
+}));
+
 let mockColorScheme: 'light' | 'dark' = 'light';
 
 jest.mock('@/hooks/use-color-scheme', () => ({ useColorScheme: () => mockColorScheme }));
@@ -99,6 +107,10 @@ describe('RegisterScreen', () => {
     expect(screen.getByText(enUS['auth.or_phone'])).toBeOnTheScreen();
     expect(screen.getByText(enUS['auth.privacy'])).toBeOnTheScreen();
     expect(screen.getByText(enUS['auth.terms'])).toBeOnTheScreen();
+    expect(screen.queryByText(/Verified community/i)).not.toBeOnTheScreen();
+    expect(screen.getByTestId('register-terms')).toHaveTextContent('Terms of use');
+    expect(screen.getByTestId('register-privacy')).toHaveTextContent('Read the privacy policy');
+    expect(screen.getByTestId('register-support')).toHaveTextContent('Support');
 
     expect(screen.getByTestId('register-google')).toHaveAccessibleName(enUS['auth.google']);
     expect(screen.getByTestId('register-send-code')).toHaveAccessibleName(enUS['auth.send_code']);

@@ -176,7 +176,10 @@ export const deDE: Record<TranslationKey, string> = {
   'auth.phone_placeholder': '(11) 98765-4321',
   'auth.country_code_label': 'Ländervorwahl {code}',
   'auth.send_code': 'Code per SMS senden',
-  'auth.privacy': 'Keine Werbung. Kein Datenhandel. Verifizierte Community.',
+  'auth.privacy': 'Keine Werbung. Kein Datenhandel.',
+  'auth.terms_link': 'Nutzungsbedingungen',
+  'auth.support_link': 'Hilfe',
+  'auth.legal_unavailable': 'Testversion ohne rechtliche Hinweise. Verwende nur Testdaten.',
   'auth.terms':
     'Wenn du fortfährst, stimmst du unseren Nutzungsbedingungen und Datenschutzbestimmungen zu.',
   'auth.switch_to_login': 'Du hast schon ein Konto? Anmelden',
