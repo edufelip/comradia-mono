@@ -9,6 +9,7 @@ import { DsSwitch } from '@/components/ds/primitives/DsSwitch';
 import { ExternalLink } from '@/components/external-link';
 import { DsLayout, DsRadius, DsSpace, DsTypography, getDsTheme } from '@/constants/design-system';
 import { LEGAL_URLS } from '@/constants/legal';
+import { LegalDrafts } from '@/features/auth/components/LegalDrafts';
 import { useSessionStore } from '@/features/auth/session-store';
 import { OnboardingScreen } from '@/features/onboarding/components/OnboardingScreen';
 import { useOnboardingStore } from '@/features/onboarding/onboarding-store';
@@ -186,9 +187,7 @@ export default function StarterScreen() {
             {t('onboarding.consent.privacy_link')}
           </ExternalLink>
         ) : (
-          <Text style={[DsTypography.caption, { color: ds.color.textSecondary }]}>
-            {t('auth.legal_unavailable')}
-          </Text>
+          <LegalDrafts scheme={scheme} privacyOnly />
         )}
       </DsCard>
     </OnboardingScreen>

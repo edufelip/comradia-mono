@@ -179,6 +179,7 @@ export const deDE: Record<TranslationKey, string> = {
   'auth.privacy': 'Keine Werbung. Kein Datenhandel.',
   'auth.terms_link': 'Nutzungsbedingungen',
   'auth.support_link': 'Hilfe',
+  'auth.legal_draft': 'Englische Entwürfe zur Prüfung. Verwende nur fiktive Daten.',
   'auth.legal_unavailable':
     'Nutzungsbedingungen und Datenschutzerklärung sind nicht verfügbar. Gib keine persönlichen Daten ein.',
   'auth.terms':

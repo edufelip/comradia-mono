@@ -181,6 +181,8 @@ export const frFR: Record<TranslationKey, string> = {
   'auth.privacy': 'Aucune publicité. Aucune revente de données.',
   'auth.terms_link': 'Conditions d’utilisation',
   'auth.support_link': 'Assistance',
+  'auth.legal_draft':
+    'Brouillons en anglais pour relecture. Utilisez uniquement des données fictives.',
   'auth.legal_unavailable':
     'Conditions et politique de confidentialité indisponibles. Ne saisissez pas de données personnelles.',
   'auth.terms':

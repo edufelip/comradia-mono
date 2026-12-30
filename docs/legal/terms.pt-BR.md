@@ -3,7 +3,7 @@
 > **RASCUNHO para revisão por advogado. Não é aconselhamento jurídico.**
 
 **Status:** RASCUNHO (DRAFT)
-**Data de vigência:** 13 de novembro de 2026
+Sem vigência. Use apenas dados fictícios durante os testes.
 
 Estes termos são o contrato entre você e o Comradia. Ao criar uma conta, você concorda com eles. Leia também a [Política de Privacidade](privacy-policy.pt-BR.md), que explica como tratamos seus dados.
 
@@ -11,7 +11,7 @@ Estes termos são o contrato entre você e o Comradia. Ao criar uma conta, você
 
 O Comradia é um aplicativo de encontros para adultos com 18 anos ou mais. Ele reúne pessoas que têm valores e causas sociais e políticas em comum.
 
-O controlador do serviço é [NOME DO CONTROLADOR], [CNPJ/CPF]. Contato: [E-MAIL DE CONTATO].
+O controlador do serviço é Eduardo Felipe Ribeiro dos Santos LTDA, CNPJ 51.724.027/0001-68. Contato: guiabrechoapp@gmail.com.
 
 ## 2. Quem pode usar
 
@@ -107,4 +107,4 @@ Se houver diferença entre a versão em português e a versão em inglês, vale 
 
 ## 13. Contato
 
-Dúvidas sobre estes termos: [E-MAIL DE CONTATO].
+Dúvidas sobre estes termos: guiabrechoapp@gmail.com.

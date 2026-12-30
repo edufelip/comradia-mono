@@ -174,6 +174,7 @@ export const enUS = {
   'auth.privacy': 'No ads. No data brokers.',
   'auth.terms_link': 'Terms of use',
   'auth.support_link': 'Support',
+  'auth.legal_draft': 'Drafts for review only. Use fictional data.',
   'auth.legal_unavailable':
     'Terms and Privacy Policy unavailable. Do not enter personal information.',
   'auth.terms': 'By continuing you agree to our Terms and Privacy Policy.',

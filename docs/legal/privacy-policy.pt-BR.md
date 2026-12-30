@@ -3,7 +3,7 @@
 > **RASCUNHO para revisão por advogado. Não é aconselhamento jurídico.**
 
 **Status:** RASCUNHO (DRAFT)
-**Data de vigência:** 13 de novembro de 2026
+Sem vigência. Use apenas dados fictícios durante os testes.
 **Texto de consentimento:** versão 2026-11-13
 
 Esta política explica quais dados coletamos, por que coletamos, com quem compartilhamos e quais são os seus direitos. Ela segue a Lei Geral de Proteção de Dados (LGPD, Lei nº 13.709/2018).
@@ -12,18 +12,17 @@ Esta política explica quais dados coletamos, por que coletamos, com quem compar
 
 O controlador dos seus dados é:
 
-- **Nome:** [NOME DO CONTROLADOR]
-- **CNPJ/CPF:** [CNPJ/CPF]
-- **Contato:** [E-MAIL DE CONTATO]
+- **Nome:** Eduardo Felipe Ribeiro dos Santos LTDA
+- **CNPJ:** 51.724.027/0001-68
+- **Contato:** guiabrechoapp@gmail.com
 
 O controlador decide como e por que os dados são usados.
 
-## 2. Encarregado (DPO) e pedidos
+## 2. Pedidos sobre seus dados
 
-Para pedidos sobre os seus dados, fale com o nosso encarregado:
+Para pedidos sobre seus dados, escreva com o assunto “Comradia – Meus dados”.
 
-- **Encarregado:** [ENCARREGADO]
-- **E-mail:** [E-MAIL DE CONTATO]
+- **E-mail:** guiabrechoapp@gmail.com
 
 ## 3. Quais dados coletamos
 
@@ -46,6 +45,10 @@ Para pedidos sobre os seus dados, fale com o nosso encarregado:
 | Dados técnicos e de falhas | Gerados pelo app e pelos servidores quando algo dá errado. Podem incluir modelo do aparelho e versão do sistema. |
 
 Hoje **não coletamos a sua localização** e **não lemos seus contatos**.
+
+### Convites para o piloto
+
+Se você pedir um convite, usamos cidade, e-mail, confirmação de maioridade e consentimento apenas para organizar o piloto e enviar um possível convite. Registramos a data e a versão do aviso. O pedido não cria conta. O prazo e o canal para retirar o consentimento devem aparecer no formulário antes do envio. Após o vencimento, o pedido deixa de ser usado e a exclusão automática pode levar mais tempo.
 
 ## 4. Para que usamos os dados e qual a base legal
 
@@ -101,7 +104,7 @@ Os dados são guardados assim:
 - **Fotos de perfil:** no Cloud Storage, em **Carolina do Sul (EUA)**, na região `us-east1`.
 - **Funções de alerta:** em São Paulo.
 
-Ao guardar as fotos nos EUA, os dados saem do Brasil. Essa transferência internacional segue o art. 33 da LGPD, com base nas cláusulas contratuais do próprio Google. [NOTA PARA O REVISOR: confirmar a base exata da transferência, como cláusulas-padrão ou adequação.]
+As fotos são armazenadas nos EUA. A base para essa transferência internacional ainda precisa de revisão antes do lançamento.
 
 Alguns serviços do Google, como login e envio de alertas, podem tratar dados fora do Brasil.
 
@@ -125,7 +128,7 @@ Seu perfil público **não** mostra data de nascimento, telefone nem e-mail.
 
 - **Enquanto a sua conta existir:** guardamos os dados para o app funcionar.
 - **Ao excluir a conta no app:** apagamos seu perfil, sua foto, suas curtidas, seus passes, seus matches, seus bloqueios e os seus tokens de notificação. Também apagamos as mensagens que você enviou. Uma rotina de limpeza pode apagar as mensagens que a outra pessoa enviou dentro de um match que deixou de existir.
-- **Denúncias:** mantemos as denúncias pelo tempo necessário para analisar o caso e proteger outras pessoas, mesmo depois da exclusão da conta. [NOTA PARA O REVISOR: definir prazo.]
+- **Denúncias:** mantemos as denúncias pelo tempo necessário para analisar o caso e proteger outras pessoas, mesmo depois da exclusão da conta. Prazo de retenção em revisão.
 
 ## 11. Segurança
 
@@ -155,7 +158,7 @@ Você pode pedir, a qualquer momento:
 8. informação sobre a possibilidade de não dar consentimento e as consequências;
 9. revogação do consentimento.
 
-**Como pedir:** envie um e-mail para [E-MAIL DE CONTATO] com o assunto "Meus dados". Podemos pedir informações para confirmar que é você. Respondemos no prazo da LGPD.
+**Como pedir:** envie um e-mail para guiabrechoapp@gmail.com com o assunto "Comradia – Meus dados". Podemos pedir informações para confirmar que é você. Respondemos no prazo da LGPD.
 
 **Para excluir sua conta:** no app, vá em **Perfil** e toque em **Excluir conta**.
 
@@ -167,4 +170,4 @@ Podemos atualizar esta política. Quando mudarmos algo importante, avisaremos no
 
 ## 15. Fale com a gente
 
-Dúvidas sobre esta política: [E-MAIL DE CONTATO].
+Dúvidas sobre esta política: guiabrechoapp@gmail.com.

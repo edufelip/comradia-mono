@@ -181,6 +181,7 @@ export const ptBR: Record<TranslationKey, string> = {
   'auth.privacy': 'Sem anúncios. Sem venda de dados.',
   'auth.terms_link': 'Termos de uso',
   'auth.support_link': 'Suporte',
+  'auth.legal_draft': 'Rascunhos para revisão. Use apenas dados fictícios.',
   'auth.legal_unavailable':
     'Termos e Política de Privacidade indisponíveis. Não insira dados pessoais.',
   'auth.terms': 'Ao continuar, você aceita nossos Termos e a Política de Privacidade.',

@@ -15,6 +15,7 @@ import { ExternalLink } from '@/components/external-link';
 import { DsLayout, DsRadius, DsSpace, DsTypography, getDsTheme } from '@/constants/design-system';
 import { LEGAL_URLS } from '@/constants/legal';
 import { AuthError, type AuthErrorCode } from '@/features/auth/components/auth-error';
+import { LegalDrafts } from '@/features/auth/components/LegalDrafts';
 import { PhoneField } from '@/features/auth/components/phone-field';
 import { formatBR, toE164BR } from '@/features/auth/phone';
 import { useColorScheme } from '@/hooks/use-color-scheme';
@@ -290,9 +291,7 @@ export default function RegisterScreen() {
               </View>
             </>
           ) : (
-            <Text style={[DsTypography.caption, { color: ds.color.textSecondary }]}>
-              {t('auth.legal_unavailable')}
-            </Text>
+            <LegalDrafts scheme={scheme} />
           )}
           <DsMotionPressable
             accessibilityRole="link"
