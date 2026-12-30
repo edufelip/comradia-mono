@@ -1,6 +1,6 @@
 import { useRouter } from 'expo-router';
-import { useState } from 'react';
-import { StyleSheet, Text, TextInput, View } from 'react-native';
+import { useEffect, useState } from 'react';
+import { AccessibilityInfo, Platform, StyleSheet, Text, TextInput, View } from 'react-native';
 import { DsMotionPressable } from '@/components/ds/motion/DsMotionPressable';
 import { DsMotionView } from '@/components/ds/motion/DsMotionView';
 import { DsCard } from '@/components/ds/primitives/DsCard';
@@ -66,6 +66,13 @@ export default function VibeScreen() {
   const showNameError = basicsError === 'name_required' && (nameTouched || attempted);
   const showBirthdayError =
     basicsError !== null && basicsError !== 'name_required' && (birthdayTouched || attempted);
+
+  const unionHint = draft.unionMember && !draft.union ? t('onboarding.union.required') : null;
+
+  useEffect(() => {
+    // VoiceOver needs an explicit announcement. Android and web use the live region.
+    if (Platform.OS === 'ios' && unionHint) AccessibilityInfo.announceForAccessibility(unionHint);
+  }, [unionHint]);
 
   const handleContinue = () => {
     setAttempted(true);
@@ -275,6 +282,15 @@ export default function VibeScreen() {
           />
         </View>
 
+        {unionHint ? (
+          <Text
+            accessibilityLiveRegion="polite"
+            accessibilityRole="alert"
+            style={[styles.hint, { color: ds.color.accentText }]}
+          >
+            {unionHint}
+          </Text>
+        ) : null}
         {draft.unionMember ? (
           <View style={styles.unionChips}>
             {UNIONS.map((union) => (

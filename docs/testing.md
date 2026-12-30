@@ -214,4 +214,3 @@ Known flaky test:
 
 - `sign-in.spec.ts` › Google popup (Chromium projects). After "Sign in" in the auth emulator popup, the result sometimes never reaches the app and the popup stays open, more often when many workers run at once. The test retries twice. Cause not found yet (2026-11-11).
 - **Native E2E** passes 4/4 on the iOS simulator and on the Android emulator (2026-11-12). The flows do not cover Like → match → chat (S8–S10): the seed has no likes back.
-- **Placeholder stats** on the welcome screen (weather, "214 first dates", "12.4k people") are fixed strings until there is a data source.

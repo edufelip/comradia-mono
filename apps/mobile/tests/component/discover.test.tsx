@@ -113,7 +113,7 @@ describe('DiscoverScreen', () => {
     expect(await screen.findByText(enUS['discover.filters.empty_title'])).toBeOnTheScreen();
     expect(screen.queryByText(enUS['discover.empty.title'])).not.toBeOnTheScreen();
     expect(fakeBackend.callsTo('recordSwipe').map((call) => call.args[1])).toEqual([LUCAS.id]);
-    await fireEvent.press(screen.getByTestId('discover-refresh'));
+    await fireEvent.press(screen.getByRole('button', { name: 'Clear filters' }));
     expect(await screen.findByText('Maya, 28')).toBeOnTheScreen();
   });
 
@@ -170,7 +170,7 @@ describe('DiscoverScreen', () => {
 
     expect(await screen.findByText(enUS['discover.error'])).toBeOnTheScreen();
 
-    await fireEvent.press(screen.getByTestId('discover-retry'));
+    await fireEvent.press(screen.getByRole('button', { name: 'Try again' }));
 
     expect(await screen.findByText('Maya, 28')).toBeOnTheScreen();
     expect(fakeBackend.callsTo('listDiscovery')).toHaveLength(2);
@@ -183,13 +183,37 @@ describe('DiscoverScreen', () => {
     await render(<DiscoverScreen />);
 
     expect(await screen.findByText(enUS['discover.empty.title'])).toBeOnTheScreen();
-    expect(screen.getByText(enUS['discover.empty.body'])).toBeOnTheScreen();
+    expect(
+      screen.getByText('Refresh to look for new profiles. Your likes and passes stay saved.'),
+    ).toBeOnTheScreen();
 
-    await fireEvent.press(screen.getByTestId('discover-refresh'));
+    await fireEvent.press(screen.getByRole('button', { name: 'Refresh' }));
 
     await waitFor(() => expect(fakeBackend.callsTo('listDiscovery')).toHaveLength(2));
     expect(screen.getByText(enUS['discover.empty.title'])).toBeOnTheScreen();
     expect(screen.queryByTestId('discover-like')).not.toBeOnTheScreen();
+  });
+
+  it('refreshes with only new profiles and keeps prior likes and passes', async () => {
+    signIn();
+    seedDeck(MAYA, LUCAS);
+    await render(<DiscoverScreen />);
+
+    expect(await screen.findByText('Maya, 28')).toBeOnTheScreen();
+    await fireEvent.press(screen.getByRole('button', { name: 'Like' }));
+    expect(await screen.findByText('Lucas, 31')).toBeOnTheScreen();
+    await fireEvent.press(screen.getByRole('button', { name: 'Pass' }));
+    expect(await screen.findByText(enUS['discover.empty.title'])).toBeOnTheScreen();
+
+    seedDeck(VAL);
+    await fireEvent.press(screen.getByRole('button', { name: 'Refresh' }));
+
+    expect(await screen.findByText('Val, 26')).toBeOnTheScreen();
+    expect(useDiscoveryStore.getState().candidates.map((person) => person.id)).toEqual([VAL.id]);
+    expect(fakeBackend.state.swipes).toEqual([
+      { uid: TEST_USER.uid, targetId: MAYA.id, direction: 'like' },
+      { uid: TEST_USER.uid, targetId: LUCAS.id, direction: 'pass' },
+    ]);
   });
 
   it('draws the top card with name, age, vibe, union, values and prompt', async () => {

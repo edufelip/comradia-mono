@@ -209,3 +209,18 @@ test.describe('sign in', () => {
     await expect(page.getByTestId('verify-code-input')).toBeVisible();
   });
 });
+
+test('reviews both legal drafts without losing the registration form', async ({ page }) => {
+  await gotoApp(page);
+  await page.getByTestId('welcome-cta-start').click();
+  const phone = page.getByTestId('register-phone-input');
+  await phone.fill(KNOWN_PHONE);
+  for (const kind of ['terms', 'privacy']) {
+    await page.getByTestId('draft-' + kind).click();
+    const body = page.getByTestId('legal-sheet-body');
+    await expect(body).toContainText('DRAFT');
+    await expect(body).toContainText(kind === 'terms' ? 'Terms of Use' : 'Pilot invitations');
+    await page.getByTestId('legal-sheet-close').click();
+    await expect(phone).toHaveValue('(11) 98765-4321');
+  }
+});

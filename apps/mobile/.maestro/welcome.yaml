@@ -15,8 +15,8 @@ tags:
       - runFlow: onboarding.yaml
       - runFlow: subflows/launch.yaml
 - assertVisible: '.*Meet someone who gives a damn.*'
-- assertVisible: '.*214 first dates this week.*'
-- assertVisible: '.*nearby are already here.*'
+- assertVisible: '.*Where to meet.*'
+- assertVisible: '.*Chat when you both like each other.*'
 - assertVisible:
     id: welcome-cta-start
 - assertVisible:

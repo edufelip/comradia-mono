@@ -1,4 +1,4 @@
-import { existsSync } from 'node:fs';
+import { existsSync, readFileSync } from 'node:fs';
 import { join } from 'node:path';
 
 import type { ConfigContext, ExpoConfig } from 'expo/config';
@@ -49,6 +49,19 @@ function firebaseFiles(variant: 'dev' | 'prod') {
     ios: existsSync(ios) ? `./firebase/${variant}/GoogleService-Info.plist` : undefined,
     android: existsSync(android) ? `./firebase/${variant}/google-services.json` : undefined,
   };
+}
+
+// Bundle the review copy from the same sources as the legal team. No network access needed.
+function legalDrafts(language: 'en' | 'pt-BR') {
+  const read = (name: string) =>
+    readFileSync(join(__dirname, '../../docs/legal', name + '.' + language + '.md'), 'utf8')
+      .replace(/\[([^\]]+)\]\([^)]+\)/g, '$1')
+      .replace(/\*\*|`/g, '')
+      .replace(/^\|[- |]+\|$/gm, '')
+      .replace(/^\| (.+) \|$/gm, (_, row: string) => row.split(' | ').join(' — '))
+      .replace(/^(?:> |#{1,3} )/gm, '')
+      .trim();
+  return { terms: read('terms'), privacy: read('privacy-policy') };
 }
 
 const light = getDsTheme('light').color;
@@ -119,6 +132,14 @@ export default ({ config: baseConfig }: ConfigContext): ExpoConfig => {
       },
       infoPlist: {
         ...config.ios?.infoPlist,
+        UIApplicationSceneManifest: {
+          UIApplicationSupportsMultipleScenes: false,
+          UISceneConfigurations: {
+            UIWindowSceneSessionRoleApplication: [
+              { UISceneDelegateClassName: '$(PRODUCT_MODULE_NAME).ComradiaSceneDelegate' },
+            ],
+          },
+        },
         UIBackgroundModes: [
           ...new Set([
             ...((config.ios?.infoPlist?.UIBackgroundModes as string[] | undefined) ?? []),
@@ -134,6 +155,7 @@ export default ({ config: baseConfig }: ConfigContext): ExpoConfig => {
     },
     plugins: [
       ...(config.plugins ?? []),
+      './plugins/with-ios-scene.cjs',
       [
         'expo-localization',
         {
@@ -190,6 +212,7 @@ export default ({ config: baseConfig }: ConfigContext): ExpoConfig => {
     extra: {
       ...config.extra,
       appVariant: variant,
+      legalDrafts: isDev ? { en: legalDrafts('en'), pt: legalDrafts('pt-BR') } : undefined,
       // Resolve only in native build configuration, never inline this token into production JS.
       appCheckDebugToken: isDev ? process.env.EXPO_PUBLIC_APP_CHECK_DEBUG_TOKEN : undefined,
     },

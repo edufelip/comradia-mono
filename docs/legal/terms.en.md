@@ -3,7 +3,7 @@
 > **DRAFT for review by a lawyer. Not legal advice.**
 
 **Status:** DRAFT
-**Effective date:** November 13, 2026
+Not in effect. Use synthetic data only during testing.
 
 These terms are the agreement between you and Comradia. By creating an account, you agree to them. Please also read the [Privacy Policy](privacy-policy.en.md), which explains how we handle your data. The Portuguese version is the primary text. If the two versions differ, the Portuguese version applies.
 
@@ -11,7 +11,7 @@ These terms are the agreement between you and Comradia. By creating an account, 
 
 Comradia is a dating app for adults aged 18 or older. It brings together people who share social and political values and causes.
 
-The controller of the service is [NOME DO CONTROLADOR], [CNPJ/CPF]. Contact: [E-MAIL DE CONTATO].
+Comradia is operated by Eduardo Felipe Ribeiro dos Santos, CNPJ 51.724.027/0001-68, who is responsible for processing your personal data.
 
 ## 2. Who can use it
 
@@ -107,4 +107,4 @@ If the English and Portuguese versions differ, the Portuguese version applies.
 
 ## 13. Contact
 
-Questions about these terms: [E-MAIL DE CONTATO].
+Contact Comradia at eduardofelipi@gmail.com.

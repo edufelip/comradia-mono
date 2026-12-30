@@ -88,7 +88,11 @@ async function swipe(page: Page, direction: 'like' | 'pass'): Promise<void> {
 /**
  * Confirms persistence independently of the visible deck before reloading the page.
  */
-async function waitForSwipe(uid: string, targetId: string): Promise<void> {
+async function waitForSwipe(
+  uid: string,
+  targetId: string,
+  direction: 'pass' | 'like',
+): Promise<void> {
   await expect
     .poll(
       async () => {
@@ -96,16 +100,22 @@ async function waitForSwipe(uid: string, targetId: string): Promise<void> {
           `${FIRESTORE}/v1/projects/${PROJECT}/databases/(default)/documents/users/${uid}/swipes/${targetId}`,
           { headers: { Authorization: 'Bearer owner' } },
         );
-        return res.ok;
+        if (!res.ok) return null;
+        const swipe = await res.json();
+        return swipe.fields.direction.stringValue;
       },
       { message: `swipe on ${targetId} stored` },
     )
-    .toBe(true);
+    .toBe(direction);
 }
 
-/** Passes every remaining card and asserts the empty state. */
-async function emptyDeck(page: Page): Promise<void> {
-  await passUntil(page, () => false);
+/** Fail on any replay before passing a card, even if new accounts joined mid-test. */
+async function emptyDeck(page: Page, seen: Set<string>): Promise<void> {
+  await passUntil(page, (id) => {
+    expect(seen.has(id), `profile ${id} was already passed`).toBe(false);
+    seen.add(id);
+    return false;
+  });
   await expect(deck(page).getByText(EMPTY_TITLE)).toBeVisible();
 }
 
@@ -169,42 +179,44 @@ test.describe('discover deck', () => {
     const { digits } = await readyUser(page);
     const uid = await uidForPhone(`+55${digits}`);
 
-    const passed: string[] = [];
-    const liked = await passUntil(page, (id) => {
-      if (SEEDED_IDS.includes(id)) return true;
-      passed.push(id);
-      return false;
-    });
-    expect(liked).not.toBeNull();
-
-    await swipe(page, 'like');
-    await waitForSwipe(uid, liked as string);
+    // The seeded cards have stable creation order. Use the third as a boundary so
+    // parallel signups cannot turn this assertion into dozens of unrelated swipes.
+    const swiped = new Set<string>();
+    for (const direction of ['pass', 'like'] as const) {
+      const id = await passUntil(page, (candidate) => SEEDED_IDS.includes(candidate));
+      if (!id) throw new Error('Missing seeded card');
+      expect(swiped.has(id)).toBe(false);
+      swiped.add(id);
+      await swipe(page, direction);
+      await waitForSwipe(uid, id, direction);
+    }
 
     await page.reload();
     if ((await sessionLanding(page)) === 'welcome') await signUpWithPhone(page, digits);
     await expectPathname(page, '/discover');
 
-    // Re-reads Firestore for the same account: the swiped people are gone for good.
-    const afterReload = new Set<string>();
-    await passUntil(page, (id) => {
-      afterReload.add(id);
-      return false;
+    const next = await passUntil(page, (id) => {
+      expect(swiped.has(id), 'swipe replayed after reload').toBe(false);
+      return SEEDED_IDS.includes(id);
     });
-
-    expect(afterReload.has(liked as string)).toBe(false);
-    for (const id of passed) expect(afterReload.has(id)).toBe(false);
+    expect(next).toBe(SEEDED_IDS.find((id) => !swiped.has(id)));
   });
 
   test('shows the empty state once everyone has been swiped', async ({ page }) => {
     await readyUser(page);
 
-    await emptyDeck(page);
+    const seen = new Set<string>();
+    await emptyDeck(page, seen);
+    expect(seen.size).toBeGreaterThan(0);
     await expect(page.getByTestId('discover-like')).toHaveCount(0);
-    await expect(page.getByTestId('discover-refresh')).toBeVisible();
+    await expect(
+      page.getByText('Refresh to look for new profiles. Your likes and passes stay saved.'),
+    ).toBeVisible();
+    await expect(page.getByTestId('discover-refresh')).toHaveAccessibleName('Refresh');
 
     // Refresh asks Firestore again with the same swipes; only new sign-ups can show up.
     await page.getByTestId('discover-refresh').click();
-    await emptyDeck(page);
+    await emptyDeck(page, seen);
   });
 
   test('signing out from Profile returns to /welcome', async ({ page }) => {

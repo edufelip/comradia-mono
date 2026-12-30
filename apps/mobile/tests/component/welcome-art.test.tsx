@@ -58,14 +58,10 @@ describe('welcome artwork', () => {
 
   it('DateMapCard shows its caption and places above the decorative map', async () => {
     await render(
-      <DateMapCard
-        caption="214 first dates this week"
-        places="PINHEIROS · VILA MADÁ"
-        scheme="light"
-      />,
+      <DateMapCard caption="Where to meet" places="PINHEIROS · VILA MADÁ" scheme="light" />,
     );
 
-    expect(screen.getByText('214 first dates this week')).toBeOnTheScreen();
+    expect(screen.getByText('Where to meet')).toBeOnTheScreen();
     expect(screen.getByText('PINHEIROS · VILA MADÁ')).toBeOnTheScreen();
 
     // Only the map drawing is hidden; the caption row stays readable.

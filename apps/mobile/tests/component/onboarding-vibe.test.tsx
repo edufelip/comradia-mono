@@ -1,5 +1,6 @@
 import { act, fireEvent, renderRouter, screen } from 'expo-router/testing-library';
-import { View } from 'react-native';
+import { AccessibilityInfo } from 'react-native';
+import ValuesScreen from '@/app/(onboarding)/values';
 import VibeScreen from '@/app/(onboarding)/vibe';
 import { createEmptyDraft, useOnboardingStore } from '@/features/onboarding/onboarding-store';
 import { pickPhoto } from '@/features/profile/pick-photo';
@@ -31,7 +32,7 @@ async function renderVibe() {
   const result = renderRouter(
     {
       '(onboarding)/vibe': VibeScreen,
-      '(onboarding)/values': () => <View testID="values-route" />,
+      '(onboarding)/values': ValuesScreen,
     },
     { initialUrl: '/vibe' },
   );
@@ -148,16 +149,38 @@ describe('VibeScreen (S2)', () => {
     expect(store().union).toBeNull();
   });
 
-  it('keeps Continue disabled while the union badge has no union selected', async () => {
-    await renderVibe();
+  it('announces how to continue only while the badge is on without a union', async () => {
+    const announce = jest
+      .spyOn(AccessibilityInfo, 'announceForAccessibility')
+      .mockImplementation(() => {});
+    const hint = 'Choose a union or turn off the badge.';
+    const router = await renderVibe();
     await fillValidAnswers();
+    expect(screen.queryByText(hint)).not.toBeOnTheScreen();
     expect(screen.getByTestId('onboarding-continue')).toBeEnabled();
 
     await toggleUnion();
+    expect(screen.getByRole('alert')).toHaveTextContent(hint);
+    expect(screen.getByText(hint)).toHaveProp('accessibilityLiveRegion', 'polite');
+    expect(announce).toHaveBeenCalledWith(hint);
     expect(screen.getByTestId('onboarding-continue')).toBeDisabled();
 
-    await press('union-seesp');
+    await toggleUnion();
+    expect(screen.queryByText(hint)).not.toBeOnTheScreen();
     expect(screen.getByTestId('onboarding-continue')).toBeEnabled();
+
+    await toggleUnion();
+    await press('union-seesp');
+    expect(screen.queryByText(hint)).not.toBeOnTheScreen();
+    expect(screen.getByTestId('onboarding-continue')).toBeEnabled();
+    await press('onboarding-continue');
+    expect(router.getPathname()).toBe('/values');
+    await press('onboarding-back');
+    expect(router.getPathname()).toBe('/vibe');
+    expect(screen.getByTestId('union-seesp')).toBeChecked();
+    expect(screen.getByTestId('onboarding-continue')).toBeEnabled();
+    expect(screen.queryByText(hint)).not.toBeOnTheScreen();
+    expect(announce).toHaveBeenCalledTimes(2);
   });
 
   it('masks the birthday as DD/MM/YYYY while it is typed', async () => {

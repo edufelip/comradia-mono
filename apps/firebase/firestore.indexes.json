@@ -59,6 +59,12 @@
   ],
   "fieldOverrides": [
     {
+      "collectionGroup": "pilotRequests",
+      "fieldPath": "expireAt",
+      "ttl": true,
+      "indexes": []
+    },
+    {
       "collectionGroup": "notificationDispatches",
       "fieldPath": "expireAt",
       "ttl": true,

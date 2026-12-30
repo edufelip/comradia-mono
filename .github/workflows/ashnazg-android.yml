@@ -38,6 +38,12 @@ jobs:
         with:
           distribution: temurin
           java-version: '17'
+          # Expo generates android/ after setup. Key the Gradle cache on its locked inputs.
+          cache: gradle
+          cache-dependency-path: |
+            apps/mobile/yarn.lock
+            apps/mobile/app.config.ts
+            apps/mobile/app.json
       - uses: android-actions/setup-android@9fc6c4e9069bf8d3d10b2204b1fb8f6ef7065407 # v3.2.2
         with:
           packages: 'platform-tools emulator platforms;android-35 platforms;android-36 build-tools;35.0.0 build-tools;36.0.0 ndk;27.1.12297006 cmake;3.22.1 system-images;android-35;default;x86_64'

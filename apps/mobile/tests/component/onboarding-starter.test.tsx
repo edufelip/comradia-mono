@@ -8,6 +8,14 @@ import { enUS } from '@/localization/en-US';
 import { fakeBackend, TEST_USER } from './mocks/backend';
 import type { OnboardingDraft } from '@/features/profile/profile-schema';
 
+jest.mock('@/constants/legal', () => ({
+  LEGAL_URLS: {
+    privacy: 'https://pilot.example/privacy',
+    terms: 'https://pilot.example/terms',
+    support: 'https://pilot.example/support',
+  },
+}));
+
 let mockColorScheme: 'light' | 'dark' = 'light';
 
 jest.mock('@/hooks/use-color-scheme', () => ({ useColorScheme: () => mockColorScheme }));

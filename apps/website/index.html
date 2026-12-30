@@ -1,36 +1,66 @@
 <!doctype html>
-<html lang="en">
+<html lang="pt-BR">
   <head>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
     <meta name="color-scheme" content="light dark" />
-    <title>Comradia — Where Solidarity Meets Romance</title>
+    <title>Comradia — Encontros à esquerda</title>
     <meta
       name="description"
-      content="Comradia is the dating and community app for the left. Connect over shared values, praxis, and mutual aid."
+      content="Um app de encontros para pessoas de esquerda a partir dos 18 anos. Experimente uma conversa fictícia e conheça o piloto da Comradia."
     />
     <link rel="stylesheet" href="./styles.css" />
+    <script type="module" src="./pilot.mjs"></script>
   </head>
   <body>
     <header class="site-header">
       <div class="container nav-row">
-        <div class="brand">
-          <span class="brand-dot" aria-hidden="true"></span>
-          <span class="brand-name">Comradia</span>
-        </div>
-        <a class="cta-pill" href="#early-access">Early access</a>
+        <div class="brand"><span class="brand-dot" aria-hidden="true"></span>Comradia</div>
+        <strong>18+</strong>
       </div>
     </header>
 
-    <main class="container hero">
-      <p class="eyebrow">DATE LEFT · BUILD SOLIDARITY</p>
-      <h1>Where solidarity meets romance.</h1>
-      <p class="lead">
-        Skip the political dealbreakers. Meet people who care about labor rights, climate justice,
-        mutual aid, and building a better world together.
-      </p>
+    <main class="container">
+      <div class="hero">
+        <div>
+          <h1>Encontros à esquerda.</h1>
+          <p>Um app para conhecer gente que compartilha seus valores. Só para quem tem 18 anos ou mais.</p>
+        </div>
 
-      <p id="early-access" class="early-access">Early access is coming soon.</p>
+        <section class="conversation">
+          <p class="eyebrow">Conversa fictícia</p>
+          <h2>“Meu domingo perfeito começa na feira.”</h2>
+          <p>Como você puxaria assunto? Escolha uma opção para ver a resposta.</p>
+          <details name="resposta">
+            <summary><b>A</b>Qual é a primeira parada?</summary>
+            <p>
+              “A banca de discos. Já achei um vinil da Gal por lá. Você coleciona alguma coisa?”
+            </p>
+          </details>
+          <details name="resposta">
+            <summary><b>B</b>Divide um pastel comigo?</summary>
+            <p>“Só se você topar provar o de jaca. Eu pago o caldo de cana. Fechado?”</p>
+          </details>
+        </section>
+      </div>
+
+      <section>
+        <h2>Como funciona</h2>
+        <p>
+          Você monta seu perfil, responde a uma pergunta e curte quem chama sua atenção. Quando a
+          curtida é mútua, a conversa se abre.
+        </p>
+        <p>
+          Outros membros podem ver sua foto, sua resposta, seus valores políticos, suas preferências
+          de relacionamento e o selo de sindicato, se você escolher exibi-lo.
+        </p>
+      </section>
+      <section id="pilot">
+        <h2>Piloto da Comradia</h2>
+        <p class="early-access">
+          Inscrições fechadas. Por enquanto, você pode experimentar a conversa fictícia acima.
+        </p>
+      </section>
     </main>
   </body>
 </html>

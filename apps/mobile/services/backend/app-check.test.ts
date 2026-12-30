@@ -1,6 +1,10 @@
 import assert from 'node:assert/strict';
 import { describe, it } from 'node:test';
-import { appCheckProviderOptions, shouldInitializeWebAppCheck } from './app-check';
+import {
+  appCheckProviderOptions,
+  shouldInitializeWebAppCheck,
+  webAppCheckConfiguration,
+} from './app-check';
 
 const attestation = {
   android: { provider: 'playIntegrity' },
@@ -29,11 +33,25 @@ it('ignores a debug token for production and unknown variants', () => {
 });
 
 describe('shouldInitializeWebAppCheck', () => {
+  void it('defers a configured provider until a browser document exists', () => {
+    assert.equal(shouldInitializeWebAppCheck(null, 'site-key', false), false);
+    assert.equal(shouldInitializeWebAppCheck(null, 'site-key', true), true);
+  });
+
   it('requires a non-empty site key and skips all emulator hosts', () => {
-    assert.equal(shouldInitializeWebAppCheck(null, 'site-key'), true);
-    assert.equal(shouldInitializeWebAppCheck(null, '  site-key  '), true);
-    assert.equal(shouldInitializeWebAppCheck(null, undefined), false);
-    assert.equal(shouldInitializeWebAppCheck(null, '  '), false);
-    assert.equal(shouldInitializeWebAppCheck('127.0.0.1', 'site-key'), false);
+    assert.equal(shouldInitializeWebAppCheck(null, 'site-key', true), true);
+    assert.equal(shouldInitializeWebAppCheck(null, '  site-key  ', true), true);
+    assert.equal(shouldInitializeWebAppCheck(null, undefined, true), false);
+    assert.equal(shouldInitializeWebAppCheck(null, '  ', true), false);
+    assert.equal(shouldInitializeWebAppCheck('127.0.0.1', 'site-key', true), false);
+  });
+});
+
+void describe('webAppCheckConfiguration', () => {
+  void it('reports emulator, configured and missing-key states explicitly', () => {
+    assert.equal(webAppCheckConfiguration('127.0.0.1', 'site-key'), 'emulator');
+    assert.equal(webAppCheckConfiguration(null, 'site-key'), 'configured');
+    assert.equal(webAppCheckConfiguration(null, undefined), 'missing-site-key');
+    assert.equal(webAppCheckConfiguration(null, '  '), 'missing-site-key');
   });
 });
