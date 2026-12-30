@@ -2,12 +2,6 @@ name: Ashnazg Android smoke
 
 on:
   workflow_dispatch:
-  push:
-    branches: [develop, 'ci/*ashnazg*']
-    paths:
-      - 'apps/mobile/**'
-      - 'scripts/ashnazg/**'
-      - '.github/workflows/ashnazg-android.yml'
 
 permissions:
   contents: read

@@ -1,6 +1,6 @@
 # Ashnazg Android smoke
 
-The [workflow](../../.github/workflows/ashnazg-android.yml) runs on relevant pushes to `develop` and `ci/*ashnazg*` branches, plus manual dispatch. It uses a GitHub-hosted Linux runner with KVM and builds the x86_64 app from the checked-out commit. It does not distribute the APK or change release checks.
+The [workflow](../../.github/workflows/ashnazg-android.yml) runs only by manual dispatch. It uses a GitHub-hosted Linux runner with KVM and builds the x86_64 app from the checked-out commit. It does not distribute the APK or change release checks.
 
 The test opens phone sign-in from Welcome and returns without requesting an SMS. Expo prebuild uses the synthetic demo-comradia configuration, with the SDK pointed at the emulator host. This journey stays signed out and does not require a running authentication service or Firebase credentials.
 
