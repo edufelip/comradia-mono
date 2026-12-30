@@ -131,30 +131,38 @@ Gotchas:
 
 ## CI
 
-Run relevant tests locally before pushing. GitHub Actions workflows run only from **Actions → select a workflow → Run workflow** or an explicit dispatch. Admin and mobile checks run on GitHub-hosted `ubuntu-latest` runners. Each job gets its own VM, so the fixed emulator and web-server ports (9099, 8089, 9199, 8199) never clash. `setup-node` caches yarn per lockfile.
+Start each workflow from **Actions → Run workflow** and select the branch. Opening or updating a PR, pushing a commit and merging do not trigger GitHub Actions. There are no scheduled runs.
 
-- Workflows from forks need approval before they run (Settings → Actions → "Require approval for all external contributors"). Never add a self-hosted runner to this repo: a fork PR could run code on it.
-- App Distribution credentials are only used on manual dispatch. Keep PRs free of secrets.
-- **Signed iOS builds** run on GitHub-hosted `macos-15` with `IOS_CI_ENABLED=true`. Ashnazg smoke checks remain separate from PRs. No iOS job runs on a schedule or a local Mac.
+| Workflow | What runs |
+| --- | --- |
+| All tests except native UI | Mobile types, lint, formatting, unit, component coverage, Atlas helpers, full Playwright journeys and the isolated Cravos suite, Firebase rules and Functions, admin tests and build, website and CI tooling tests |
+| Ashnazg Android smoke | Signed-out phone navigation on a disposable Android emulator |
+| Ashnazg iOS smoke | Signed-out navigation on the private simulator host. Only `edufelip` can dispatch or retry from `develop`. A skipped job provides no device evidence. |
+| Firebase App Distribution | Android, iOS or both dev builds for testers |
+| Play Store and TestFlight | Android, iOS or both signed production builds |
 
-| Workflow | Runs when | Jobs |
-| --- | --- | --- |
-| `mobile-tests.yml` | manual only | typecheck, lint, format, unit and component coverage, full Playwright suite |
-| `firebase-rules.yml` | manual only | Firestore emulator tests |
-| `admin-tests.yml` | manual only | admin checks |
-| `ashnazg-android.yml`, `ashnazg-ios.yml` | manual only | native smoke tests with existing branch and actor restrictions |
-| `.github/workflows/mobile-firebase-distribution-android.yml` | manual only | dev release APK (arm64, React Native debug key) to Firebase App Distribution, group `base-group` |
-| `.github/workflows/mobile-firebase-distribution-ios.yml` | the same, when `IOS_CI_ENABLED` is `true` | dev Ad Hoc IPA on `macos-15` to Firebase App Distribution, group `base-group` |
+To test a PR, run **All tests except native UI** on the latest PR branch commit. The **E2E (Playwright web)** result covers both browser jobs. These checks are optional for merging into `develop`. Never run signing workflows on untrusted code.
 
-### Playwright selection
+### Store releases
 
-Manual mobile runs select the full browser suite, including Cravos. The **E2E (Playwright web)** result fails if selection or any selected browser job fails or is skipped. Keep that check name unchanged. Run `node --test scripts/ci/playwright-scope.test.mjs` from the repo root when changing the selection rules.
+Configure the GitHub `production` environment for trusted release refs and store the secrets below there. Verify the store records, production Firebase services and signing permissions before dispatch. Choose a positive build number higher than previous uploads. The app version comes from `apps/mobile/app.json`.
+
+| Secret | Value |
+| --- | --- |
+| `PROD_ENV_FILE` | Production public variables following `apps/mobile/.env.example`, one assignment per line, for `comradia-prod` without emulator or debug settings |
+| `FIREBASE_PROD_GOOGLE_SERVICES_JSON`, `FIREBASE_PROD_GOOGLE_SERVICE_INFO_PLIST` | Raw native production configuration for `com.edufelip.comradia` |
+| `PLAY_KEYSTORE_BASE64`, `PLAY_STORE_PASSWORD`, `PLAY_KEY_ALIAS`, `PLAY_KEY_PASSWORD` | Base64 upload keystore and credentials |
+| `PLAY_SERVICE_ACCOUNT_JSON` | Raw service account JSON with Google Play release access |
+| `IOS_TEAM_ID`, `IOS_STORE_CERT_P12_BASE64`, `IOS_STORE_CERT_PASSWORD`, `IOS_STORE_PROFILE_BASE64` | Apple team, base64 distribution certificate, password and base64 App Store profile |
+| `ASC_PRIVATE_KEY_BASE64`, `ASC_KEY_ID`, `ASC_ISSUER_ID` | Base64 App Store Connect team API key (.p8), key ID and issuer ID |
+
+Google Play defaults to internal testing. Selecting **production** submits a completed release to the production track. TestFlight uploads the archive for Apple processing. Tester assignment and App Store review are separate steps. The platforms run independently. If only one fails, select that platform on retry.
 
 ### App Distribution builds
 
-Use **Actions → Android Firebase Distribution** or **iOS Firebase Distribution → Run workflow** to send a tester build. Validation workflows do not distribute builds.
+Use **Actions → Firebase App Distribution → Run workflow** and select a platform. The iOS job requires the repository variable `IOS_CI_ENABLED=true`.
 
-Both workflows run `expo prebuild` for the dev variant (`com.edufelip.comradia.dev`, Firebase project `comradia-dev`) and upload with the `app-distribution-ci` service account (App Distribution Admin on `comradia-dev`). Testers in the App Distribution group `base-group` get each build.
+Both jobs run `expo prebuild` for the dev variant (`com.edufelip.comradia.dev`, Firebase project `comradia-dev`) and upload with the `app-distribution-ci` service account (App Distribution Admin on `comradia-dev`). Testers in the App Distribution group `base-group` get each build.
 
 | Secret | Holds |
 | --- | --- |

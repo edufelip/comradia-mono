@@ -1,7 +1,7 @@
-name: Mobile tests
+name: All tests except native UI
 
 on:
-  workflow_dispatch: {}
+  workflow_dispatch:
 
 permissions:
   contents: read
@@ -30,44 +30,30 @@ jobs:
             apps/mobile/yarn.lock
             apps/firebase/yarn.lock
       - run: yarn install --frozen-lockfile
+      - run: node --test scripts/atlas/*.test.mjs
       - run: yarn typecheck
       - run: yarn lint
       - run: yarn format:check
       - run: yarn test
       - run: yarn test:component:coverage
 
-  scope:
-    runs-on: ubuntu-latest
-    timeout-minutes: 5
-    outputs:
-      matrix: ${{ steps.plan.outputs.matrix }}
-    steps:
-      - uses: actions/checkout@v4
-        with:
-          fetch-depth: 0
-          persist-credentials: false
-      - uses: actions/setup-node@v4
-        with:
-          node-version: 24
-      - run: node --test scripts/ci/playwright-scope.test.mjs
-        working-directory: .
-      - id: plan
-        working-directory: .
-        env:
-          BASE: ${{ github.base_ref || github.ref_name }}
-          BEFORE: ${{ github.event.pull_request.base.sha || github.event.before }}
-          AFTER: ${{ github.event.pull_request.head.sha || github.sha }}
-        run: node scripts/ci/playwright-scope.mjs >> "$GITHUB_OUTPUT"
-
   e2e-web:
-    needs: scope
     name: ${{ matrix.name }}
     # Each suite gets a fresh VM so a Firestore process left by one suite cannot block the next.
     runs-on: ubuntu-latest
     timeout-minutes: 30
     strategy:
       fail-fast: false
-      matrix: ${{ fromJSON(needs.scope.outputs.matrix) }}
+      matrix:
+        include:
+          - suite: web
+            name: Browser journeys
+            args: ''
+            gamification: '0'
+          - suite: cravos
+            name: Cravos wallet
+            args: tests/e2e/gamification.spec.ts --project=iphone-chromium --project=iphone-webkit --workers=1
+            gamification: '1'
     steps:
       - uses: actions/checkout@v4
       # Playwright starts the Firebase emulators (`yarn --cwd ../firebase emulators`),
@@ -103,15 +89,76 @@ jobs:
             apps/mobile/test-results
           retention-days: 7
 
+  admin:
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: apps/admin
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          cache: yarn
+          cache-dependency-path: apps/admin/yarn.lock
+      - run: yarn install --frozen-lockfile
+      - run: yarn test
+      - run: yarn build
+
+  rules:
+    defaults:
+      run:
+        working-directory: apps/firebase
+    name: Rules and schema parity
+    # GitHub-hosted (free for public repos); each job gets its own VM, so emulator ports never clash.
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      # firebase-tools 13 starts the emulators with Java; 17 is the oldest it supports.
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: yarn
+          cache-dependency-path: |
+            apps/firebase/yarn.lock
+            apps/firebase/functions/yarn.lock
+      - run: yarn install --frozen-lockfile
+      - run: yarn install --frozen-lockfile
+        working-directory: apps/firebase/functions
+      - run: yarn build
+        working-directory: apps/firebase/functions
+      # `yarn test` starts its own Firestore emulator via `firebase emulators:exec`
+      # and runs the rules plus emulator-backed Functions tests against it.
+      - run: yarn test
+
+  tooling:
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: .
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+      - run: node --test apps/website/*.test.mjs
+      - run: python3 -m unittest discover -s scripts/ashnazg
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - run: python3 -m pip install PyYAML==6.0.2
+      - run: python3 -m unittest discover -s scripts/ci
+
   e2e-gate:
     name: E2E (Playwright web)
     if: always()
-    needs: [scope, e2e-web]
+    needs: e2e-web
     runs-on: ubuntu-latest
-    timeout-minutes: 2
     steps:
       - working-directory: .
-        env:
-          SCOPE: ${{ needs.scope.result }}
-          BROWSERS: ${{ needs.e2e-web.result }}
-        run: test "$SCOPE" = success && test "$BROWSERS" = success
+        run: test "${{ needs.e2e-web.result }}" = success
