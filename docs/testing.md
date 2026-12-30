@@ -141,7 +141,7 @@ Start each workflow from **Actions → Run workflow** and select the branch. Ope
 | Firebase App Distribution | Android, iOS or both dev builds for testers |
 | Play Store and TestFlight | Android, iOS or both signed production builds |
 
-For a same-repository PR into `develop`, run **All tests except native UI** on the latest PR branch commit. It publishes the three existing required checks **Types, lint, unit, component**, **Rules and schema parity** and **E2E (Playwright web)**. The last check requires both browser jobs. A new commit needs a new manual run. Never run signing workflows on untrusted code.
+To test a PR, run **All tests except native UI** on the latest PR branch commit. The **E2E (Playwright web)** result covers both browser jobs. These checks are optional for merging into `develop`. Never run signing workflows on untrusted code.
 
 ### Store releases
 
