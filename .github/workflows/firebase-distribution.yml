@@ -1,34 +1,136 @@
-name: iOS Firebase Distribution
+name: Firebase App Distribution
 
-# Builds the dev variant (com.edufelip.comradia.dev, Firebase project comradia-dev) as an Ad Hoc IPA
-# and sends it to the App Distribution group base-group.
-# Only devices in the Ad Hoc profile can install it. Requires IOS_CI_ENABLED.
-# Only manual runs read credentials (docs/testing.md, "CI").
 on:
-  workflow_dispatch: {}
+  workflow_dispatch:
+    inputs:
+      platform:
+        description: Platforms to build
+        type: choice
+        required: true
+        default: both
+        options: [both, android, ios]
 
 permissions:
   contents: read
-
-concurrency:
-  group: ios-firebase-${{ github.ref }}
-  cancel-in-progress: true
 
 defaults:
   run:
     working-directory: apps/mobile
 
-env:
-  APP_VARIANT: dev
-  BUNDLE_ID: com.edufelip.comradia.dev
-  # The name expo prebuild gives the dev variant's project, scheme and target ("Comradia (Dev)").
-  IOS_PROJECT: ComradiaDev
-  FIREBASE_PROJECT: comradia-dev
-  FIREBASE_APP_ID: '1:949794653695:ios:4defe3a9106a9f129c13ca'
+concurrency:
+  cancel-in-progress: false
+  group: firebase-distribution
 
 jobs:
-  firebase-distribution:
-    if: vars.IOS_CI_ENABLED == 'true'
+  android:
+    if: inputs.platform == 'both' || inputs.platform == 'android'
+    env:
+      APP_VARIANT: dev
+      FIREBASE_PROJECT: comradia-dev
+      FIREBASE_APP_ID: '1:949794653695:android:3f1dd5714a92df809c13ca'
+      # The React Native debug key, the only one registered on the Firebase Android app; Google
+      # sign-in fails for any other signature (docs/architecture.md, "Environments").
+      EXPECTED_SIGNER_SHA1: 5e8f16062ea3cd2c4a0d547876baa6f38cabf625
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+
+      - name: Write dev configuration and credentials
+        env:
+          ENV_FILE: ${{ secrets.ENV_FILE }}
+          GOOGLE_SERVICES_JSON: ${{ secrets.FIREBASE_DEV_GOOGLE_SERVICES_JSON }}
+          FIREBASE_SERVICE_ACCOUNT_JSON: ${{ secrets.FIREBASE_SERVICE_ACCOUNT_JSON }}
+        run: |
+          set -euo pipefail
+          for name in ENV_FILE GOOGLE_SERVICES_JSON FIREBASE_SERVICE_ACCOUNT_JSON; do
+            [ -n "${!name}" ] || { echo "::error::Secret for $name is not set." >&2; exit 1; }
+          done
+          umask 077
+          printf '%s\n' "$ENV_FILE" > .env
+          mkdir -p firebase/dev
+          printf '%s' "$GOOGLE_SERVICES_JSON" > firebase/dev/google-services.json
+          printf '%s' "$FIREBASE_SERVICE_ACCOUNT_JSON" > "$RUNNER_TEMP/firebase-service-account.json"
+          python3 - <<'PY'
+          import json, os
+          env = {}
+          for line in open('.env', encoding='utf-8'):
+              line = line.strip()
+              if line and not line.startswith('#') and '=' in line:
+                  key, value = line.removeprefix('export ').split('=', 1)
+                  env[key.strip()] = value.strip().strip('"').strip("'")
+          assert not env.get('EXPO_PUBLIC_FIREBASE_EMULATOR_HOST'), 'ENV_FILE points at the emulators'
+          assert env.get('EXPO_PUBLIC_FIREBASE_PROJECT_ID') == 'comradia-dev', 'ENV_FILE is not for comradia-dev'
+          assert env.get('EXPO_PUBLIC_GOOGLE_WEB_CLIENT_ID'), 'ENV_FILE lacks EXPO_PUBLIC_GOOGLE_WEB_CLIENT_ID'
+          services = json.load(open('firebase/dev/google-services.json', encoding='utf-8'))
+          assert services['project_info']['project_id'] == 'comradia-dev', 'google-services.json is not for comradia-dev'
+          account = json.load(open(os.path.join(os.environ['RUNNER_TEMP'], 'firebase-service-account.json'), encoding='utf-8'))
+          assert account.get('type') == 'service_account' and account.get('client_email'), 'invalid service account'
+          print('Dev configuration validated.')
+          PY
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          cache: yarn
+          cache-dependency-path: apps/mobile/yarn.lock
+
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: 17
+
+      - run: yarn install --frozen-lockfile
+
+      - name: Generate the native project
+        run: |
+          npx expo prebuild --platform android --clean --no-install
+          # Offset the new workflow counter above the old tester builds.
+          sed -i "s/versionCode 1$/versionCode $((GITHUB_RUN_NUMBER + 1000))/" android/app/build.gradle
+          grep -q "versionCode $((GITHUB_RUN_NUMBER + 1000))$" android/app/build.gradle
+
+      - name: Build the release APK
+        working-directory: apps/mobile/android
+        # Phones only: arm64-v8a keeps the build and the download small.
+        run: ./gradlew assembleRelease -PreactNativeArchitectures=arm64-v8a --no-daemon
+
+      - name: Verify the APK signature
+        run: |
+          set -euo pipefail
+          apk=android/app/build/outputs/apk/release/app-release.apk
+          apksigner=$(find "$ANDROID_HOME/build-tools" -mindepth 2 -maxdepth 2 -name apksigner | sort -V | tail -n 1)
+          sha1=$("$apksigner" verify --print-certs "$apk" | awk '/Signer #1 certificate SHA-1 digest/ {print $NF}')
+          [ "$sha1" = "$EXPECTED_SIGNER_SHA1" ] || { echo "::error::APK signed with $sha1, expected $EXPECTED_SIGNER_SHA1." >&2; exit 1; }
+
+      - name: Upload to Firebase App Distribution
+        env:
+          GOOGLE_APPLICATION_CREDENTIALS: ${{ runner.temp }}/firebase-service-account.json
+        run: |
+          set -euo pipefail
+          git log -1 --pretty='%h %s%n%n%b' > "$RUNNER_TEMP/release-notes.txt"
+          # Keep the signed download link out of the public log.
+          npx --yes firebase-tools@15.36.0 appdistribution:distribute \
+            android/app/build/outputs/apk/release/app-release.apk \
+            --app "$FIREBASE_APP_ID" \
+            --project "$FIREBASE_PROJECT" \
+            --groups base-group \
+            --release-notes-file "$RUNNER_TEMP/release-notes.txt" 2>&1 | sed -E 's#https?://[^ ]+#[link omitted]#g'
+
+      - name: Remove credentials
+        if: always()
+        run: rm -f .env firebase/dev/google-services.json "$RUNNER_TEMP/firebase-service-account.json"
+
+  ios:
+    if: (inputs.platform == 'both' || inputs.platform == 'ios') && vars.IOS_CI_ENABLED == 'true'
+    env:
+      APP_VARIANT: dev
+      BUNDLE_ID: com.edufelip.comradia.dev
+      # The name expo prebuild gives the dev variant's project, scheme and target ("Comradia (Dev)").
+      IOS_PROJECT: ComradiaDev
+      FIREBASE_PROJECT: comradia-dev
+      FIREBASE_APP_ID: '1:949794653695:ios:4defe3a9106a9f129c13ca'
     runs-on: macos-15
     timeout-minutes: 90
     steps:
@@ -38,11 +140,7 @@ jobs:
 
       - name: Select Xcode 26
         run: |
-          set -euo pipefail
-          xcode_app=$(find /Applications -maxdepth 1 -name 'Xcode_26*.app' | sort -V | tail -n 1)
-          [ -n "$xcode_app" ] || { echo "::error::Xcode 26 is not installed on this runner." >&2; exit 1; }
-          echo "DEVELOPER_DIR=$xcode_app/Contents/Developer" >> "$GITHUB_ENV"
-          DEVELOPER_DIR="$xcode_app/Contents/Developer" xcodebuild -version
+          bash ../../scripts/ci/select-xcode.sh
 
       - name: Write dev configuration and credentials
         env:
@@ -63,9 +161,9 @@ jobs:
           mkdir -p firebase/dev
           printf '%s' "$GOOGLE_SERVICE_INFO_PLIST" > firebase/dev/GoogleService-Info.plist
           printf '%s' "$FIREBASE_SERVICE_ACCOUNT_JSON" > "$RUNNER_TEMP/firebase-service-account.json"
-          printf '%s' "$CERT_P12_BASE64" | base64 --decode > "$RUNNER_TEMP/adhoc.p12"
-          printf '%s' "$PROFILE_BASE64" | base64 --decode > "$RUNNER_TEMP/adhoc.mobileprovision"
-          security cms -D -i "$RUNNER_TEMP/adhoc.mobileprovision" > "$RUNNER_TEMP/adhoc-profile.plist"
+          printf '%s' "$CERT_P12_BASE64" | base64 --decode > "$RUNNER_TEMP/distribution.p12"
+          printf '%s' "$PROFILE_BASE64" | base64 --decode > "$RUNNER_TEMP/distribution.mobileprovision"
+          security cms -D -i "$RUNNER_TEMP/distribution.mobileprovision" > "$RUNNER_TEMP/adhoc-profile.plist"
           echo "IOS_TEAM_ID=$IOS_TEAM_ID" >> "$GITHUB_ENV"
           python3 - <<'PY'
           import json, os, plistlib
@@ -112,43 +210,18 @@ jobs:
           entitlements="ios/$IOS_PROJECT/$IOS_PROJECT.entitlements"
           test -f "$plist" && test -f "$entitlements"
           # One build number per run, so testers see each build as new.
-          /usr/libexec/PlistBuddy -c "Set :CFBundleVersion $GITHUB_RUN_NUMBER" "$plist"
+          /usr/libexec/PlistBuddy -c "Set :CFBundleVersion $((GITHUB_RUN_NUMBER + 1000))" "$plist"
           # The dev variant asks for the development APNs and App Attest environments, which only a
           # development profile grants. An Ad Hoc build uses production for both.
           /usr/libexec/PlistBuddy -c 'Set :aps-environment production' "$entitlements"
           /usr/libexec/PlistBuddy -c 'Set :com.apple.developer.devicecheck.appattest-environment production' "$entitlements"
-          # Pin the profile on the app target only: passed on the xcodebuild command line it would
-          # also reach the CocoaPods targets, which reject provisioning profiles.
-          python3 - "ios/$IOS_PROJECT.xcodeproj/project.pbxproj" <<'PY'
-          import os, re, sys
-          path, profile = sys.argv[1], os.environ['IOS_PROFILE_NAME']
-          assert profile and '"' not in profile and '\n' not in profile, 'unsafe profile name'
-          source = open(path, encoding='utf-8').read()
-          pattern = re.compile(r'^(\t+)(CODE_SIGN_ENTITLEMENTS = [^;]+;)$', re.M)
-          patched, count = pattern.subn(lambda m: f'{m.group(1)}{m.group(2)}\n{m.group(1)}PROVISIONING_PROFILE_SPECIFIER = "{profile}";', source)
-          assert count >= 1, 'no app-target CODE_SIGN_ENTITLEMENTS line found'
-          open(path, 'w', encoding='utf-8').write(patched)
-          print(f'Pinned the profile on {count} app build configuration(s).')
-          PY
+          bash ../../scripts/ci/pin-profile.sh
 
       - name: Set up Ad Hoc signing
         env:
           CERT_PASSWORD: ${{ secrets.IOS_ADHOC_CERT_PASSWORD }}
         run: |
-          set -euo pipefail
-          keychain="$RUNNER_TEMP/adhoc-signing.keychain-db"
-          keychain_password=$(openssl rand -hex 24)
-          echo "::add-mask::$keychain_password"
-          echo "IOS_KEYCHAIN_PATH=$keychain" >> "$GITHUB_ENV"
-          security create-keychain -p "$keychain_password" "$keychain"
-          security set-keychain-settings -lut 21600 "$keychain"
-          security unlock-keychain -p "$keychain_password" "$keychain"
-          security import "$RUNNER_TEMP/adhoc.p12" -P "$CERT_PASSWORD" -A -t cert -f pkcs12 -k "$keychain"
-          security set-key-partition-list -S apple-tool:,apple: -k "$keychain_password" "$keychain" > /dev/null
-          # Keep the system keychains so Xcode can build the Apple WWDR chain.
-          security list-keychain -d user -s "$keychain" /Library/Keychains/System.keychain /System/Library/Keychains/SystemRootCertificates.keychain
-          mkdir -p "$HOME/Library/MobileDevice/Provisioning Profiles"
-          cp "$RUNNER_TEMP/adhoc.mobileprovision" "$HOME/Library/MobileDevice/Provisioning Profiles/$IOS_PROFILE_UUID.mobileprovision"
+          bash ../../scripts/ci/install-signing.sh
 
       - name: Archive
         working-directory: apps/mobile/ios
@@ -209,6 +282,6 @@ jobs:
         run: |
           [ -z "${IOS_KEYCHAIN_PATH:-}" ] || security delete-keychain "$IOS_KEYCHAIN_PATH" > /dev/null 2>&1 || true
           rm -f .env firebase/dev/GoogleService-Info.plist \
-            "$RUNNER_TEMP/firebase-service-account.json" "$RUNNER_TEMP/adhoc.p12" \
-            "$RUNNER_TEMP/adhoc.mobileprovision" "$RUNNER_TEMP/adhoc-profile.plist" \
+            "$RUNNER_TEMP/firebase-service-account.json" "$RUNNER_TEMP/distribution.p12" \
+            "$RUNNER_TEMP/distribution.mobileprovision" "$RUNNER_TEMP/adhoc-profile.plist" \
             "$HOME/Library/MobileDevice/Provisioning Profiles/${IOS_PROFILE_UUID:-none}.mobileprovision"
