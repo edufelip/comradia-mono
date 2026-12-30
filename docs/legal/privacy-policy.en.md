@@ -10,13 +10,13 @@ This policy explains which data we collect, why we collect it, who we share it w
 
 ## 1. Who is the controller
 
-Comradia’s controller name, CNPJ and contact details are pending confirmation.
+Comradia is operated by Eduardo Felipe Ribeiro dos Santos, CNPJ 51.724.027/0001-68, who is responsible for processing your personal data.
 
 The controller decides how and why the data is used.
 
 ## 2. Privacy requests
 
-Comradia’s contact details will be provided before publication.
+Contact Comradia at eduardofelipi@gmail.com.
 
 ## 3. What data we collect
 
@@ -152,7 +152,7 @@ You can ask, at any time, for:
 8. information about the option to refuse consent and its consequences;
 9. withdrawal of consent.
 
-**How to ask:** instructions for submitting requests to Comradia will be added before publication.
+**How to ask:** email eduardofelipi@gmail.com with the subject “Comradia – My data”.
 
 **To delete your account:** in the app, go to **Profile** and tap **Delete account**.
 
@@ -164,4 +164,4 @@ We may update this policy. When we change something important, we will tell you 
 
 ## 15. Contact us
 
-Comradia’s contact details will be provided before publication.
+Contact Comradia at eduardofelipi@gmail.com.

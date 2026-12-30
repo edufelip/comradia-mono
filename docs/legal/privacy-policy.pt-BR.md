@@ -10,13 +10,13 @@ Esta política explica quais dados coletamos, por que coletamos, com quem compar
 
 ## 1. Quem é o controlador
 
-O nome do controlador do Comradia, o CNPJ e o canal de contato ainda precisam de confirmação.
+O responsável pelo Comradia e controlador dos seus dados pessoais é Eduardo Felipe Ribeiro dos Santos, CNPJ 51.724.027/0001-68.
 
 O controlador decide como e por que os dados são usados.
 
 ## 2. Pedidos sobre seus dados
 
-O canal de contato do Comradia será informado antes da publicação.
+Entre em contato com o Comradia pelo e-mail eduardofelipi@gmail.com.
 
 ## 3. Quais dados coletamos
 
@@ -152,7 +152,7 @@ Você pode pedir, a qualquer momento:
 8. informação sobre a possibilidade de não dar consentimento e as consequências;
 9. revogação do consentimento.
 
-**Como pedir:** as instruções para enviar solicitações ao Comradia serão incluídas antes da publicação.
+**Como pedir:** envie um e-mail para eduardofelipi@gmail.com com o assunto “Comradia – Meus dados”.
 
 **Para excluir sua conta:** no app, vá em **Perfil** e toque em **Excluir conta**.
 
@@ -164,4 +164,4 @@ Podemos atualizar esta política. Quando mudarmos algo importante, avisaremos no
 
 ## 15. Fale com a gente
 
-O canal de contato do Comradia será informado antes da publicação.
+Entre em contato com o Comradia pelo e-mail eduardofelipi@gmail.com.

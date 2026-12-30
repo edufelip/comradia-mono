@@ -11,7 +11,7 @@ Estes termos são o contrato entre você e o Comradia. Ao criar uma conta, você
 
 O Comradia é um aplicativo de encontros para adultos com 18 anos ou mais. Ele reúne pessoas que têm valores e causas sociais e políticas em comum.
 
-O nome do controlador do Comradia, o CNPJ e o canal de contato ainda precisam de confirmação.
+O responsável pelo Comradia e controlador dos seus dados pessoais é Eduardo Felipe Ribeiro dos Santos, CNPJ 51.724.027/0001-68.
 
 ## 2. Quem pode usar
 
@@ -107,4 +107,4 @@ Se houver diferença entre a versão em português e a versão em inglês, vale 
 
 ## 13. Contato
 
-O canal de contato do Comradia será informado antes da publicação.
+Entre em contato com o Comradia pelo e-mail eduardofelipi@gmail.com.
