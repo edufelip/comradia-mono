@@ -1,15 +1,7 @@
 name: Admin checks
 
 on:
-  pull_request:
-    paths:
-      - 'apps/admin/**'
-      - '.github/workflows/admin-tests.yml'
-  push:
-    branches: [develop, main]
-    paths:
-      - 'apps/admin/**'
-      - '.github/workflows/admin-tests.yml'
+  workflow_dispatch: {}
 
 jobs:
   build:

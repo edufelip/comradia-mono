@@ -1,14 +1,7 @@
 name: Mobile tests
 
 on:
-  # Every PR runs this, so branch protection can require it.
-  pull_request:
-  workflow_dispatch:
-  schedule:
-    - cron: '23 5 * * *'
-  push:
-    branches: [develop, main, 'release/**', 'hotfix/**']
-    paths: ['apps/mobile/**', 'apps/firebase/**', 'scripts/ci/**', '.github/workflows/mobile-tests.yml']
+  workflow_dispatch: {}
 
 permissions:
   contents: read

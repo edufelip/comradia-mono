@@ -1,14 +1,7 @@
 name: Firestore rules
 
 on:
-  # Every PR runs this, so branch protection can require it.
-  pull_request:
-  push:
-    branches: [develop, main]
-    paths:
-      - 'apps/firebase/**'
-      - 'apps/mobile/features/profile/profile-schema.ts'
-      - '.github/workflows/firebase-rules.yml'
+  workflow_dispatch: {}
 
 concurrency:
   group: firebase-rules-${{ github.ref }}

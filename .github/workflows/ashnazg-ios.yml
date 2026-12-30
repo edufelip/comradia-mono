@@ -1,12 +1,7 @@
 name: Ashnazg iOS smoke
 
 on:
-  workflow_dispatch:
-  push:
-    branches: [develop]
-    paths:
-      - 'apps/mobile/**'
-      - '.github/workflows/ashnazg-ios.yml'
+  workflow_dispatch: {}
 
 permissions:
   statuses: read

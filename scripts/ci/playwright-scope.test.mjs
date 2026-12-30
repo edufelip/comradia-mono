@@ -84,3 +84,10 @@ test('chat-only changes exercise the portrait in the chat header', () => {
   const { include } = matrixFor(['apps/mobile/app/chat/[id].tsx']);
   assert.match(include[0].args, /photos\.spec\.ts/);
 });
+
+test('validation workflows run only on manual dispatch', () => {
+  for (const name of ['mobile-tests', 'admin-tests', 'firebase-rules', 'ashnazg-ios', 'ashnazg-android']) {
+    const yaml = readFileSync('.github/workflows/' + name + '.yml', 'utf8');
+    assert.match(yaml, /\non:\n  workflow_dispatch: \{\}\n\n\S/, name);
+  }
+});
