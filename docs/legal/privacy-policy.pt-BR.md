@@ -10,19 +10,13 @@ Esta política explica quais dados coletamos, por que coletamos, com quem compar
 
 ## 1. Quem é o controlador
 
-O controlador dos seus dados é:
-
-- **Nome:** Eduardo Felipe Ribeiro dos Santos LTDA
-- **CNPJ:** 51.724.027/0001-68
-- **Contato:** guiabrechoapp@gmail.com
+O nome do controlador do Comradia, o CNPJ e o canal de contato ainda precisam de confirmação.
 
 O controlador decide como e por que os dados são usados.
 
 ## 2. Pedidos sobre seus dados
 
-Para pedidos sobre seus dados, escreva com o assunto “Comradia – Meus dados”.
-
-- **E-mail:** guiabrechoapp@gmail.com
+O canal de contato do Comradia será informado antes da publicação.
 
 ## 3. Quais dados coletamos
 
@@ -158,7 +152,7 @@ Você pode pedir, a qualquer momento:
 8. informação sobre a possibilidade de não dar consentimento e as consequências;
 9. revogação do consentimento.
 
-**Como pedir:** envie um e-mail para guiabrechoapp@gmail.com com o assunto "Comradia – Meus dados". Podemos pedir informações para confirmar que é você. Respondemos no prazo da LGPD.
+**Como pedir:** as instruções para enviar solicitações ao Comradia serão incluídas antes da publicação.
 
 **Para excluir sua conta:** no app, vá em **Perfil** e toque em **Excluir conta**.
 
@@ -170,4 +164,4 @@ Podemos atualizar esta política. Quando mudarmos algo importante, avisaremos no
 
 ## 15. Fale com a gente
 
-Dúvidas sobre esta política: guiabrechoapp@gmail.com.
+O canal de contato do Comradia será informado antes da publicação.

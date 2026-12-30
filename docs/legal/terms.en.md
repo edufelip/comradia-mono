@@ -11,7 +11,7 @@ These terms are the agreement between you and Comradia. By creating an account, 
 
 Comradia is a dating app for adults aged 18 or older. It brings together people who share social and political values and causes.
 
-The controller of the service is Eduardo Felipe Ribeiro dos Santos LTDA, CNPJ 51.724.027/0001-68. Contact: guiabrechoapp@gmail.com.
+Comradia’s controller name, CNPJ and contact details are pending confirmation.
 
 ## 2. Who can use it
 
@@ -107,4 +107,4 @@ If the English and Portuguese versions differ, the Portuguese version applies.
 
 ## 13. Contact
 
-Questions about these terms: guiabrechoapp@gmail.com.
+Comradia’s contact details will be provided before publication.

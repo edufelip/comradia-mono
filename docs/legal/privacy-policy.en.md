@@ -10,19 +10,13 @@ This policy explains which data we collect, why we collect it, who we share it w
 
 ## 1. Who is the controller
 
-The controller of your data is:
-
-- **Name:** Eduardo Felipe Ribeiro dos Santos LTDA
-- **CNPJ:** 51.724.027/0001-68
-- **Contact:** guiabrechoapp@gmail.com
+Comradia’s controller name, CNPJ and contact details are pending confirmation.
 
 The controller decides how and why the data is used.
 
 ## 2. Privacy requests
 
-For data requests, use the subject “Comradia – My data”.
-
-- **Email:** guiabrechoapp@gmail.com
+Comradia’s contact details will be provided before publication.
 
 ## 3. What data we collect
 
@@ -158,7 +152,7 @@ You can ask, at any time, for:
 8. information about the option to refuse consent and its consequences;
 9. withdrawal of consent.
 
-**How to ask:** email guiabrechoapp@gmail.com with the subject "Comradia – My data". We may ask for information to confirm it is you. We answer within the LGPD deadline.
+**How to ask:** instructions for submitting requests to Comradia will be added before publication.
 
 **To delete your account:** in the app, go to **Profile** and tap **Delete account**.
 
@@ -170,4 +164,4 @@ We may update this policy. When we change something important, we will tell you 
 
 ## 15. Contact us
 
-Questions about this policy: guiabrechoapp@gmail.com.
+Comradia’s contact details will be provided before publication.

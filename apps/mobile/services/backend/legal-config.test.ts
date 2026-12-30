@@ -15,13 +15,8 @@ void it('includes marked legal drafts only in development', (context) => {
   for (const language of ['en', 'pt']) {
     for (const kind of ['terms', 'privacy']) {
       assert.match(drafts[language][kind], /DRAFT|RASCUNHO/);
-      for (const detail of [
-        'Eduardo Felipe Ribeiro dos Santos LTDA',
-        '51.724.027/0001-68',
-        'guiabrechoapp@gmail.com',
-      ]) {
-        assert.ok(drafts[language][kind].includes(detail), language + '/' + kind);
-      }
+      assert.match(drafts[language][kind], /pending confirmation|precisam de confirmação/);
+      assert.doesNotMatch(drafts[language][kind], /@|\d{2}\.\d{3}\.\d{3}\/\d{4}-\d{2}/);
       assert.doesNotMatch(drafts[language][kind], /\[|\*\*|Effective date|Data de vigência/);
     }
   }
