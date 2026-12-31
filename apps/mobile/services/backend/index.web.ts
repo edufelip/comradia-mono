@@ -29,6 +29,7 @@ import {
   onSnapshot,
   orderBy,
   query,
+  runTransaction,
   serverTimestamp,
   startAfter,
   setDoc,
@@ -294,11 +295,16 @@ export const backend: Backend = {
       forgetMemberData();
       onError();
     };
+    const invitation = doc(db, 'pilotAccess', uid);
+    const expiry = (grant: Record<string, unknown> | undefined) =>
+      grant?.active === true && grant.expiresAt instanceof Timestamp
+        ? grant.expiresAt.toMillis()
+        : null;
     const stop = watchInvitation(
       (notify, fail) => {
         let confirmed = false;
         return onSnapshot(
-          doc(db, 'pilotAccess', uid),
+          invitation,
           { includeMetadataChanges: true },
           (snapshot) => {
             if (snapshot.metadata.hasPendingWrites || snapshot.metadata.fromCache) {
@@ -308,16 +314,13 @@ export const backend: Backend = {
             }
             confirmed = true;
             forgetMemberData();
-            const grant = snapshot.data();
-            notify(
-              grant?.active === true && grant.expiresAt instanceof Timestamp
-                ? grant.expiresAt.toMillis()
-                : null,
-            );
+            notify(expiry(snapshot.data()));
           },
           fail,
         );
       },
+      // A second getDoc or watch can reuse the same stale listen target.
+      () => runTransaction(db, async (tx) => expiry((await tx.get(invitation)).data())),
       listener,
       failed,
     );

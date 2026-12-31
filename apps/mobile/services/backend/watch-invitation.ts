@@ -1,46 +1,49 @@
 import type { Backend } from './types';
 
+type Notify = Parameters<Backend['onPilotAccess']>[1];
+
 /**
- * During browser sign-up the operator can create a grant as the initial listen
- * opens. If the first server result is empty and stays empty, establish a fresh
- * watch once. Never infer permission from a timeout or from the old listener.
+ * A grant written as the watch opens can be missing from its first snapshot.
+ * Recheck once through an independent server transaction. Keep the live watch
+ * active and discard the read if anything changed while it was in flight.
  */
 export function watchInvitation(
-  subscribe: (onGrant: (expiresAt: number | null) => void, onError: () => void) => () => void,
-  notify: Parameters<Backend['onPilotAccess']>[1],
+  subscribe: (onGrant: Notify, onError: () => void) => () => void,
+  readServer: () => Promise<number | null>,
+  notify: Notify,
   fail: () => void,
 ): () => void {
-  let generation = 0;
-  let initial = true;
+  let revision = 0;
   let timer: ReturnType<typeof setTimeout> | undefined;
-  let stop: () => void;
-  function start() {
-    const watch = ++generation;
-    stop = subscribe(
-      (expiresAt) => {
-        if (watch !== generation) return;
-        if (expiresAt !== null) clearTimeout(timer);
-        if (initial && expiresAt === null) {
-          timer = setTimeout(() => {
-            if (watch !== generation) return;
-            generation++;
-            stop();
-            start();
-          }, 2500);
-        }
-        initial = false;
-        notify(expiresAt);
-      },
-      () => {
-        if (watch !== generation) return;
-        clearTimeout(timer);
-        fail();
-      },
-    );
-  }
-  start();
+  let active = true;
+
+  const stop = subscribe(
+    (expiresAt) => {
+      if (!active) return;
+      clearTimeout(timer);
+      const observed = ++revision;
+      if (observed === 1 && expiresAt === null) {
+        timer = setTimeout(() => {
+          void readServer().then(
+            (current) => {
+              if (active && observed === revision && current !== null) notify(current);
+            },
+            // A failed recheck leaves the account restricted and still listening.
+            () => undefined,
+          );
+        }, 2500);
+      }
+      notify(expiresAt);
+    },
+    () => {
+      if (!active) return;
+      revision++;
+      clearTimeout(timer);
+      fail();
+    },
+  );
   return () => {
-    generation++;
+    active = false;
     clearTimeout(timer);
     stop();
   };

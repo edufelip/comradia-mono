@@ -28,10 +28,15 @@ test.describe('sign in', () => {
   test('signs up with a phone number and lands on the first onboarding step', async ({ page }) => {
     // Exercise an immediate grant as Auth completes, before waiting for the invitation screen.
     const phone = await submitPhone(page);
-    await setPilotAccess(await uidForPhone(phone));
+    const uid = await uidForPhone(phone);
+    await setPilotAccess(uid);
 
     await expectPathname(page, '/vibe');
     await expect(page.getByTestId('register-phone-input')).toBeHidden();
+    // Admission via the initial server recheck must still observe revocation.
+    await setPilotAccess(uid, false);
+    await expect(page.getByTestId('pilot-restricted')).toBeVisible();
+    await expect(page.getByTestId('onboarding-name')).toBeHidden();
   });
 
   test('shows the Brazilian number formatted while it is typed', async ({ page }) => {
@@ -184,8 +189,20 @@ test.describe('sign in', () => {
           const url = new URL(frame.url(), page.url());
           return url.origin === 'http://127.0.0.1:9099' && url.pathname === relayPath;
         });
-      await expect.poll(() => Boolean(relay()), { message: 'emulator popup relay' }).toBe(true);
-      await relay()!.waitForLoadState('load');
+      // The iframe's window.load can stall behind external resources, and
+      // the async Google library may initialize the message channel later.
+      // Inspect the emulator's actual receiver without submitting credentials.
+      await page.bringToFront();
+      await expect
+        .poll(
+          async () => {
+            const frame = relay();
+            return frame?.evaluate(() => Boolean(Reflect.get(window, 'parentContainer')));
+          },
+          { message: 'Auth emulator message channel ready', timeout: 25_000 },
+        )
+        .toBe(true);
+      await popup.bringToFront();
       await popup.locator('#sign-in').click();
       await page.bringToFront();
       await expect(page.getByTestId('pilot-restricted')).toBeVisible({ timeout: 30_000 });

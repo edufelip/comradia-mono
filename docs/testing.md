@@ -278,5 +278,5 @@ From `docs/architecture.md` "Deferred" and "Costs":
 
 ### Browser handoff and native coverage
 
-- `sign-in.spec.ts` › Google popup (Chromium projects). The widget posts the result to an iframe on the opener. Wait for the emulator relay to load, then submit and wait for the restricted account before granting access. No test-level retries are configured. The phone signup case also covers granting access before the first invitation notice.
+- `sign-in.spec.ts` › Google popup (Chromium projects). The widget posts the result to an iframe on the opener. Wait for the Auth emulator iframe to establish its message channel, then submit and wait for the restricted account before granting access. The channel check reads the emulator widget’s parentContainer variable. Recheck this name when updating firebase-tools. No test-level retries are configured. The phone signup case also covers granting access before the first invitation notice and revoking it as soon as onboarding opens.
 - **Native E2E** passed 4/4 on each platform on 2026-11-12. That run predates the invitation controls. The flows do not cover Like → match → chat (S8–S10): the seed has no likes back.
