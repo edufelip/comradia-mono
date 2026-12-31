@@ -11,6 +11,22 @@ These commands write only to the Firestore emulator on `127.0.0.1:8089` in `demo
 
 Run `node --test scripts/pilot/access.test.mjs` for the command tests. See [testing](../../docs/testing.md) for the emulator and browser suites. The local Auth emulator alone cannot exercise asynchronous cleanup in deployed Functions.
 
+## Auth deletion trigger
+
+The isolated smoke test uses the actual `cleanupOnAuthUserDeleted` export, disposable emulators, a fresh demo project and a temporary HOME. It deletes one synthetic Auth user and checks that the trigger removes that user's records and portrait and leaves the other profile and portrait intact. It does not exercise production permissions or other event handlers. The Functions tests separately cover retries, relationship cleanup and safety record retention.
+
+Start at the repository root with the locked dependencies installed under both `apps/firebase` and `apps/firebase/functions`. The locked Firebase CLI is suitable for the rules suite but its Functions emulator calls the removed `functions.config()` API. Use a temporary CLI and the project's Node 22 runtime for this test. The example uses the shared Mac build lock, Java 17, Yarn and GNU timeout.
+
+```sh
+tools=$(mktemp -d)
+npm install --prefix "$tools" --no-audit --no-fund node@22.24.0 firebase-tools@14.27.0
+PATH="$tools/node_modules/.bin:$PATH" bash scripts/pilot/cleanup-trigger.sh
+```
+
+## Closed landing page
+
+Run `node scripts/pilot/closed-site.mjs` from the repository root to create a fresh temporary directory. It contains a Hosting-only configuration and seven public files. The generator omits the invitation script, test source and review drafts. The two conversation choices work with native HTML disclosures. The content security policy disables script execution, external requests and form submissions. Check the package with `node --test scripts/pilot/closed-site.test.mjs`. Generation does not publish anything or make this a valid legal origin for the app.
+
 # Pilot scorecard
 
 Run `node --test scripts/pilot/scorecard.test.mjs` to check the two observation windows.
