@@ -282,6 +282,10 @@ export const frFR: Record<TranslationKey, string> = {
   'onboarding.consent.toggle':
     "J'accepte que Comradia traite mes valeurs politiques, mon appartenance syndicale et mes préférences de rencontre pour la mise en relation.",
   'onboarding.consent.privacy_link': 'Lire la politique de confidentialité',
+  'pilot.title': 'Invitation requise',
+  'pilot.body':
+    'Il vous faut une invitation valide pour le compte utilisé actuellement. L’accès se met à jour automatiquement.',
+  'pilot.switch': 'Pour changer de compte, déconnectez-vous d’abord.',
   'session.error.title': 'Impossible de charger votre profil.',
   'session.error.body': 'Vérifiez votre connexion et réessayez.',
   'session.error.retry': 'Réessayer',

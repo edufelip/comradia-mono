@@ -277,6 +277,10 @@ export const esES: Record<TranslationKey, string> = {
   'onboarding.consent.toggle':
     'Acepto que Comradia trate mis valores políticos, mi afiliación sindical y mis preferencias de citas para hacer las combinaciones.',
   'onboarding.consent.privacy_link': 'Leer la política de privacidad',
+  'pilot.title': 'Necesitas una invitación',
+  'pilot.body':
+    'Necesitas una invitación vigente para la cuenta con la que has iniciado sesión. El acceso se actualiza automáticamente.',
+  'pilot.switch': 'Para cambiar de cuenta, cierra sesión primero.',
   'session.error.title': 'No pudimos cargar tu perfil.',
   'session.error.body': 'Revisa tu conexión e inténtalo de nuevo.',
   'session.error.retry': 'Reintentar',

@@ -280,6 +280,10 @@ export const deDE: Record<TranslationKey, string> = {
   'onboarding.consent.toggle':
     'Ich stimme zu, dass Comradia meine politischen Werte, meine Gewerkschaftsmitgliedschaft und meine Partnerwünsche für das Matching verarbeitet.',
   'onboarding.consent.privacy_link': 'Datenschutzerklärung lesen',
+  'pilot.title': 'Einladung erforderlich',
+  'pilot.body':
+    'Du brauchst eine gültige Einladung für das Konto, mit dem du angemeldet bist. Dein Zugang wird automatisch aktualisiert.',
+  'pilot.switch': 'Melde dich zuerst ab, um das Konto zu wechseln.',
   'session.error.title': 'Dein Profil konnte nicht geladen werden.',
   'session.error.body': 'Prüfe deine Verbindung und versuch es erneut.',
   'session.error.retry': 'Erneut versuchen',

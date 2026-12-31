@@ -3,6 +3,7 @@ import assert from 'node:assert/strict';
 import { mkdtempSync, rmSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
+import { fileURLToPath } from 'node:url';
 import { createRunRoot, checkpointPath } from './artifacts.mjs';
 test('a fresh root is exclusive and a checkpoint cannot escape it', () => {
   const base = mkdtempSync(join(tmpdir(), 'comradia-atlas-'));
@@ -25,12 +26,13 @@ test('Metro fixture alias is opt-in and normal resolution stays unchanged', asyn
   const { runInNewContext } = await import('node:vm');
   const { createRequire } = await import('node:module');
   const require = createRequire(import.meta.url);
-  const source = readFileSync(new URL('../../metro.config.js', import.meta.url), 'utf8');
+  const appRoot = fileURLToPath(new URL('../../', import.meta.url));
+  const source = readFileSync(join(appRoot, 'metro.config.js'), 'utf8');
   for (const enabled of [false, true]) {
     const module = { exports: {} };
     runInNewContext(source, {
       module,
-      __dirname: '/fixture/app',
+      __dirname: appRoot,
       process: { env: { COMRADIA_ATLAS: enabled ? '1' : '0' } },
       require: (id) =>
         id === 'expo/metro-config' ? { getDefaultConfig: () => ({ resolver: {} }) } : require(id),
@@ -40,7 +42,7 @@ test('Metro fixture alias is opt-in and normal resolution stays unchanged', asyn
     else {
       assert.equal(
         resolver({}, '@/services/backend', 'web').filePath,
-        '/fixture/app/tests/atlas/backend.web.ts',
+        join(appRoot, 'tests/atlas/backend.web.ts'),
       );
       assert.equal(
         resolver({ resolveRequest: () => 'unchanged' }, 'ordinary-module', 'web'),

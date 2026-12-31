@@ -1,7 +1,7 @@
 import path from 'node:path';
 import { expect, type Locator, type Page, test } from '@playwright/test';
 import { expectPathname } from './support/app';
-import { signUpWithPhone, uidForPhone } from './support/firebase';
+import { setPilotAccess, signUpWithPhone, uidForPhone } from './support/firebase';
 import { completeOnboarding, onboardingStep } from './support/onboarding';
 import { listObjects, objectMetadata, objectStatus, uploadJpeg } from './support/storage';
 
@@ -123,6 +123,7 @@ async function createRestUser(): Promise<{ uid: string }> {
   );
   if (!res.ok) throw new Error(`accounts:signUp → ${res.status} ${await res.text()}`);
   const body = (await res.json()) as { localId: string };
+  await setPilotAccess(body.localId);
   return { uid: body.localId };
 }
 

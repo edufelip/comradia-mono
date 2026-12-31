@@ -15,11 +15,20 @@ export const portrait =
   );
 const base = fakeBackend.backend;
 export const backend: Backend = { ...base, photoUrl: async () => portrait };
+if (boot.id === '01-entry.restricted') {
+  backend.onPilotAccess = (_uid, listener) => {
+    listener(null);
+    return () => {};
+  };
+}
 const holds = new Map<string, Array<() => void>>();
 const activeHolds = new Set<string>();
 const activeFailures = new Map<string, BackendErrorCode>();
 for (const [method, original] of Object.entries(base)) {
-  if (['onAuthChanged', 'onMatches', 'onMessages', 'lastSignInAt'].includes(method)) continue;
+  if (
+    ['onAuthChanged', 'onPilotAccess', 'onMatches', 'onMessages', 'lastSignInAt'].includes(method)
+  )
+    continue;
   (backend as any)[method] = async (...args: any[]) => {
     if (activeHolds.has(method))
       await new Promise<void>((resolve) =>

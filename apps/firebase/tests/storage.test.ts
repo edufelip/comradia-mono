@@ -1,8 +1,9 @@
 import { after, before, beforeEach, describe, it } from 'node:test';
-import { assertFails, assertSucceeds, type RulesTestEnvironment } from '@firebase/rules-unit-testing';
+import { initializeTestEnvironment, assertFails, assertSucceeds, type RulesTestEnvironment } from '@firebase/rules-unit-testing';
 import { listAll } from 'firebase/storage';
-import { testEnvironment } from './helpers';
+import { EMULATOR_ORIGIN, seedPilots, testEnvironment } from './helpers';
 
+let grants: RulesTestEnvironment;
 let env: RulesTestEnvironment;
 let alice: ReturnType<RulesTestEnvironment['authenticatedContext']>;
 let bob: ReturnType<RulesTestEnvironment['authenticatedContext']>;
@@ -13,17 +14,31 @@ const JPEG_TYPE = { contentType: 'image/jpeg' };
 
 before(async () => {
   env = await testEnvironment('storage', { storage: true });
-  alice = env.authenticatedContext('alice');
-  bob = env.authenticatedContext('bob');
+  // Storage resolves firestore.get against the CLI project, regardless of the test bucket.
+  const origin = new URL(EMULATOR_ORIGIN);
+  grants = await initializeTestEnvironment({
+    projectId: 'demo-comradia',
+    firestore: { host: origin.hostname, port: Number(origin.port) },
+  });
+  alice = env.authenticatedContext('storage-alice');
+  bob = env.authenticatedContext('storage-bob');
   signedOut = env.unauthenticatedContext();
 });
 
 after(async () => {
+  await grants.withSecurityRulesDisabled(async (context) => {
+    const store = context.firestore();
+    for (const uid of ['storage-alice', 'storage-bob', 'storage-guest']) {
+      await store.doc(`pilotAccess/${uid}`).delete();
+    }
+  });
+  await grants.cleanup();
   await env.cleanup();
 });
 
 beforeEach(async () => {
   await env.clearStorage();
+  await seedPilots(grants, 'storage-alice', 'storage-bob');
 });
 
 /**
@@ -50,28 +65,28 @@ function seed(path: string) {
 
 describe('portrait upload', () => {
   it('allows the owner to upload a small JPEG to their own folder', async () => {
-    await assertSucceeds(upload(alice, 'photos/alice/abc123.jpg', JPEG, JPEG_TYPE));
+    await assertSucceeds(upload(alice, 'photos/storage-alice/abc123.jpg', JPEG, JPEG_TYPE));
   });
 
   it('denies another user uploading into alice’s folder', async () => {
-    await assertFails(upload(bob, 'photos/alice/abc123.jpg', JPEG, JPEG_TYPE));
+    await assertFails(upload(bob, 'photos/storage-alice/abc123.jpg', JPEG, JPEG_TYPE));
   });
 
   it('denies a signed-out upload', async () => {
-    await assertFails(upload(signedOut, 'photos/alice/abc123.jpg', JPEG, JPEG_TYPE));
+    await assertFails(upload(signedOut, 'photos/storage-alice/abc123.jpg', JPEG, JPEG_TYPE));
   });
 
   it('denies a content type other than image/jpeg', async () => {
-    await assertFails(upload(alice, 'photos/alice/abc123.jpg', JPEG, { contentType: 'image/png' }));
+    await assertFails(upload(alice, 'photos/storage-alice/abc123.jpg', JPEG, { contentType: 'image/png' }));
   });
 
   it('denies a file over 5 MB', async () => {
     const tooBig = new Uint8Array(5 * 1024 * 1024 + 1);
-    await assertFails(upload(alice, 'photos/alice/abc123.jpg', tooBig, JPEG_TYPE));
+    await assertFails(upload(alice, 'photos/storage-alice/abc123.jpg', tooBig, JPEG_TYPE));
   });
 
   it('denies a file name that is not a .jpg id', async () => {
-    await assertFails(upload(alice, 'photos/alice/abc.png', JPEG, JPEG_TYPE));
+    await assertFails(upload(alice, 'photos/storage-alice/abc.png', JPEG, JPEG_TYPE));
   });
 
   it('denies a path outside photos/{uid}/', async () => {
@@ -79,37 +94,67 @@ describe('portrait upload', () => {
   });
 
   it('denies overwriting an existing portrait', async () => {
-    await seed('photos/alice/abc123.jpg');
-    await assertFails(upload(alice, 'photos/alice/abc123.jpg', JPEG, JPEG_TYPE));
+    await seed('photos/storage-alice/abc123.jpg');
+    await assertFails(upload(alice, 'photos/storage-alice/abc123.jpg', JPEG, JPEG_TYPE));
   });
 });
 
 describe('portrait read', () => {
   it('allows another signed-in user to read a portrait', async () => {
-    await seed('photos/alice/abc123.jpg');
-    await assertSucceeds(bob.storage().ref('photos/alice/abc123.jpg').getMetadata());
+    await seed('photos/storage-alice/abc123.jpg');
+    await assertSucceeds(bob.storage().ref('photos/storage-alice/abc123.jpg').getMetadata());
   });
 
   it('allows only the folder owner to list their portraits', async () => {
-    await seed('photos/alice/abc123.jpg');
-    await assertSucceeds(listAll(alice.storage().ref('photos/alice')));
-    await assertFails(listAll(bob.storage().ref('photos/alice')));
+    await seed('photos/storage-alice/abc123.jpg');
+    await assertSucceeds(listAll(alice.storage().ref('photos/storage-alice')));
+    await assertFails(listAll(bob.storage().ref('photos/storage-alice')));
   });
 
   it('denies a signed-out read', async () => {
-    await seed('photos/alice/abc123.jpg');
-    await assertFails(signedOut.storage().ref('photos/alice/abc123.jpg').getMetadata());
+    await seed('photos/storage-alice/abc123.jpg');
+    await assertFails(signedOut.storage().ref('photos/storage-alice/abc123.jpg').getMetadata());
   });
 });
 
 describe('portrait delete', () => {
   it('allows the owner to delete their portrait', async () => {
-    await seed('photos/alice/abc123.jpg');
-    await assertSucceeds(alice.storage().ref('photos/alice/abc123.jpg').delete());
+    await seed('photos/storage-alice/abc123.jpg');
+    await assertSucceeds(alice.storage().ref('photos/storage-alice/abc123.jpg').delete());
   });
 
   it('denies another user deleting it', async () => {
-    await seed('photos/alice/abc123.jpg');
-    await assertFails(bob.storage().ref('photos/alice/abc123.jpg').delete());
+    await seed('photos/storage-alice/abc123.jpg');
+    await assertFails(bob.storage().ref('photos/storage-alice/abc123.jpg').delete());
+  });
+});
+
+it('rechecks portrait access for the same session when the grant changes', async () => {
+  const guest = env.authenticatedContext('storage-guest', { active: true });
+  const path = 'photos/storage-guest/avatar.jpg';
+  await seed(path);
+  const portrait = guest.storage().ref(path);
+  async function denied() {
+    await assertFails(portrait.getMetadata());
+    await assertFails(listAll(guest.storage().ref('photos/storage-guest')));
+    await assertFails(upload(guest, 'photos/storage-guest/new.jpg', JPEG, JPEG_TYPE));
+    await assertFails(portrait.delete());
+  }
+  await grants.withSecurityRulesDisabled(async (context) => {
+    const grant = context.firestore().doc('pilotAccess/storage-guest');
+    await grant.delete();
+    await denied();
+    const future = new Date(Date.now() + 3600_000);
+    await grant.set({ active: true, expiresAt: future });
+    await assertSucceeds(portrait.getMetadata());
+    for (const data of [
+      { active: false, expiresAt: future },
+      { active: true, expiresAt: new Date(0) },
+      { active: true, expiresAt: future.toISOString() },
+      { active: 'true', expiresAt: future },
+    ]) {
+      await grant.set(data);
+      await denied();
+    }
   });
 });

@@ -23,6 +23,7 @@ async function fixture({ stock = 1, code = true, expired = false } = {}) {
   const wallet = db.doc(`gamification/${uid}`);
   const item = db.doc(`catalog/${itemId}`);
   const batch = db.batch()
+    .set(db.doc(`pilotAccess/${uid}`), { active: true, expiresAt: Timestamp.fromMillis(Date.now() + 60_000) })
     .set(db.doc(`users/${uid}`), { createdAt: at('2026-08-01') })
     .set(wallet, { balance: 100, lifetimeNet: 300, levelId: 'flor' })
     .set(item, { title: 'Partner item', description: 'Fixture reward', priceCravos: 70,
@@ -126,10 +127,20 @@ it('removes the account link and voucher from a retained receipt on account dele
   await cleanup.deleteUserTree(uid);
   await cleanup.deleteUserTree(uid);
 
+  assert.equal((await db.doc(`pilotAccess/${uid}`).get()).exists, false);
   const receipt = await db.doc(`redemptions/${redemptionId}`).get();
   assert.equal(receipt.get('uid'), undefined);
   assert.equal(receipt.get('code'), undefined);
   assert.equal(receipt.get('redeemEntryIds'), undefined);
   assert.equal(receipt.get('cravos'), 70);
   assert.equal(receipt.get('status'), 'fulfilled');
+});
+
+it('denies new purchases and receipt replays after same-session revocation', async () => {
+  const { uid, data, deps } = await fixture();
+  await redeemItem(uid, data, deps);
+  await db.doc(`pilotAccess/${uid}`).update({ active: false });
+  for (const request of [data, { ...data, idempotencyKey: 'another-purchase' }]) {
+    await assert.rejects(redeemItem(uid, request, deps), { code: 'permission-denied' });
+  }
 });

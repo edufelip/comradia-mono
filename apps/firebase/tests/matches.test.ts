@@ -19,7 +19,7 @@ import {
   where,
   writeBatch,
 } from 'firebase/firestore';
-import { block, db, like, match, testEnvironment, without } from './helpers';
+import { block, db, like, match, seedPilots, testEnvironment, without } from './helpers';
 
 let env: RulesTestEnvironment;
 let alice: ReturnType<RulesTestEnvironment['authenticatedContext']>;
@@ -41,6 +41,7 @@ after(async () => {
 
 beforeEach(async () => {
   await env.clearFirestore();
+  await seedPilots(env, 'alice', 'bob', 'carol');
 });
 
 const matchRef = (context: RulesTestContext, id: string) => doc(db(context), `matches/${id}`);

@@ -56,6 +56,8 @@ export default function StarterScreen() {
       const documents = buildDocuments(draft, new Date());
       const photoUri = draft.photoUri;
       const profile = await backend.saveOnboarding(user.uid, documents, photoUri);
+      const session = useSessionStore.getState();
+      if (session.user?.uid !== user.uid || session.status !== 'needsOnboarding') return;
       draft.reset();
       useSessionStore.getState().completeOnboarding(profile);
     } catch {

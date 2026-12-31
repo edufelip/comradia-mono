@@ -78,6 +78,12 @@ export async function captureCheckpoint(page: Page, c: Checkpoint): Promise<void
     throw new Error(`Checkpoint driver not implemented: ${c.id}. ${c.setup}`);
   };
   if (flow === '01-entry') {
+    if (state === 'restricted') {
+      await visible('pilot-sign-out');
+      await visible('pilot-delete');
+      await expect(id('discover-screen')).toHaveCount(0);
+      return;
+    }
     if (state === 'loading') return visible('session-loading');
     if (state === 'profile-error') return visible('session-error');
     return visible(

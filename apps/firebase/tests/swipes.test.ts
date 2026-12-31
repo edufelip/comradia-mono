@@ -9,7 +9,7 @@ import {
   Timestamp,
   updateDoc,
 } from 'firebase/firestore';
-import { db, swipe, testEnvironment, without } from './helpers';
+import { db, swipe, seedPilots, testEnvironment, without } from './helpers';
 
 let env: RulesTestEnvironment;
 let alice: ReturnType<RulesTestEnvironment['authenticatedContext']>;
@@ -29,6 +29,7 @@ after(async () => {
 
 beforeEach(async () => {
   await env.clearFirestore();
+  await seedPilots(env, 'alice', 'bob');
 });
 
 /** `users/{owner}/swipes/{targetUid}` */

@@ -138,6 +138,15 @@ function createFakeBackend() {
         listeners.delete(listener);
       };
     },
+    onPilotAccess(_uid, listener) {
+      listener(Date.now() + 3600000);
+      return () => {};
+    },
+    async deleteRestrictedAccount(uid) {
+      record('deleteRestrictedAccount', [uid]);
+      if (state.user?.uid !== uid) throw new BackendError('unknown');
+      emit(null);
+    },
     async isAppleSignInAvailable() {
       return state.appleAvailable;
     },

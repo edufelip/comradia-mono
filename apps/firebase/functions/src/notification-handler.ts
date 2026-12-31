@@ -1,3 +1,4 @@
+import { hasPilotAccess } from './pilot-access';
 import { NOTIFICATION_LOCALES, notificationCopy, notificationLocale, type NotificationLocale } from './notification-locale';
 import { createHash } from 'node:crypto';
 import { FieldValue, Timestamp, type Firestore } from 'firebase-admin/firestore';
@@ -185,6 +186,8 @@ export class FirestoreNotificationStore implements NotificationStore {
       this.firestore.doc(`users/${second}`),
       this.firestore.doc(`profiles/${first}`),
       this.firestore.doc(`profiles/${second}`),
+      this.firestore.doc(`pilotAccess/${first}`),
+      this.firestore.doc(`pilotAccess/${second}`),
       this.firestore.doc(`blocks/${first}/by/${second}`),
       this.firestore.doc(`blocks/${second}/by/${first}`),
     ];
@@ -194,6 +197,8 @@ export class FirestoreNotificationStore implements NotificationStore {
       secondAccount,
       firstProfile,
       secondProfile,
+      firstGrant,
+      secondGrant,
       firstBlockedSecond,
       secondBlockedFirst,
     ] = await transaction.getAll(...refs);
@@ -203,6 +208,8 @@ export class FirestoreNotificationStore implements NotificationStore {
       liveUsers !== null &&
       liveUsers[0] === first &&
       liveUsers[1] === second &&
+      hasPilotAccess(firstGrant.data()) &&
+      hasPilotAccess(secondGrant.data()) &&
       firstAccount.exists &&
       secondAccount.exists &&
       firstProfile.exists &&
@@ -279,11 +286,10 @@ export function createNotificationDispatcher(
       );
       for (const token of tokens) tokensByLocale.get(notificationLocale(token.locale))?.push(token);
 
-      // Recheck live membership, account and block state before the recipient's first send.
-      if (!await store.isDispatchAllowed(claimInput)) continue;
-      for (const locale of NOTIFICATION_LOCALES) {
+      locales: for (const locale of NOTIFICATION_LOCALES) {
         const localeTokens = tokensByLocale.get(locale) ?? [];
         for (let start = 0; start < localeTokens.length; start += MAX_TOKENS_PER_FCM_CALL) {
+          if (!await store.isDispatchAllowed(claimInput)) break locales;
           const chunk = localeTokens.slice(start, start + MAX_TOKENS_PER_FCM_CALL);
           let result: FcmSendResult;
           try {

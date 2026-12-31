@@ -85,6 +85,13 @@ export type OnboardingDocuments = {
  */
 export type Backend = {
   onAuthChanged(listener: (user: AuthUser | null) => void): () => void;
+  /** Server-confirmed expiration in epoch ms. Null means absent, malformed or revoked. */
+  onPilotAccess(
+    uid: string,
+    listener: (expiresAt: number | null) => void,
+    onError: () => void,
+  ): Unsubscribe;
+  deleteRestrictedAccount(uid: string): Promise<void>;
   isAppleSignInAvailable(): Promise<boolean>;
   signInWithApple(): Promise<void>;
   signInWithGoogle(): Promise<void>;

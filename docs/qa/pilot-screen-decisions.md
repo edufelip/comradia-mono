@@ -8,6 +8,7 @@ Each row explains the selected interaction and an alternative. Both the design a
 | --- | --- | --- | --- |
 | Welcome | Scroll the map and actions together, with a separate slot for the sun | Dock the actions over the artwork | The coordinates stay readable and large text can scroll. |
 | Register and log in | Keep the mode switch beside the form, before the legal links | Put it above the providers | People can correct the mode without losing the number. Invalid numbers get a local hint. |
+| Restricted pilot access | Explain automatic invitation updates, offer support and sign-out, and confirm account deletion separately | Put sign-out, help and deletion behind an account menu | People who used the wrong account can switch immediately. Deletion still requires a separate confirmation. |
 | Legal documents | Open a named dialog and return to the form | Replace registration with a separate route | The number stays intact and assistive technology can identify the document. |
 | Verify phone | Keep resend and error feedback near the code | Pin resend at the bottom | The keyboard is less likely to cover recovery. |
 | Basics and vibe | Required fields first, photo last | Start with a portrait | People see what they must complete before making optional choices. |

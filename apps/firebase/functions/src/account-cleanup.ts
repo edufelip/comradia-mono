@@ -98,6 +98,7 @@ export class FirebaseAccountCleanupStore implements AccountCleanupStore {
   }
 
   async deleteUserTree(uid: string): Promise<void> {
+    await this.firestore.doc(`pilotAccess/${uid}`).delete();
     // Remove the account first so delayed award handlers cannot recreate either projection.
     await this.firestore.recursiveDelete(this.firestore.doc(`users/${uid}`));
     await writeQueryPages(this.firestore, () => this.firestore.collection('redemptions').where('uid', '==', uid),

@@ -1,6 +1,6 @@
 import { expect, type Page, test } from '@playwright/test';
 import { expectPathname } from './support/app';
-import { latestSmsCode, uniquePhone } from './support/firebase';
+import { signUpWithPhone, uniquePhone } from './support/firebase';
 import { completeOnboarding, onboardingStep } from './support/onboarding';
 
 // Same project and emulator as apps/firebase/firebase.json and services/backend/config.ts.
@@ -62,17 +62,8 @@ async function readDocument(path: string): Promise<Record<string, unknown> | nul
   return decodeFields((await response.json()) as FirestoreDocument);
 }
 
-/**
- * Local sign-up: `signUpWithPhone` also clicks `verify-submit`, but the code screen
- * submits itself as soon as the sixth digit is typed (`verify-phone.tsx`), so by then the
- * button is busy or already gone and the click times out under parallel load.
- */
 async function signUp(page: Page, nationalDigits = uniquePhone()): Promise<void> {
-  await page.goto('/');
-  await page.getByTestId('welcome-cta-start').click();
-  await page.getByTestId('register-phone-input').fill(nationalDigits);
-  await page.getByTestId('register-send-code').click();
-  await page.getByTestId('verify-code-input').fill(await latestSmsCode(`+55${nationalDigits}`));
+  await signUpWithPhone(page, nationalDigits);
   await expectPathname(page, '/vibe');
 }
 

@@ -1,3 +1,16 @@
+# Local invitation controls
+
+These commands write only to the Firestore emulator on `127.0.0.1:8089` in `demo-comradia`. Cloud project variables do not change that target. A website request does not equal an invitation. Never use real accounts or contacts here.
+
+1. Start the Firebase emulators from `apps/firebase` with `yarn emulators`.
+2. Start Expo from `apps/mobile` with `EXPO_PUBLIC_FIREBASE_EMULATOR_HOST=127.0.0.1 yarn web --port 8199`.
+3. Sign in with a fictional number. The app should show the invitation notice. Use the synthetic UID from the local Auth emulator for the next commands.
+4. From the repository root, run `node scripts/pilot/access.mjs grant UID 60` to grant that UID 60 minutes. The permitted range is 1 to 2880 minutes. Verify onboarding or discovery appears without another sign-in.
+5. Run `node scripts/pilot/access.mjs revoke UID`. The member screens should disappear. Refresh and try a protected link to verify that access stays closed.
+6. Repeat with a one-minute grant to test expiry, or sign out and use a different synthetic UID to verify isolation.
+
+Run `node --test scripts/pilot/access.test.mjs` for the command tests. See [testing](../../docs/testing.md) for the emulator and browser suites. The local Auth emulator alone cannot exercise asynchronous cleanup in deployed Functions.
+
 # Pilot scorecard
 
 Run `node --test scripts/pilot/scorecard.test.mjs` to check the two observation windows.

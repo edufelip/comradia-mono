@@ -292,6 +292,52 @@ export const backend: Backend = {
       await firebaseSignOut(auth);
     }),
 
+  onPilotAccess(uid, listener, onError) {
+    let confirmed = false;
+    const forgetMemberData = () => {
+      profiles.clear();
+      matchProfileIds.clear();
+      photoUrls.clear();
+    };
+    const failed = () => {
+      forgetMemberData();
+      onError();
+    };
+    const stop = onSnapshot(
+      doc(db, 'pilotAccess', uid),
+      { includeMetadataChanges: true },
+      (snapshot) => {
+        if (snapshot.metadata.hasPendingWrites || snapshot.metadata.fromCache) {
+          // Wait for the first server response. Losing it later must hide member content.
+          if (confirmed) failed();
+          return;
+        }
+        confirmed = true;
+        forgetMemberData();
+        const grant = snapshot.data();
+        listener(
+          grant?.active === true && grant.expiresAt instanceof Timestamp
+            ? grant.expiresAt.toMillis()
+            : null,
+        );
+      },
+      failed,
+    );
+    return () => {
+      stop();
+      forgetMemberData();
+    };
+  },
+
+  // A restricted account cannot read the member data required by client cleanup.
+  // The Auth deletion trigger removes its grant and all remaining account data.
+  deleteRestrictedAccount: (uid) =>
+    run(async () => {
+      const user = auth.currentUser;
+      if (!user || user.uid !== uid) throw new BackendError('unknown');
+      await user.delete();
+    }),
+
   getProfile: (uid) =>
     run(async () => {
       const snapshot = await getDoc(doc(db, 'profiles', uid));

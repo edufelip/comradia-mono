@@ -16,7 +16,7 @@ export function LegalLinks({
   screen,
 }: {
   scheme: DsColorScheme;
-  screen: 'register' | 'profile';
+  screen: 'register' | 'profile' | 'pilot';
 }) {
   const { t } = useTranslation();
   const urls = LEGAL_URLS;

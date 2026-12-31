@@ -1,4 +1,3 @@
-import { useState } from 'react';
 import { StyleSheet, Text } from 'react-native';
 
 import { DsPillButton } from '@/components/ds/primitives/DsPillButton';
@@ -15,20 +14,11 @@ export function SessionErrorView() {
   const scheme = useColorScheme() === 'dark' ? 'dark' : 'light';
   const ds = getDsTheme(scheme);
   const { t } = useTranslation();
-  const user = useSessionStore((s) => s.user);
-  const [busy, setBusy] = useState(false);
-
-  const retry = async () => {
-    if (!user) return;
-    setBusy(true);
-    try {
-      useSessionStore.getState().setSignedIn(user, await backend.getProfile(user.uid));
-    } catch {
-      useSessionStore.getState().setProfileError(user);
-    } finally {
-      setBusy(false);
-    }
-  };
+  // Retry the entire access check. A cached profile is never a substitute for a grant.
+  const retry = () =>
+    useSessionStore.setState((state) =>
+      state.status === 'error' ? { retry: state.retry + 1 } : state,
+    );
 
   return (
     <DsScreen
@@ -51,7 +41,6 @@ export function SessionErrorView() {
       </Text>
       <DsPillButton
         label={t('session.error.retry')}
-        loading={busy}
         onPress={retry}
         scheme={scheme}
         testID="session-error-retry"

@@ -3,6 +3,7 @@ import { expect, test } from '@playwright/test';
 // Only use the isolated static COMRADIA_ATLAS export. The host deliberately has no
 // Firebase project or external accounts. Each case gets a fresh synthetic session.
 const cases = [
+  ['01-entry.restricted', '/discover', 'pilot-delete', 'pilot-delete-cancel'],
   ['01-entry.profile-error', '/', 'session-error-retry', 'discover-screen'],
   ['02-welcome.default', '/', 'welcome-cta-start', 'register-phone-input'],
   ['02-welcome.login', '/', 'welcome-cta-login', 'register-switch-mode'],

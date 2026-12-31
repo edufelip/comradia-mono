@@ -1,6 +1,13 @@
 import { expect, test } from '@playwright/test';
 import { expectPathname, gotoApp, isSmallPhone } from './support/app';
-import { latestSmsCode, signUpWithPhone, uniquePhone } from './support/firebase';
+import {
+  grantGooglePilot,
+  latestSmsCode,
+  setPilotAccess,
+  signUpWithPhone,
+  uidForPhone,
+  uniquePhone,
+} from './support/firebase';
 
 const WRONG_CODE = '000000';
 /** A complete number for the flows that need to know it (edit number, resend). */
@@ -82,6 +89,7 @@ test.describe('sign in', () => {
     const e164 = await openVerification(page);
 
     await page.getByTestId('verify-code-input').fill(await latestSmsCode(e164));
+    await setPilotAccess(await uidForPhone(e164));
 
     await expectPathname(page, '/vibe');
   });
@@ -172,6 +180,7 @@ test.describe('sign in', () => {
       await popup.locator('#display-name-input').fill('Comradia E2E');
       await popup.locator('#sign-in').click();
       await page.bringToFront();
+      await grantGooglePilot(email);
 
       // The emulator reports the credential back to the opener, then closes the popup.
       await expect.poll(() => popup.isClosed(), { message: 'popup closes' }).toBe(true);

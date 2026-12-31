@@ -50,23 +50,35 @@ apps/firebase
 
 ## Routing
 
-`features/auth/session-sync.ts` listens to Firebase Auth and loads the user's profile. The session store's `status` decides which route group exists (`Stack.Protected` in `app/_layout.tsx`):
+`features/auth/session-sync.ts` listens to Firebase Auth, waits for server confirmation of the signed-in account's pilot grant and only then loads its profile. The session store's `status` decides which route group exists (`Stack.Protected` in `app/_layout.tsx`):
 
 | Status | Meaning | Reachable |
 | --- | --- | --- |
 | `loading` | Firebase is restoring the session | spinner only |
 | `signedOut` | no user | `(auth)`: `/welcome`, `/register`, `/verify-phone` |
-| `needsOnboarding` | signed in, no `profiles/{uid}` | `(onboarding)`: `/vibe`, `/values`, `/starter` |
-| `ready` | signed in with a profile | `(tabs)`: `/discover`, `/matches`, `/profile`; `/match/[id]`, `/chat/[id]`, `/safety/[uid]`, `/blocked` |
-| `error` | signed in, profile read failed | retry / sign-out view |
+| `restricted` | signed in without a current invitation | invitation notice, help, sign-out and account deletion |
+| `needsOnboarding` | active invitation, no `profiles/{uid}` | `(onboarding)`: `/vibe`, `/values`, `/starter` |
+| `ready` | active invitation and a profile | `(tabs)`: `/discover`, `/matches`, `/profile`; `/match/[id]`, `/chat/[id]`, `/safety/[uid]`, `/blocked` |
+| `error` | access or profile verification failed | retry / sign-out view |
 
-When the status changes, the user lands on `app/index.tsx`, which redirects to the right first screen. Screens never navigate across groups themselves: signing in, finishing onboarding or signing out changes the status, and routing follows.
+The root layout handles loading, errors and restricted accounts before mounting navigation. For routed states, `app/index.tsx` redirects to the appropriate first screen. Screens never navigate across groups themselves: signing in, finishing onboarding or signing out changes the status, and routing follows.
+
+### Private pilot
+
+An invitation request on the website never grants access. Each admitted Firebase Auth UID has a server-managed `pilotAccess/{uid}` document with `active: true` and a future Firestore Timestamp named `expiresAt`. Missing, revoked, malformed and expired grants deny access. No client can grant access or list invitations. A signed-in user can read their own grant and remove their own push registration even after revocation.
+
+The app watches its grant while signed in and checks expiry without waiting for another write. An unconfirmed cache entry cannot authorize a session. A failed check hides member screens and Retry goes through authorization again. Firestore and Storage independently use server time. Match and message notifications recheck both people before sending. An administrator revoking a grant does not delete the account, unpublish its profile or remove previously shared messages. A restricted user may delete their own Auth identity. The Auth deletion trigger must be deployed and tested for cleanup of member data and grants.
+
+Before rollout, validate the Storage service's cross-service Firestore access and check download links already issued. Access rules govern new authorized requests. Revocation cannot retract content already downloaded or invalidate existing Firebase bearer download URLs. Test token rotation separately before using real portraits. The local [pilot instructions](../scripts/pilot/README.md) do not change cloud access.
 
 ## Data model (Firestore)
 
+All member reads and writes below require a current invitation unless a specific exception is noted above.
+
 | Path | Who can read | Who can write | Fields |
 | --- | --- | --- | --- |
-| `profiles/{uid}` | owner can always get their card; other signed-in users can get it unless the owner blocked them. List requires a signed-in caller with their own profile and a query limit of at most 50. | owner only; must be a complete, valid card and have `users/{uid}` present (including same-batch onboarding) | `displayName` (1–40), `age` (18–99), `vibe`, `lookingFor`, `unionMember`, `union` (null unless member), `values` (3–5 unique ids), `promptId`, `promptAnswer` (1–280), `photoPath` (null or `photos/{uid}/<id>.jpg`), `createdAt`, `updatedAt` (server time) |
+| `pilotAccess/{uid}` | signed-in owner by direct get only | trusted server only | `active` (boolean), `expiresAt` (timestamp) |
+| `profiles/{uid}` | admitted owner can get their card. Other admitted users can get it unless the owner blocked them. List requires a signed-in caller with their own profile and a query limit of at most 50. | owner only; must be a complete, valid card and have `users/{uid}` present (including same-batch onboarding) | `displayName` (1–40), `age` (18–99), `vibe`, `lookingFor`, `unionMember`, `union` (null unless member), `values` (3–5 unique ids), `promptId`, `promptAnswer` (1–280), `photoPath` (null or `photos/{uid}/<id>.jpg`), `createdAt`, `updatedAt` (server time) |
 | `users/{uid}` | owner | owner; birth date must be a real date from 1900 onward and at least 18 years before request time | `birthDate` (YYYY-MM-DD), `sharedPassionWeight` (0–100), `createdAt`, `updatedAt` |
 | `users/{uid}/swipes/{targetUid}` | owner | owner, not on self | `direction` (`like` / `pass`), `createdAt` |
 | `likes/{targetUid}/from/{likerUid}` | the liked person and the liker | the liker, not on self | `createdAt` |

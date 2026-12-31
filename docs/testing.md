@@ -14,9 +14,21 @@ Five test layers, fastest first. Run the cheapest layer that proves your change,
 
 Run `node --test apps/website/index.test.mjs` from the repo root to check the static landing page.
 
+## Invitation checks
+
+Run the rules and Functions suites with `yarn test` in `apps/firebase`. Existing member fixtures seed explicit grants. The pilot tests keep the same signed-in client while a trusted fixture changes the grant. The browser tests use only emulated Auth and Firestore. No application-side shortcut grants access.
+
+For isolated browser runs on the shared Mac, start in `apps/firebase` with the emulator ports and 8199 free. Firebase owns the emulator lifetime and Playwright starts Metro. Omit the test path to run every browser case. Run the wallet separately with `E2E_GAMIFICATION=1`.
+
+```sh
+env -u CI ~/brain/bin/heavy-slot run -- node_modules/.bin/firebase emulators:exec \
+  --project demo-comradia --only auth,firestore,storage \
+  'cd ../mobile && yarn test:e2e tests/e2e/pilot-access.spec.ts --workers=3 --retries=0'
+```
+
 ## Bloodwright screen checks
 
-Run the optional [Bloodwright](https://github.com/Thimorrow/bloodwright) suite with Node 24.15 and the pinned runner below. It checks 25 synthetic scenarios at four widths. It exercises navigation, loading and recovery, safety, chat and form actions. The static Atlas export uses a local fake backend. Keep it on loopback and out of distribution builds. Use the regular Playwright suite for Firebase and multi-account behavior.
+Run the optional [Bloodwright](https://github.com/Thimorrow/bloodwright) suite with Node 24.15 and the pinned runner below. It checks 26 synthetic scenarios at four widths. It exercises navigation, loading and recovery, safety, chat and form actions. The static Atlas export uses a local fake backend. Keep it on loopback and out of distribution builds. Use the regular Playwright suite for Firebase and multi-account behavior.
 
 The website suite adds five scenarios at three widths per browser. It intercepts every request to a fictional origin and serves the actual site files, injecting synthetic settings into the browser copy only. It checks closed enrollment, age and consent, retry, closure during signup and stale notices. The Firestore emulator tests in `apps/firebase/functions/tests/pilot.test.ts` separately verify storage, duplicates, expiration and operator withdrawal.
 

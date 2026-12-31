@@ -54,21 +54,50 @@ export async function latestSmsCode(e164: string): Promise<string> {
   return code as string;
 }
 
-/** The uid the Auth emulator gave this phone number (E.164); throws if nobody signed up with it. */
-export async function uidForPhone(e164: string): Promise<string> {
-  const res = await fetch(
-    `${AUTH}/identitytoolkit.googleapis.com/v1/projects/${PROJECT}/accounts:lookup`,
-    {
-      method: 'POST',
-      headers: { Authorization: 'Bearer owner', 'Content-Type': 'application/json' },
-      body: JSON.stringify({ phoneNumber: [e164] }),
-    },
-  );
-  if (!res.ok) throw new Error(`accounts:lookup → ${res.status} ${await res.text()}`);
-  const body = (await res.json()) as { users?: { localId: string; phoneNumber?: string }[] };
-  const user = body.users?.find((account) => account.phoneNumber === e164);
-  if (!user) throw new Error(`no auth user for ${e164}`);
-  return user.localId;
+// Form submission can finish before the Auth emulator has created the account.
+async function lookupUid(field: 'phoneNumber' | 'email', value: string): Promise<string> {
+  let uid: string | undefined;
+  await expect
+    .poll(
+      async () => {
+        const res = await fetch(
+          `${AUTH}/identitytoolkit.googleapis.com/v1/projects/${PROJECT}/accounts:lookup`,
+          {
+            method: 'POST',
+            headers: { Authorization: 'Bearer owner', 'Content-Type': 'application/json' },
+            body: JSON.stringify({ [field]: [value] }),
+          },
+        );
+        if (!res.ok) throw new Error(`accounts:lookup → ${res.status} ${await res.text()}`);
+        const body = (await res.json()) as {
+          users?: { localId: string; phoneNumber?: string; email?: string }[];
+        };
+        uid = body.users?.find((account) => account[field] === value)?.localId;
+        return uid;
+      },
+      { message: `Auth emulator account for ${value}`, timeout: 30_000 },
+    )
+    .toBeTruthy();
+  return uid!;
+}
+
+export function uidForPhone(e164: string): Promise<string> {
+  return lookupUid('phoneNumber', e164);
+}
+
+export async function grantGooglePilot(email: string): Promise<void> {
+  await setPilotAccess(await lookupUid('email', email));
+}
+
+export async function setPilotAccess(
+  uid: string,
+  active = true,
+  expiresAt = Date.now() + 3_600_000,
+) {
+  await writeDoc(`pilotAccess/${uid}`, {
+    active: { booleanValue: active },
+    expiresAt: { timestampValue: new Date(expiresAt).toISOString() },
+  });
 }
 
 /** Firestore emulator REST write as `owner` (bypasses rules), the same way scripts/seed.mjs does. */
@@ -104,19 +133,22 @@ export async function seedMessage(matchId: string, fromUid: string, text: string
   });
 }
 
-/**
- * Signs up through the real UI: Welcome → S1B phone → S1C code. Returns once the app has
- * left S1C (a new account lands on /vibe). Depends on the S1B / S1C testIDs in
- * docs/architecture.md ("Test ids").
- */
-export async function signUpWithPhone(page: Page, nationalDigits = uniquePhone()): Promise<string> {
+/** Submit the real SMS challenge without changing the account's pilot status. */
+export async function submitPhone(page: Page, nationalDigits = uniquePhone()): Promise<string> {
   await page.goto('/');
   await page.getByTestId('welcome-cta-start').click();
   await page.getByTestId('register-phone-input').fill(nationalDigits);
   await page.getByTestId('register-send-code').click();
   const e164 = `+55${nationalDigits}`;
-  // S1C submits by itself on the sixth digit; wait for routing to leave it.
+  // S1C submits by itself on the sixth digit.
+  await expect(page.getByTestId('verify-code-input')).toBeVisible();
   await page.getByTestId('verify-code-input').fill(await latestSmsCode(e164));
+  return e164;
+}
+
+export async function signUpWithPhone(page: Page, nationalDigits = uniquePhone()): Promise<string> {
+  const e164 = await submitPhone(page, nationalDigits);
+  await setPilotAccess(await uidForPhone(e164));
   await expect
     .poll(() => new URL(page.url()).pathname, { message: 'leave /verify-phone' })
     .not.toBe('/verify-phone');

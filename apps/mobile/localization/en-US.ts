@@ -271,6 +271,10 @@ export const enUS = {
   'onboarding.consent.toggle':
     'I agree that Comradia processes my political values, union membership and dating preferences for matching.',
   'onboarding.consent.privacy_link': 'Read the privacy policy',
+  'pilot.title': 'Invitation required',
+  'pilot.body':
+    'You need a current invitation for the account you’re signed in with. Access updates automatically.',
+  'pilot.switch': 'To use another account, sign out first.',
   'session.error.title': "We couldn't load your profile.",
   'session.error.body': 'Check your connection and try again.',
   'session.error.retry': 'Try again',

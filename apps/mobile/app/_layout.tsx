@@ -10,6 +10,7 @@ import { ActivityIndicator, Platform, View } from 'react-native';
 import { useReducedMotion } from 'react-native-reanimated';
 import { getDsTheme } from '@/constants/design-system';
 import { DS_MOTION } from '@/constants/motion';
+import { PilotAccessView } from '@/features/auth/pilot-access-view';
 import { SessionErrorView } from '@/features/auth/session-error-view';
 import { useSessionStore } from '@/features/auth/session-store';
 import { useSessionSync } from '@/features/auth/use-session-sync';
@@ -68,6 +69,15 @@ function RootLayoutContent() {
       >
         <ActivityIndicator color={ds.color.accentPrimary} testID="session-loading" />
       </View>
+    );
+  }
+
+  if (status === 'restricted') {
+    return (
+      <>
+        <PilotAccessView />
+        <StatusBar style={scheme === 'dark' ? 'light' : 'dark'} />
+      </>
     );
   }
 

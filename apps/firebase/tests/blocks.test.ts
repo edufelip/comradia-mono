@@ -18,7 +18,7 @@ import {
   updateDoc,
   writeBatch,
 } from 'firebase/firestore';
-import { block, db, testEnvironment, without } from './helpers';
+import { block, db, seedPilots, testEnvironment, without } from './helpers';
 
 let env: RulesTestEnvironment;
 let alice: ReturnType<RulesTestEnvironment['authenticatedContext']>;
@@ -40,6 +40,7 @@ after(async () => {
 
 beforeEach(async () => {
   await env.clearFirestore();
+  await seedPilots(env, 'alice', 'bob', 'carol');
 });
 
 /** `users/{uid}/blocks/{targetUid}` — `uid` blocked `target`. */
