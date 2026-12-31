@@ -158,3 +158,21 @@ test('double submit is ignored, failure allows retry and success focuses confirm
   assert.equal(ui.focus(), 'status');
   assert.match(ui.status.textContent, /Pedido recebido/);
 });
+
+test('closing intake while the form is open stops retries and never confirms a request', async () => {
+  let calls = 0;
+  const ui = inviteFixture((fields) =>
+    requestInvite(approved, origin, fields, async () => {
+      calls++;
+      return new Response('Not Found', { status: 404 });
+    }),
+  );
+  await ui.send();
+  await ui.send();
+  assert.equal(calls, 1);
+  assert.equal(ui.form.removed, true);
+  assert.equal(ui.reload.hidden, true);
+  assert.match(ui.status.textContent, /Inscrições fechadas/);
+  assert.doesNotMatch(ui.status.textContent, /Pedido recebido|Tente novamente/);
+  assert.equal(ui.focus(), 'status');
+});

@@ -31,7 +31,7 @@ Each row explains the selected interaction and an alternative. Both the design a
 | Surface | Selected | Alternative | Why |
 | --- | --- | --- | --- |
 | Landing and pilot | Put availability next to the introduction | Link to a form at the bottom | Visitors can see enrollment is closed even without scripts. |
-| Consent recovery | Offer reload for a changed notice and retry for a transient failure | Always retry the original request | A changed notice needs a fresh review. |
+| Consent recovery | Retire the form on closure, reload a changed notice and retry a temporary failure | Always retry the original request | A closed pilot cannot accept retries. A changed notice needs a fresh review. |
 | Rule editor | Confirm before replacing unsaved work | Move each version to a separate page | Keeps the preview visible and protects edits. |
 | Simulator | Bind results to the current input | Keep the last result through edits | An old comparison cannot be mistaken for a new one. |
 | Ledger | Keep member lookup and adjustment together, separate the adjustment reason from rule changes | Open a separate adjustment page | Member changes clear stale output. |

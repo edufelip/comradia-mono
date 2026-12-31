@@ -18,13 +18,16 @@ Run `node --test apps/website/index.test.mjs` from the repo root to check the st
 
 Run the optional [Bloodwright](https://github.com/Thimorrow/bloodwright) suite with Node 24.15 and the pinned runner below. It checks 25 synthetic scenarios at four widths. It exercises navigation, loading and recovery, safety, chat and form actions. The static Atlas export uses a local fake backend. Keep it on loopback and out of distribution builds. Use the regular Playwright suite for Firebase and multi-account behavior.
 
+The website suite adds five scenarios at three widths per browser. It intercepts every request to a fictional origin and serves the actual site files, injecting synthetic settings into the browser copy only. It checks closed enrollment, age and consent, retry, closure during signup and stale notices. The Firestore emulator tests in `apps/firebase/functions/tests/pilot.test.ts` separately verify storage, duplicates, expiration and operator withdrawal.
+
 On the shared macOS development host with `heavy-slot` and GNU `timeout`, start in `apps/mobile`. Use a free port 8399 and a fresh directory outside the project so the runner does not pick up the emulator configuration.
 
 ```sh
 (
 set -eu
 work=$(mktemp -d)
-cp tests/bloodwright/pilot.spec.ts "$work/"
+export WEBSITE_DIR="$(cd ../website && pwd)"
+cp tests/bloodwright/pilot.spec.ts ../../scripts/pilot/website.spec.ts "$work/"
 COMRADIA_ATLAS=1 EXPO_PUBLIC_FIREBASE_EMULATOR_HOST=127.0.0.1 CI=1 \
   yarn expo export --platform web --output-dir "$work/site" --max-workers 2
 cd "$work"
@@ -39,7 +42,7 @@ trap 'kill "$server" 2>/dev/null || true' EXIT
 curl --retry 4 --retry-connrefused --fail --silent --output /dev/null http://127.0.0.1:8399/
 for browser in chromium webkit firefox; do
   ~/brain/bin/heavy-slot run -- timeout -k 10s 240s node_modules/.bin/bloodwright test \
-    --browser "$browser" -j 2 --reuse-browser --timeout 11000 pilot.spec.ts
+    --browser "$browser" -j 2 --reuse-browser --timeout 14000 pilot.spec.ts website.spec.ts
 done
 )
 ```

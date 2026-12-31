@@ -69,6 +69,7 @@ export async function requestInvite(config, origin, fields, send = fetch) {
     body: JSON.stringify({ city, email, adult, consent }),
     signal: AbortSignal.timeout(15000),
   });
+  if (response.status === 404) throw new Error('Intake closed');
   if (response.status === 409) throw new Error('Notice changed');
   if (!response.ok || (await response.json())?.accepted !== true) {
     throw new Error('Missing acknowledgment');
@@ -135,10 +136,13 @@ export function bindInviteForm(form, status, reload, submit) {
       status.textContent = 'Pedido recebido. Se houver convite para você, ele chegará por e-mail.';
       status.focus();
     } catch (error) {
-      if (error?.message === 'Notice changed') {
+      const closed = error?.message === 'Intake closed';
+      if (closed || error?.message === 'Notice changed') {
         form.remove();
-        reload.hidden = false;
-        status.textContent = 'As condições mudaram. Recarregue a página e leia o aviso atualizado.';
+        reload.hidden = closed;
+        status.textContent = closed
+          ? 'Inscrições fechadas. Não foi possível confirmar seu pedido.'
+          : 'As condições mudaram. Recarregue a página e leia o aviso atualizado.';
         status.focus();
         return;
       }
