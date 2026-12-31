@@ -1,24 +1,25 @@
 import { Redirect, useRouter } from 'expo-router';
 import { useState } from 'react';
 import { Text, View } from 'react-native';
+import { DsMotionPressable } from '@/components/ds/motion/DsMotionPressable';
+import { DsStateFade } from '@/components/ds/motion/DsStateFade';
 import { DsCard } from '@/components/ds/primitives/DsCard';
 import { DsCountUp } from '@/components/ds/primitives/DsCountUp';
-import { DsOfflineBanner } from '@/components/ds/primitives/DsOfflineBanner';
-import { DsSkeletonCard } from '@/components/ds/primitives/DsSkeletonCard';
 import { DsMedal } from '@/components/ds/primitives/DsMedal';
-import { DsMotionPressable } from '@/components/ds/motion/DsMotionPressable';
+import { DsOfflineBanner } from '@/components/ds/primitives/DsOfflineBanner';
 import { DsPillButton } from '@/components/ds/primitives/DsPillButton';
 import { DsProgressBar } from '@/components/ds/primitives/DsProgressBar';
 import { DsScreen } from '@/components/ds/primitives/DsScreen';
 import { DsSheet } from '@/components/ds/primitives/DsSheet';
+import { DsSkeletonCard } from '@/components/ds/primitives/DsSkeletonCard';
 import { DsSpace, DsTypography, getDsTheme } from '@/constants/design-system';
 import { BadgeMoment } from '@/features/gamification/BadgeMoment';
-import { ProgramSettings } from '@/features/gamification/ProgramSettings';
-import { RedemptionCatalog } from '@/features/gamification/RedemptionCatalog';
-import { StreakCard } from '@/features/gamification/StreakCard';
 import { BADGE_NAMES, LEVEL_NAMES, medalTier } from '@/features/gamification/display';
 import { GAM_ACHIEVEMENTS, GAM_LEVELS, type GamAchievementId } from '@/features/gamification/model';
+import { ProgramSettings } from '@/features/gamification/ProgramSettings';
 import { useGamification } from '@/features/gamification/provider';
+import { RedemptionCatalog } from '@/features/gamification/RedemptionCatalog';
+import { StreakCard } from '@/features/gamification/StreakCard';
 import { useColorScheme } from '@/hooks/use-color-scheme';
 import { useTranslation } from '@/localization';
 
@@ -82,6 +83,28 @@ export default function CravosWallet() {
     <DsScreen
       scheme={scheme}
       testID="gam-wallet"
+      transitionKey={
+        loading
+          ? 'loading'
+          : error
+            ? 'error'
+            : [
+                offline,
+                member === null,
+                (member?.balance ?? 0) < 0,
+                member?.levelId,
+                member?.quest.questId,
+                member?.quest.progress,
+                member?.quest.target,
+                celebrations
+                  .filter((event) => event.kind === 'fullscreen')
+                  .map((event) => event.id)
+                  .join(','),
+                ledger.map((entry) => entry.id).join(','),
+                flags.gam_redemption,
+                achievements.map((badge) => badge.id + badge.status + badge.tier).join(','),
+              ].join('|')
+      }
       contentContainerStyle={{ padding: DsSpace.lg, gap: DsSpace.md }}
     >
       <DsPillButton
@@ -252,36 +275,38 @@ export default function CravosWallet() {
         scheme={scheme}
         testID="gam-achievement-detail"
       >
-        {replay && selected !== null ? (
-          <BadgeMoment
-            scheme={scheme}
-            celebration={{ achievementId: selected, achievementTier: selectedBadge?.tier }}
-            close={closeAchievement}
-          />
-        ) : (
-          <View style={{ gap: DsSpace.sm, alignItems: 'center' }}>
-            <DsMedal
+        <DsStateFade active={selected !== null} stateKey={replay}>
+          {replay && selected !== null ? (
+            <BadgeMoment
               scheme={scheme}
-              tier={medalTier(selectedBadge?.tier ?? 0)}
-              icon="local-florist"
-              locked={selectedBadge?.status !== 'unlocked'}
+              celebration={{ achievementId: selected, achievementTier: selectedBadge?.tier }}
+              close={closeAchievement}
             />
-            <Text style={[DsTypography.body, sub]}>{badgeStatus(selectedBadge)}</Text>
-            {selectedBadge?.status === 'unlocked' && selected !== null ? (
-              <DsPillButton
-                label={t('gam.replay')}
+          ) : (
+            <View style={{ gap: DsSpace.sm, alignItems: 'center' }}>
+              <DsMedal
                 scheme={scheme}
-                onPress={() => {
-                  setReplay(true);
-                  for (const event of celebrations) {
-                    if (event.achievementId === selected)
-                      void client.markSeen(uid, event.id).catch(() => {});
-                  }
-                }}
+                tier={medalTier(selectedBadge?.tier ?? 0)}
+                icon="local-florist"
+                locked={selectedBadge?.status !== 'unlocked'}
               />
-            ) : null}
-          </View>
-        )}
+              <Text style={[DsTypography.body, sub]}>{badgeStatus(selectedBadge)}</Text>
+              {selectedBadge?.status === 'unlocked' && selected !== null ? (
+                <DsPillButton
+                  label={t('gam.replay')}
+                  scheme={scheme}
+                  onPress={() => {
+                    setReplay(true);
+                    for (const event of celebrations) {
+                      if (event.achievementId === selected)
+                        void client.markSeen(uid, event.id).catch(() => {});
+                    }
+                  }}
+                />
+              ) : null}
+            </View>
+          )}
+        </DsStateFade>
       </DsSheet>
     </DsScreen>
   );

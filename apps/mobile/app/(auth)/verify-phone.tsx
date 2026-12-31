@@ -3,7 +3,7 @@ import { useEffect, useRef, useState } from 'react';
 import { StyleSheet, Text, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { DsMotionPressable } from '@/components/ds/motion/DsMotionPressable';
-import { DsMotionView } from '@/components/ds/motion/DsMotionView';
+import { DsStateFade } from '@/components/ds/motion/DsStateFade';
 import { DsBackButton } from '@/components/ds/primitives/DsBackButton';
 import { DsPillButton } from '@/components/ds/primitives/DsPillButton';
 import { DsScreen } from '@/components/ds/primitives/DsScreen';
@@ -42,12 +42,13 @@ export default function VerifyPhoneScreen() {
   const [busy, setBusy] = useState<'verify' | 'resend' | null>(null);
   const busyRef = useRef(false);
 
+  const countingDown = secondsLeft > 0;
   // One interval for the whole countdown, cleared on unmount and when it reaches zero.
   useEffect(() => {
-    if (secondsLeft <= 0) return;
+    if (!countingDown) return;
     const timer = setInterval(() => setSecondsLeft((seconds) => Math.max(0, seconds - 1)), 1000);
     return () => clearInterval(timer);
-  }, [secondsLeft <= 0]);
+  }, [countingDown]);
 
   const goBackToRegister = () => {
     if (router.canGoBack()) {
@@ -165,9 +166,9 @@ export default function VerifyPhoneScreen() {
         />
 
         {errorCode ? (
-          <DsMotionView key={errorCode} testID="verify-error-motion" variant="reveal">
+          <DsStateFade enter stateKey={errorCode} testID="verify-error-motion">
             <AuthError code={errorCode} scheme={scheme} testID="verify-error" />
-          </DsMotionView>
+          </DsStateFade>
         ) : null}
 
         <DsPillButton
@@ -186,8 +187,8 @@ export default function VerifyPhoneScreen() {
         />
       </View>
 
-      <View style={styles.resend}>
-        {secondsLeft > 0 ? (
+      <DsStateFade stateKey={countingDown} style={styles.resend} testID="verify-resend-motion">
+        {countingDown ? (
           <Text
             style={[DsTypography.body, styles.resendWait, { color: ds.color.textSecondary }]}
             testID="verify-resend-countdown"
@@ -206,7 +207,7 @@ export default function VerifyPhoneScreen() {
             variant="ghost"
           />
         )}
-      </View>
+      </DsStateFade>
     </DsScreen>
   );
 }

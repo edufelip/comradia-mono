@@ -495,6 +495,20 @@ describe('ChatScreen', () => {
     expect(screen.getByRole('header', { name: MAYA.displayName })).toBeOnTheScreen();
   });
 
+  it('clears the open draft immediately and does not restore it on unblock', async () => {
+    signIn();
+    await seedMatch();
+    await render(<ChatScreen />);
+    await fireEvent.changeText(await screen.findByTestId('chat-input'), 'Private draft');
+    fakeBackend.state.blocked.add(MAYA.id);
+    await act(() => fakeBackend.notifyBlocks());
+    expect(screen.getByTestId('chat-closed')).toBeOnTheScreen();
+    expect(screen.queryByText('Maya')).toBeNull();
+    fakeBackend.state.blocked.clear();
+    await act(() => fakeBackend.notifyBlocks());
+    expect(textOf('chat-input')).toBe('');
+  });
+
   it('closes the conversation when the other person is blocked', async () => {
     signIn();
     const matchId = await seedMatch();
@@ -534,28 +548,32 @@ describe('ChatScreen', () => {
     expect(screen.getByTestId('chat-safety')).toBeOnTheScreen();
   });
 
-  it('recovers the conversation when they unblock me, without leaving the screen', async () => {
-    signIn();
-    const matchId = await seedMatch();
-    fakeBackend.state.profileDenied.add(MAYA.id);
-    fakeBackend.state.blocked.add(MAYA.id);
+  it.each(['live', 'focus'])(
+    'recovers the conversation on %s unblock without leaving the screen',
+    async (mode) => {
+      signIn();
+      const matchId = await seedMatch();
+      fakeBackend.state.profileDenied.add(MAYA.id);
+      fakeBackend.state.blocked.add(MAYA.id);
 
-    await render(<ChatScreen />);
-    expect(await screen.findByTestId('chat-closed')).toBeOnTheScreen();
+      await render(<ChatScreen />);
+      expect(await screen.findByTestId('chat-closed')).toBeOnTheScreen();
 
-    // They lift the block elsewhere; regaining focus re-reads the denied card instead of
-    // keeping the denial memoized as a missing profile.
-    fakeBackend.state.profileDenied.delete(MAYA.id);
-    fakeBackend.state.blocked.delete(MAYA.id);
-    await act(async () => {
-      mockFocusEffects.forEach((effect) => effect());
-    });
+      // They lift the block elsewhere; regaining focus re-reads the denied card instead of
+      // keeping the denial memoized as a missing profile.
+      fakeBackend.state.profileDenied.delete(MAYA.id);
+      fakeBackend.state.blocked.delete(MAYA.id);
+      await act(async () => {
+        if (mode === 'live') fakeBackend.notifyBlocks();
+        else mockFocusEffects.forEach((effect) => effect());
+      });
 
-    expect(await screen.findByRole('header', { name: 'Maya' })).toBeOnTheScreen();
-    expect(screen.getByText('28 · Outdoorsy')).toBeOnTheScreen();
-    expect(screen.getByTestId('chat-input')).toBeOnTheScreen();
-    expect(screen.queryByTestId('chat-closed')).not.toBeOnTheScreen();
-  });
+      expect(await screen.findByRole('header', { name: 'Maya' })).toBeOnTheScreen();
+      expect(screen.getByText('28 · Outdoorsy')).toBeOnTheScreen();
+      expect(screen.getByTestId('chat-input')).toBeOnTheScreen();
+      expect(screen.queryByTestId('chat-closed')).not.toBeOnTheScreen();
+    },
+  );
 
   it('removes cached identity on a failed refresh and restores an unsent draft after recovery', async () => {
     signIn();

@@ -2,7 +2,7 @@ import { useRouter } from 'expo-router';
 import { useEffect, useState } from 'react';
 import { AccessibilityInfo, Platform, StyleSheet, Text, View } from 'react-native';
 import { DsMotionPressable } from '@/components/ds/motion/DsMotionPressable';
-import { DsMotionView } from '@/components/ds/motion/DsMotionView';
+import { DsStateFade } from '@/components/ds/motion/DsStateFade';
 import { DsCard } from '@/components/ds/primitives/DsCard';
 import { DsChip } from '@/components/ds/primitives/DsChip';
 import { DsPillButton } from '@/components/ds/primitives/DsPillButton';
@@ -190,16 +190,18 @@ export default function VibeScreen() {
         </View>
 
         {unionHint ? (
-          <Text
-            accessibilityLiveRegion="polite"
-            accessibilityRole="alert"
-            style={[styles.hint, { color: ds.color.accentText }]}
-          >
-            {unionHint}
-          </Text>
+          <DsStateFade enter>
+            <Text
+              accessibilityLiveRegion="polite"
+              accessibilityRole="alert"
+              style={[styles.hint, { color: ds.color.accentText }]}
+            >
+              {unionHint}
+            </Text>
+          </DsStateFade>
         ) : null}
         {draft.unionMember ? (
-          <View style={styles.unionChips}>
+          <DsStateFade enter stateKey={draft.unionMember} style={styles.unionChips}>
             {UNIONS.map((union) => (
               <DsChip
                 key={union}
@@ -211,11 +213,15 @@ export default function VibeScreen() {
                 testID={`union-${union}`}
               />
             ))}
-          </View>
+          </DsStateFade>
         ) : null}
       </DsCard>
 
-      <View style={styles.photoBlock}>
+      <DsStateFade
+        stateKey={draft.photoUri}
+        style={styles.photoBlock}
+        testID="onboarding-photo-motion"
+      >
         <ProfilePhoto
           name={draft.displayName}
           path={draft.photoUri}
@@ -254,7 +260,7 @@ export default function VibeScreen() {
           {t('photo.hint')}
         </Text>
         {photoError ? (
-          <DsMotionView testID="onboarding-photo-error-motion" variant="reveal">
+          <DsStateFade enter stateKey={photoError} testID="onboarding-photo-error-motion">
             <Text
               accessibilityRole="alert"
               style={[styles.error, styles.photoHint, { color: ds.color.danger }]}
@@ -262,9 +268,9 @@ export default function VibeScreen() {
             >
               {t('photo.error')}
             </Text>
-          </DsMotionView>
+          </DsStateFade>
         ) : null}
-      </View>
+      </DsStateFade>
     </OnboardingScreen>
   );
 }

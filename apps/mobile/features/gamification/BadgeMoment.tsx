@@ -1,5 +1,4 @@
 import { Text, View } from 'react-native';
-import { DsMotionView } from '@/components/ds/motion/DsMotionView';
 import { DsConfetti } from '@/components/ds/primitives/DsConfetti';
 import { DsMedal } from '@/components/ds/primitives/DsMedal';
 import { DsPillButton } from '@/components/ds/primitives/DsPillButton';
@@ -24,14 +23,14 @@ export function BadgeMoment({
   return (
     <View style={{ flexGrow: 1, justifyContent: 'center', alignItems: 'center', gap: DsSpace.lg }}>
       <DsConfetti scheme={scheme} />
-      <DsMotionView variant="reveal">
-        <DsMedal
-          scheme={scheme}
-          tier={medalTier(achievementTier ?? 2)}
-          icon="local-florist"
-          size={112}
-        />
-      </DsMotionView>
+
+      <DsMedal
+        scheme={scheme}
+        tier={medalTier(achievementTier ?? 2)}
+        icon="local-florist"
+        size={112}
+      />
+
       <Text style={[DsTypography.caption, { color: theme.color.accentText }]}>
         {t(achievementId ? 'gam.unlock' : 'gam.level_up')}
       </Text>

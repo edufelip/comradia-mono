@@ -2,6 +2,7 @@ import { MaterialIcons } from '@expo/vector-icons';
 import { Tabs } from 'expo-router';
 import { Easing } from 'react-native';
 import { useReducedMotion } from 'react-native-reanimated';
+import { tabContent } from '@/components/ds/motion/RouteMotion';
 import { HapticTab } from '@/components/haptic-tab';
 import { getDsTheme } from '@/constants/design-system';
 import { DS_MOTION } from '@/constants/motion';
@@ -16,8 +17,9 @@ export default function TabLayout() {
   const reduceMotion = useReducedMotion();
   return (
     <Tabs
+      screenLayout={tabContent}
       screenOptions={{
-        animation: reduceMotion ? 'none' : 'fade',
+        animation: reduceMotion ? 'none' : 'shift',
         transitionSpec: {
           animation: 'timing',
           config: {

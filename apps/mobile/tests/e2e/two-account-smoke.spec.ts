@@ -70,6 +70,27 @@ test('two independent signed-in accounts mutually match and exchange live messag
     await page.reload();
     await expect(page.getByText('Hello from Rosa', { exact: true })).toBeVisible();
     await expect(page.getByText('Hello from Ana', { exact: true })).toBeVisible();
+
+    // The recipient stays inside the same conversation throughout the remote block.
+    await page.getByTestId('chat-input').fill('This draft must disappear');
+    await other.getByTestId('chat-safety').click();
+    await other.getByTestId('safety-block').click();
+    await other.getByTestId('safety-block-confirm').click();
+    await expect(other.getByTestId('matches-empty')).toBeVisible();
+    await expect(page.getByTestId('chat-closed')).toBeVisible();
+    await expect(page.getByTestId('chat-input')).toHaveCount(0);
+    await expect(page.getByText('Ana Smoke', { exact: true })).toHaveCount(0);
+    await expect(page.getByText('Hello from Ana', { exact: true })).toBeVisible();
+
+    // Unblock through the app. The recipient never navigates and the discarded draft stays gone.
+    await other.getByRole('tab', { name: 'Profile' }).click();
+    await other.getByTestId('profile-blocked').click();
+    await other.getByTestId(`blocked-unblock-${uidA}`).click();
+    await other.getByTestId(`blocked-unblock-confirm-${uidA}`).click();
+    await expect(other.getByTestId('blocked-empty')).toBeVisible();
+    await expect(page.getByTestId('chat-input')).toHaveValue('');
+    await expect(page.getByRole('heading', { name: 'Ana Smoke' })).toBeVisible();
+    await expect(page.getByText('Hello from Rosa', { exact: true })).toBeVisible();
   } finally {
     await otherContext.close();
   }

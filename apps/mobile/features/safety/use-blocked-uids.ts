@@ -1,44 +1,49 @@
 import { useFocusEffect } from 'expo-router';
-import { useCallback, useRef, useState } from 'react';
-
+import { useCallback, useEffect, useRef, useState } from 'react';
 import type { Backend } from '@/services/backend/types';
 
-/** The one backend call the safety surfaces need to know who to hide. */
-export type BlockedBackend = Pick<Backend, 'listBlockedUids'>;
+export type BlockedBackend = Pick<Backend, 'onBlockedUids'>;
 
-/**
- * The uids I must hide: people I blocked plus people who blocked me. Reads once when the
- * screen mounts and again every time it regains focus, so a block made in the safety modal
- * shows up in Matches and Chat without a reload.
- */
-export function useBlockedUids(backend: BlockedBackend, uid: string | undefined) {
+/** Keep both sides of a block current, even when the recipient stays on the same screen. */
+export function useBlockedUids(
+  backend: BlockedBackend,
+  uid: string | undefined,
+  onUnblock?: () => void,
+) {
   const [result, setResult] = useState<{
     uid: string;
     ids: string[] | null;
   } | null>(null);
-  const request = useRef(0);
+  const [attempt, setAttempt] = useState(0);
+  const refresh = useCallback(() => setAttempt((value) => value + 1), []);
 
-  const refresh = useCallback(async () => {
-    if (!uid) return;
-    const current = ++request.current;
-    setResult(null);
-    try {
-      const ids = await backend.listBlockedUids(uid);
-      if (current === request.current) setResult({ uid, ids });
-    } catch {
-      // A failed read is not an empty block list. Do not show unverified cards.
-      if (current === request.current) setResult({ uid, ids: null });
-    }
-  }, [backend, uid]);
-
+  const firstFocus = useRef(true);
   useFocusEffect(
     useCallback(() => {
-      void refresh();
-      return () => {
-        request.current += 1;
-      };
+      if (firstFocus.current) firstFocus.current = false;
+      else refresh();
     }, [refresh]),
   );
+
+  // Keep mounted tabs current. Reopening a tab must not flash the old card or a loader.
+  useEffect(() => {
+    if (!uid) return;
+    let active = true;
+    setResult((prior) => (prior?.uid === uid && prior.ids ? prior : null));
+    let last: string[] | undefined;
+    const update = (ids: string[] | null) => {
+      if (!active) return;
+      setResult({ uid, ids });
+      // A previously denied card is absent from the match snapshot. Refresh once on unblock.
+      if (ids && last?.some((id) => !ids.includes(id))) onUnblock?.();
+      last = ids ?? undefined;
+    };
+    const stop = backend.onBlockedUids(uid, update, () => update(null));
+    return () => {
+      active = false;
+      stop();
+    };
+  }, [backend, uid, attempt, onUnblock]);
 
   const ids = result?.uid === uid ? result?.ids : undefined;
   return {

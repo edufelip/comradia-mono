@@ -1,4 +1,4 @@
-import { useEffect, type ReactNode } from 'react';
+import { useContext, useEffect, type ReactNode } from 'react';
 import { type StyleProp, type ViewStyle } from 'react-native';
 import Animated, {
   Easing,
@@ -10,8 +10,9 @@ import Animated, {
   withTiming,
 } from 'react-native-reanimated';
 import { DS_MOTION } from '@/constants/motion';
+import { MotionFocus } from './DsStateFade';
 
-export type DsMotionVariant = 'reveal' | 'scale' | 'slide';
+export type DsMotionVariant = 'reveal' | 'scale' | 'slide' | 'fade';
 
 type DsMotionViewProps = {
   children: ReactNode;
@@ -36,13 +37,16 @@ export function DsMotionView({
   testID,
   delay = 0,
   variant = 'reveal',
-  active = true,
+  active: requested = true,
 }: DsMotionViewProps) {
+  const active = useContext(MotionFocus) && requested;
   const reduceMotion = useReducedMotion();
   const progress = useSharedValue(reduceMotion || !active ? 1 : 0);
 
   const motionStyle = useAnimatedStyle(() => {
     const value = progress.value;
+
+    if (variant === 'fade') return { opacity: 0.58 + value * 0.42 };
 
     if (variant === 'scale') {
       return {

@@ -84,7 +84,7 @@ export function CodeField({ scheme, value, onChangeText, label, testID }: CodeFi
               {index === CODE_LENGTH - 1 && value.length === CODE_LENGTH ? (
                 <DsMotionView
                   testID={testID ? `${testID}.complete-motion` : undefined}
-                  variant="scale"
+                  variant="fade"
                 >
                   {digitContent}
                 </DsMotionView>

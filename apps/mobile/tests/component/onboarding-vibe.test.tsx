@@ -1,3 +1,4 @@
+import { within } from '@testing-library/react-native';
 import { act, fireEvent, renderRouter, screen } from 'expo-router/testing-library';
 import { AccessibilityInfo } from 'react-native';
 import ValuesScreen from '@/app/(onboarding)/values';
@@ -304,7 +305,9 @@ describe('VibeScreen (S2)', () => {
     mockPickPhoto.mockRejectedValueOnce(new Error('picker broke'));
     await press('onboarding-photo-pick');
     expect(screen.getByTestId('onboarding-photo-error')).toBeOnTheScreen();
+    const photo = screen.getByTestId('onboarding-photo-motion');
     await press('onboarding-photo-remove');
+    expect(within(photo).getByTestId('onboarding-photo-pick')).toHaveTextContent(enUS['photo.add']);
     expect(screen.queryByTestId('onboarding-photo-error')).toBeNull();
 
     expect(store().photoUri).toBeNull();

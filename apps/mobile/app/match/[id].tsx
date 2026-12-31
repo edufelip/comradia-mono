@@ -1,8 +1,9 @@
 import { useIsFocused, type ParamListBase } from '@react-navigation/native';
 import { useLocalSearchParams, useRouter, useNavigation } from 'expo-router';
-import { useEffect, useRef, useState } from 'react';
+import { useContext, useEffect, useRef, useState } from 'react';
 import { Platform, StyleSheet, Text, View } from 'react-native';
 import { useReducedMotion } from 'react-native-reanimated';
+import { WebSlideSettled } from '@/components/ds/motion/RouteMotion';
 import { DsCard } from '@/components/ds/primitives/DsCard';
 import { DsPillButton } from '@/components/ds/primitives/DsPillButton';
 import { DsScreen } from '@/components/ds/primitives/DsScreen';
@@ -11,6 +12,7 @@ import { useSessionStore } from '@/features/auth/session-store';
 import { MatchCelebration } from '@/features/matches/MatchCelebration';
 import { sharedValues } from '@/features/matches/shared-values';
 import { ProfilePhoto } from '@/features/profile/ProfilePhoto';
+import { useBlockedUids } from '@/features/safety/use-blocked-uids';
 import { useColorScheme } from '@/hooks/use-color-scheme';
 import { useTranslation } from '@/localization';
 import { backend } from '@/services/backend';
@@ -35,8 +37,15 @@ export default function MatchScreen() {
   const reduceMotion = useReducedMotion();
   const uid = useSessionStore((state) => state.user?.uid);
   const myProfile = useSessionStore((state) => state.profile);
-  const [status, setStatus] = useState<MatchStatus>('loading');
+  const [matchStatus, setStatus] = useState<MatchStatus>('loading');
   const [match, setMatch] = useState<CardMatch | null>(null);
+  const { blockedUids, blockStatus, refresh } = useBlockedUids(backend, uid);
+  const status =
+    blockStatus !== 'ready'
+      ? blockStatus
+      : match && blockedUids.includes(match.other.id)
+        ? 'not_found'
+        : matchStatus;
   const [attempt, setAttempt] = useState(0);
   const [celebratingMatchId, setCelebratingMatchId] = useState<string | null>(null);
   const [cancelledCelebrationId, setCancelledCelebrationId] = useState<string | null>(null);
@@ -46,7 +55,8 @@ export default function MatchScreen() {
   const navigationState = navigation.getState();
   const hasNoNativeTransition =
     Platform.OS === 'web' || reduceMotion || (navigationState?.routes.length ?? 0) <= 1;
-  const navigationSettled = settledMatchId === id;
+  const webSettled = useContext(WebSlideSettled);
+  const navigationSettled = settledMatchId === id && webSettled;
 
   useEffect(() => {
     if (!uid) return;
@@ -128,6 +138,9 @@ export default function MatchScreen() {
     <DsScreen
       contentContainerStyle={styles.container}
       scheme={scheme}
+      transitionKey={
+        status === 'ready' && (celebrate === '1' || celebratingMatchId === id) ? 'loading' : status
+      }
       testID="match-screen"
       withBlobs
     >
@@ -160,7 +173,10 @@ export default function MatchScreen() {
           </Text>
           <DsPillButton
             label={t('match.retry')}
-            onPress={() => setAttempt((value) => value + 1)}
+            onPress={() => {
+              if (blockStatus === 'error') refresh();
+              setAttempt((value) => value + 1);
+            }}
             scheme={scheme}
             testID="match-retry"
             variant="primary"

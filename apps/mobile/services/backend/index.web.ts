@@ -58,6 +58,7 @@ import {
 } from '@/features/profile/profile-schema';
 import { shouldInitializeWebAppCheck, webAppCheckConfiguration } from './app-check';
 import { chunk, DELETE_BATCH_SIZE } from './batches';
+import { watchBlockLists } from './blocked-stream';
 import {
   AUTH_EMULATOR_PORT,
   DEMO_PROJECT_ID,
@@ -646,6 +647,29 @@ export const backend: Backend = {
       if (mirrorWrite) batch.set(mirrorBlockRef, { createdAt: serverTimestamp() });
       if (reportWrite || ownWrite || mirrorWrite) await batch.commit();
     }),
+
+  onBlockedUids: (uid, listener, onError) =>
+    watchBlockLists(
+      (next, fail) =>
+        onSnapshot(
+          collection(db, 'users', uid, 'blocks'),
+          { includeMetadataChanges: true },
+          next,
+          fail,
+        ),
+      (next, fail) =>
+        onSnapshot(
+          collection(db, 'blocks', uid, 'by'),
+          { includeMetadataChanges: true },
+          next,
+          fail,
+        ),
+      (ids) => {
+        for (const id of ids) profiles.delete(id);
+        listener(ids);
+      },
+      onError,
+    ),
 
   listBlockedUids: (uid) =>
     run(async () => {

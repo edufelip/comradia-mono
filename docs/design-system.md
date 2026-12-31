@@ -178,7 +178,9 @@ Source of truth: `DS_MOTION` in `constants/motion.ts` and [`motion-design.md`](m
 
 - Durations: `fast` 120 ms (press feedback), `standard` 220 ms (content and state changes), `slow` 360 ms (large transitions), `countUp` 600 ms (a number counting to its final value), `celebrate` 900 ms (a one-shot celebration such as confetti). Easing: ease-out cubic `[0.16, 1, 0.3, 1]`. No springs or bounce; the count-up and medal entrance use the celebration curve `Easing.out(cubic)`, as `MatchCelebration` does.
 - One visual lead at a time. Stagger only the items of one small group. Do not reveal every section of every screen.
-- Entrances use `DsMotionView` (`reveal`, `scale`, `slide`); the first frame stays visible, so paused or reduced-motion renders never hide content.
+- Follow the [transition map](qa/transition-map.md). Use `useStackMotion` for stack screen layouts and `tabContent` for tabs. A destination slides, an in-place state fades.
+- For a state change use `DsStateFade` around the smallest affected region or `DsScreen transitionKey` for a whole screen. Use stable semantic keys and reserve `scrollResetKey` for intentional scroll resets. Keep the same input mounted.
+- Entrances use `DsMotionView` (`fade`, `reveal`, `scale`, `slide`); the first frame stays visible, so paused or reduced-motion renders never hide content.
 - Press feedback uses `DsMotionPressable` (scale 0.95–0.985, a 6% opacity dip).
 - Reduce Motion (`useReducedMotion`): no scale, slide or loop; show the end state at once. The skeleton does not pulse.
 - Never animate layout properties of long lists, and never gate content or an action behind an animation.

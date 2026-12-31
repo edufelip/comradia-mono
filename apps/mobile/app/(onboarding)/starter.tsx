@@ -1,7 +1,7 @@
 import { useRouter } from 'expo-router';
-import { useLayoutEffect, useRef, useState } from 'react';
+import { useState } from 'react';
 import { StyleSheet, Text, TextInput, View } from 'react-native';
-import { DsMotionView } from '@/components/ds/motion/DsMotionView';
+import { DsStateFade } from '@/components/ds/motion/DsStateFade';
 import { DsCard } from '@/components/ds/primitives/DsCard';
 import { DsChip } from '@/components/ds/primitives/DsChip';
 import { DsPillButton } from '@/components/ds/primitives/DsPillButton';
@@ -39,15 +39,6 @@ export default function StarterScreen() {
   const user = useSessionStore((state) => state.user);
   const [saving, setSaving] = useState(false);
   const [failed, setFailed] = useState(false);
-  const previousPromptId = useRef(draft.promptId);
-  const [promptHasChanged, setPromptHasChanged] = useState(false);
-
-  useLayoutEffect(() => {
-    if (previousPromptId.current === draft.promptId) return;
-    previousPromptId.current = draft.promptId;
-    setPromptHasChanged(true);
-  }, [draft.promptId]);
-
   const handleFinish = async () => {
     if (!user || saving) return;
     setSaving(true);
@@ -71,7 +62,7 @@ export default function StarterScreen() {
       footer={
         <>
           {failed ? (
-            <DsMotionView testID="onboarding-error-motion" variant="reveal">
+            <DsStateFade enter stateKey={failed} testID="onboarding-error-motion">
               <Text
                 accessibilityRole="alert"
                 style={[DsTypography.caption, { color: ds.color.danger }]}
@@ -79,7 +70,7 @@ export default function StarterScreen() {
               >
                 {t('onboarding.error.save')}
               </Text>
-            </DsMotionView>
+            </DsStateFade>
           ) : null}
           <DsPillButton
             contentColor={ds.color.onAccent}
@@ -98,7 +89,9 @@ export default function StarterScreen() {
         </>
       }
       lede={t('onboarding.starter.lede')}
-      onBack={saving ? undefined : () => router.back()}
+      onBack={
+        saving ? undefined : () => (router.canGoBack() ? router.back() : router.replace('/values'))
+      }
       scheme={scheme}
       step={3}
       testID="onboarding-starter"
@@ -124,17 +117,11 @@ export default function StarterScreen() {
       </View>
 
       <DsCard scheme={scheme} style={styles.answerCard} testID="starter-prompt-card">
-        {promptHasChanged ? (
-          <DsMotionView key={draft.promptId} testID="starter-prompt-motion" variant="reveal">
-            <Text style={[DsTypography.eyebrow, { color: ds.color.accentText }]}>
-              {t(`onboarding.prompt.${draft.promptId}`)}
-            </Text>
-          </DsMotionView>
-        ) : (
+        <DsStateFade stateKey={draft.promptId} testID="starter-prompt-motion">
           <Text style={[DsTypography.eyebrow, { color: ds.color.accentText }]}>
             {t(`onboarding.prompt.${draft.promptId}`)}
           </Text>
-        )}
+        </DsStateFade>
         <TextInput
           accessibilityLabel={t('onboarding.starter.answer_label')}
           editable={!saving}

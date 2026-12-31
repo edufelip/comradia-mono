@@ -29,7 +29,14 @@ const activeHolds = new Set<string>();
 const activeFailures = new Map<string, BackendErrorCode>();
 for (const [method, original] of Object.entries(base)) {
   if (
-    ['onAuthChanged', 'onPilotAccess', 'onMatches', 'onMessages', 'lastSignInAt'].includes(method)
+    [
+      'onAuthChanged',
+      'onPilotAccess',
+      'onBlockedUids',
+      'onMatches',
+      'onMessages',
+      'lastSignInAt',
+    ].includes(method)
   )
     continue;
   (backend as any)[method] = async (...args: any[]) => {

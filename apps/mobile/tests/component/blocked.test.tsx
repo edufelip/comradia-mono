@@ -5,8 +5,16 @@ import { enUS } from '@/localization/en-US';
 import { TEST_PROFILE, TEST_USER, fakeBackend } from './mocks/backend';
 
 const mockBack = jest.fn();
+const mockReplace = jest.fn();
+const mockCanGoBack = jest.fn(() => true);
 jest.mock('expo-router', () => ({
-  useRouter: () => ({ back: mockBack, navigate: jest.fn(), push: jest.fn() }),
+  useRouter: () => ({
+    back: mockBack,
+    replace: mockReplace,
+    canGoBack: mockCanGoBack,
+    navigate: jest.fn(),
+    push: jest.fn(),
+  }),
 }));
 jest.mock('@/localization/get-device-locale', () => ({ getDeviceLocale: () => 'en-US' }));
 
@@ -141,4 +149,12 @@ describe('BlockedScreen', () => {
     await fireEvent.press(screen.getByTestId('blocked-retry'));
     expect(await screen.findByTestId('blocked-empty')).toBeOnTheScreen();
   });
+});
+
+it('returns to Profile when a direct link has no history', async () => {
+  signIn();
+  mockCanGoBack.mockReturnValueOnce(false);
+  await render(<BlockedScreen />);
+  await fireEvent.press(await screen.findByTestId('blocked-back'));
+  expect(mockReplace).toHaveBeenCalledWith('/profile');
 });

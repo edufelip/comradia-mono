@@ -1,3 +1,4 @@
+import { within } from '@testing-library/react-native';
 import { act, fireEvent, renderRouter, screen } from 'expo-router/testing-library';
 import { useSessionStore } from '@/features/auth/session-store';
 import { pauseNotificationSession } from '@/features/notifications/notifications';
@@ -50,8 +51,11 @@ it('replaces member deep links with invitation guidance and support', async () =
 });
 
 it('requires confirmation, allows cancellation and locks actions during deletion', async () => {
+  const actions = within(screen.getByTestId('pilot-delete-motion'));
   await press('delete');
+  expect(actions.getByTestId('pilot-delete-confirm')).toBeEnabled();
   await press('delete-cancel');
+  expect(actions.getByTestId('pilot-delete')).toBeEnabled();
   expect(remove).not.toHaveBeenCalled();
   await press('delete');
   remove.mockReturnValueOnce(new Promise(() => {}));

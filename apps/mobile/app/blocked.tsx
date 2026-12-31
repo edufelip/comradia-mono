@@ -1,7 +1,7 @@
 import { useRouter } from 'expo-router';
 import { useEffect, useState } from 'react';
 import { StyleSheet, Text, View } from 'react-native';
-import { DsMotionView } from '@/components/ds/motion/DsMotionView';
+import { DsStateFade } from '@/components/ds/motion/DsStateFade';
 import { DsBackButton } from '@/components/ds/primitives/DsBackButton';
 import { DsCard } from '@/components/ds/primitives/DsCard';
 import { DsEmptyState } from '@/components/ds/primitives/DsEmptyState';
@@ -72,11 +72,16 @@ function BlockedList({ uid }: { uid?: string }) {
   };
 
   return (
-    <DsScreen contentContainerStyle={styles.container} scheme={scheme} testID="blocked-screen">
+    <DsScreen
+      contentContainerStyle={styles.container}
+      scheme={scheme}
+      testID="blocked-screen"
+      transitionKey={loadFailed ? 'failed' : (people?.length ?? 'loading')}
+    >
       <View style={styles.header}>
         <DsBackButton
           accessibilityLabel={t('blocked.back')}
-          onPress={() => router.back()}
+          onPress={() => (router.canGoBack() ? router.back() : router.replace('/profile'))}
           scheme={scheme}
           testID="blocked-back"
         />
@@ -192,8 +197,11 @@ function BlockedRow({
           {name}
         </Text>
       </View>
-      {confirming ? (
-        <DsMotionView testID={`blocked-unblock-motion-${person.id}`} variant="scale">
+      <DsStateFade
+        stateKey={confirming ? (errorCode ?? 'confirm') : 'idle'}
+        testID={confirming ? `blocked-unblock-motion-${person.id}` : undefined}
+      >
+        {confirming ? (
           <View style={styles.card}>
             <Text style={[DsTypography.cardTitle, { color: ds.color.textPrimary }]}>
               {t('blocked.unblock.title')}
@@ -229,17 +237,17 @@ function BlockedRow({
               variant="ghost"
             />
           </View>
-        </DsMotionView>
-      ) : (
-        <DsPillButton
-          disabled={busy}
-          label={t('blocked.unblock')}
-          onPress={onStart}
-          scheme={scheme}
-          testID={`blocked-unblock-${person.id}`}
-          variant="secondary"
-        />
-      )}
+        ) : (
+          <DsPillButton
+            disabled={busy}
+            label={t('blocked.unblock')}
+            onPress={onStart}
+            scheme={scheme}
+            testID={`blocked-unblock-${person.id}`}
+            variant="secondary"
+          />
+        )}
+      </DsStateFade>
     </DsCard>
   );
 }

@@ -26,6 +26,13 @@ env -u CI ~/brain/bin/heavy-slot run -- node_modules/.bin/firebase emulators:exe
   'cd ../mobile && yarn test:e2e tests/e2e/pilot-access.spec.ts --workers=3 --retries=0'
 ```
 
+## Transition checks
+
+1. At the repository root run `node --test scripts/pilot/transition-map.test.mjs`. Review new bindings against the [transition map](qa/transition-map.md) before regenerating the inventory.
+2. In `apps/mobile` run `yarn test:component --runInBand route-motion safety discover`. Cover same-depth Back, interruption, hidden updates, reduced motion, pending writes and input identity.
+3. With local Firebase emulators running, use `yarn test:e2e navigation-motion two-account-smoke --workers=2`. Verify six directed tab changes, direct entry, registration mode and Back, plus remote blocking with both accounts open.
+4. For native qualification use a dedicated release build with test data. Check rapid reversals, cancelled back gestures, sheets, keyboard focus and live arrivals while another tab is visible. Repeat with Reduce Motion. Browser and component passes cannot establish native frame timing.
+
 ## Bloodwright screen checks
 
 Run the optional [Bloodwright](https://github.com/Thimorrow/bloodwright) suite with Node 24.15 and the pinned runner below. It checks 26 synthetic scenarios at four widths. It exercises navigation, loading and recovery, safety, chat and form actions. The static Atlas export uses a local fake backend. Keep it on loopback and out of distribution builds. Use the regular Playwright suite for Firebase and multi-account behavior.

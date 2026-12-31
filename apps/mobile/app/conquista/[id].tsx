@@ -23,6 +23,7 @@ export default function CravosCelebrationScreen() {
       scheme={scheme}
       contentContainerStyle={{ padding: DsSpace.lg }}
       testID="gam-celebration"
+      transitionKey={event.id}
     >
       <BadgeMoment scheme={scheme} celebration={event} close={close} />
     </DsScreen>

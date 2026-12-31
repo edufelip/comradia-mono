@@ -9,6 +9,8 @@ import { TEST_PROFILE, TEST_USER, fakeBackend } from './mocks/backend';
 import type { DiscoveryProfile } from '@/features/profile/profile-schema';
 
 const mockBack = jest.fn();
+const mockReplace = jest.fn();
+const mockCanGoBack = jest.fn(() => true);
 const mockDismissTo = jest.fn();
 const mockPush = jest.fn();
 let mockParams: { uid?: string; context?: string } = {};
@@ -17,6 +19,8 @@ jest.mock('expo-router', () => ({
   useLocalSearchParams: () => mockParams,
   useRouter: () => ({
     back: mockBack,
+    replace: mockReplace,
+    canGoBack: mockCanGoBack,
     navigate: jest.fn(),
     push: mockPush,
     dismissTo: mockDismissTo,
@@ -111,7 +115,12 @@ describe('SafetyScreen', () => {
     await render(<SafetyScreen />);
     expect(screen.getByTestId('report-details').props.maxLength).toBe(500);
 
-    await fireEvent.changeText(screen.getByTestId('report-details'), 'Kept going');
+    const details = screen.getByTestId('report-details');
+    const timing = jest.spyOn(Reanimated, 'withTiming');
+    timing.mockClear();
+    await fireEvent.changeText(details, 'Kept going');
+    expect(screen.getByTestId('report-details')).toBe(details);
+    expect(timing).not.toHaveBeenCalled();
 
     expect(screen.getByText('10/500')).toBeOnTheScreen();
   });
@@ -248,6 +257,28 @@ describe('SafetyScreen', () => {
     expect(screen.queryByTestId('safety-error-motion')).not.toBeOnTheScreen();
   });
 
+  it.each(['exit', 'switch'])('ignores late block success after %s', async (mode) => {
+    signIn();
+    openFromProfile();
+    let resolve!: () => void;
+    jest.spyOn(fakeBackend.backend, 'blockUser').mockReturnValueOnce(
+      new Promise<void>((done) => {
+        resolve = done;
+      }),
+    );
+    const view = await render(<SafetyScreen />);
+    await fireEvent.press(screen.getByTestId('safety-block'));
+    await fireEvent.press(screen.getByTestId('safety-block-confirm'));
+    if (mode === 'exit') await view.unmount();
+    else
+      await act(() => {
+        useSessionStore.setState({ user: { ...TEST_USER, uid: 'another' } });
+      });
+    await act(() => resolve());
+    expect(mockBack).not.toHaveBeenCalled();
+    expect(useDiscoveryStore.getState().candidates).toEqual([MAYA]);
+  });
+
   it('closes without writing anything when Close is pressed', async () => {
     signIn();
     openFromProfile();
@@ -333,4 +364,13 @@ describe('SafetyScreen', () => {
     expect(blockUser).toHaveBeenCalledTimes(1);
     expect(blockUser).toHaveBeenCalledWith(TEST_USER.uid, MAYA.id);
   });
+});
+
+it('leaves a direct safety link without relying on a previous history entry', async () => {
+  useSessionStore.setState({ status: 'ready', user: TEST_USER, profile: TEST_PROFILE });
+  mockParams = { uid: MAYA.id, context: 'profile' };
+  mockCanGoBack.mockReturnValueOnce(false);
+  await render(<SafetyScreen />);
+  await fireEvent.press(await screen.findByTestId('safety-close'));
+  expect(mockReplace).toHaveBeenCalledWith('/discover');
 });

@@ -16,6 +16,8 @@ export type DiscoveryStatus = 'idle' | 'loading' | 'ready' | 'error';
 
 type DiscoveryState = {
   status: DiscoveryStatus;
+  /** A new set per load distinguishes decks and remembers removals during pending writes. */
+  removed: Set<string> | null;
   /** The deck, top card first. */
   candidates: DiscoveryProfile[];
   /**
@@ -34,20 +36,18 @@ type DiscoveryState = {
   pass: (backend: DiscoveryBackend, uid: string, id: string) => Promise<void>;
 };
 
-export const INITIAL_DISCOVERY: Pick<DiscoveryState, 'status' | 'candidates'> = {
+export const INITIAL_DISCOVERY: Pick<DiscoveryState, 'status' | 'candidates' | 'removed'> = {
   status: 'idle',
+  removed: null,
   candidates: [],
 };
-
-/** Only the newest load may write; a slower, older one must not resurrect stale cards. */
-let latestLoad = 0;
 
 export const useDiscoveryStore = create<DiscoveryState>((set, get) => ({
   ...INITIAL_DISCOVERY,
 
   load: async (backend, uid) => {
-    const ticket = ++latestLoad;
-    set({ status: 'loading' });
+    const removed = new Set<string>();
+    set({ status: 'loading', removed });
     try {
       // Both reads decide the deck, so a failure in either fails closed: showing someone
       // I blocked is worse than asking me to retry.
@@ -55,21 +55,22 @@ export const useDiscoveryStore = create<DiscoveryState>((set, get) => ({
         backend.listDiscovery(uid),
         backend.listBlockedUids(uid),
       ]);
-      if (ticket !== latestLoad) return;
-      const hidden = new Set(blocked);
+      if (get().removed !== removed) return;
+      const hidden = new Set([...blocked, ...removed]);
       set({ status: 'ready', candidates: people.filter((person) => !hidden.has(person.id)) });
     } catch {
-      if (ticket !== latestLoad) return;
+      if (get().removed !== removed) return;
       set({ status: 'error' });
     }
   },
 
   removeCandidate: (id) => {
+    get().removed?.add(id);
     set((state) => ({ candidates: state.candidates.filter((person) => person.id !== id) }));
   },
 
   like: async (backend, uid, id) => {
-    const { candidates } = get();
+    const { candidates, removed } = get();
     const target = candidates.find((candidate) => candidate.id === id);
     if (!target) return null;
 
@@ -79,6 +80,7 @@ export const useDiscoveryStore = create<DiscoveryState>((set, get) => ({
     try {
       return await backend.like(uid, id);
     } catch {
+      if (get().removed !== removed || removed?.has(id)) return null;
       // Put the card back on top, ahead of anything swiped since.
       set((state) => ({
         candidates: state.candidates.some((candidate) => candidate.id === id)
@@ -90,7 +92,7 @@ export const useDiscoveryStore = create<DiscoveryState>((set, get) => ({
   },
 
   pass: async (backend, uid, id) => {
-    const { candidates } = get();
+    const { candidates, removed } = get();
     const target = candidates.find((candidate) => candidate.id === id);
     if (!target) return;
 
@@ -99,6 +101,7 @@ export const useDiscoveryStore = create<DiscoveryState>((set, get) => ({
     try {
       await backend.recordSwipe(uid, id, 'pass');
     } catch {
+      if (get().removed !== removed || removed?.has(id)) return;
       set((state) => ({
         candidates: state.candidates.some((candidate) => candidate.id === id)
           ? state.candidates

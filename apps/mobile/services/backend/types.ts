@@ -151,6 +151,7 @@ export type Backend = {
   reportUser(uid: string, input: ReportInput): Promise<void>;
   /** Uids to hide from me: people I blocked plus people who blocked me (no duplicates). */
   listBlockedUids(uid: string): Promise<string[]>;
+  onBlockedUids(uid: string, listener: (ids: string[]) => void, onError: () => void): Unsubscribe;
   /** Deletes users/{uid}/blocks/{targetId} and blocks/{targetId}/by/{uid} in one batch. Reports stay. */
   unblockUser(uid: string, targetId: string): Promise<void>;
   /** People I blocked (not people who blocked me). */

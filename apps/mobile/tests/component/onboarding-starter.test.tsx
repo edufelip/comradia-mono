@@ -134,7 +134,11 @@ describe('StarterScreen (S4)', () => {
     seedDraft();
     await renderStarter();
 
+    const question = screen.getByTestId('starter-prompt-motion');
+    const answer = screen.getByTestId('starter-answer');
     await press('prompt-green_flag');
+    expect(question).toHaveTextContent(enUS['onboarding.prompt.green_flag']);
+    expect(answer).toBeOnTheScreen();
 
     expect(store().promptId).toBe('green_flag');
     expect(screen.getByTestId('prompt-green_flag')).toBeChecked();

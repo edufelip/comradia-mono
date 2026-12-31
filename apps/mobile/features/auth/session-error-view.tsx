@@ -15,6 +15,7 @@ export function SessionErrorView() {
   const ds = getDsTheme(scheme);
   const { t } = useTranslation();
   // Retry the entire access check. A cached profile is never a substitute for a grant.
+  const retryCount = useSessionStore((state) => state.retry);
   const retry = () =>
     useSessionStore.setState((state) =>
       state.status === 'error' ? { retry: state.retry + 1 } : state,
@@ -25,6 +26,7 @@ export function SessionErrorView() {
       scheme={scheme}
       contentWidth="form"
       contentContainerStyle={styles.root}
+      transitionKey={retryCount}
       testID="session-error"
     >
       <Text

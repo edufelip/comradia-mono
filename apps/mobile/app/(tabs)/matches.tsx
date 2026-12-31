@@ -39,7 +39,7 @@ export default function MatchesScreen() {
   const uid = useSessionStore((state) => state.user?.uid);
   const myValues = useSessionStore((state) => state.profile?.values);
   const { status: matchStatus, matches, retry } = useMatches(backend, uid);
-  const { blockedUids, blockStatus, refresh } = useBlockedUids(backend, uid);
+  const { blockedUids, blockStatus, refresh } = useBlockedUids(backend, uid, retry);
   const status = blockStatus === 'ready' ? matchStatus : blockStatus;
   const [animatedMatchIds, setAnimatedMatchIds] = useState<Set<string>>(() => new Set());
   const matchSnapshot = useRef<{ key: string; initialized: boolean; ids: Set<string> }>({
@@ -107,7 +107,12 @@ export default function MatchesScreen() {
   }, [blockedUids, isFocused, matches, status, uid]);
 
   return (
-    <DsScreen contentContainerStyle={styles.container} scheme={scheme} testID="matches-screen">
+    <DsScreen
+      transitionKey={status === 'ready' && !visibleMatches.length ? 'empty' : status}
+      contentContainerStyle={styles.container}
+      scheme={scheme}
+      testID="matches-screen"
+    >
       <View style={styles.header}>
         <Text
           accessibilityRole="header"
@@ -237,7 +242,7 @@ function MatchRow({ animate, match, onPress, scheme, shared }: MatchRowProps) {
   );
 
   return animate ? (
-    <DsMotionView variant="slide" testID={`match-row-motion-${match.id}`}>
+    <DsMotionView variant="fade" testID={`match-row-motion-${match.id}`}>
       {row}
     </DsMotionView>
   ) : (

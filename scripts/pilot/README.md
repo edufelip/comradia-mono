@@ -29,7 +29,7 @@ Run `node scripts/pilot/closed-site.mjs` from the repository root to create a fr
 
 # Pilot scorecard
 
-Run `node --test scripts/pilot/scorecard.test.mjs` to check the two observation windows.
+Run `node --test scripts/pilot/scorecard.test.mjs` to check the observation windows and pause rule.
 The calculator operates offline. No SDK, tracking, database access or upload is enabled.
 
 For a synthetic example from the repository root, run
@@ -60,10 +60,20 @@ location, message text, profile answers or political labels. The example is synt
   coverage means leave that cohort unscored.
 - Each unique pair supplies its first mutual match time and the first send time for each member
   in order. Use null for no send. A duplicate pair or unrecognized field invalidates the input.
+- For the admissions pause, take the first ten signup starts in time order, including unfinished
+  profiles. Assign lower keys to earlier starts when timestamps tie. After a full day from each
+  signup, count it in `firstTenObserved24h` and count an eligible card within that day in
+  `firstTenCards24h`. All deadlines include the exact endpoint. `pauseAdmissions` stays null
+  until ten full windows have elapsed, then is true for fewer than five successes. A false
+  result only clears this numerical check. Safety stops apply immediately and independently.
 - Use firstCard24h / observed24h for first-card reach after completion and replies24h /
   observedReplies24h for replies after the first send. Wait for the full day in each case.
 - Use reciprocal7d / maturePairs for conversations within a week of matching. Use
   accountsWithChat7d / matureAccounts and returned7d / matureAccounts for the signup week.
   A pending pair can already contribute to an account observed for seven days.
+- Compare maturePairs and reciprocal7d with the respective targets of 10 and 5. `pendingPairs`,
+  pendingAccounts and pendingReplies24h count matches, signups and started conversations still
+  awaiting their full windows. These results alone cannot authorize another pilot.
+- Count each exiting account once. Rates per 100 use pairs with at least one send.
 - Include cohort-level reports, blocks, unresolved reports and exits. A zero denominator means
   unavailable. Review unresolved safety incidents independently of the rates.

@@ -130,6 +130,8 @@ function createFakeBackend() {
     listeners.forEach((l) => l(user));
   };
 
+  const blockListeners = new Set<(ids: string[]) => void>();
+  const notifyBlocks = () => blockListeners.forEach((listener) => listener([...state.blocked]));
   const backend: Backend = {
     onAuthChanged(listener) {
       listeners.add(listener);
@@ -290,11 +292,20 @@ function createFakeBackend() {
     async blockUser(uid, targetId) {
       record('blockUser', [uid, targetId]);
       state.blocked.add(targetId);
+      notifyBlocks();
     },
     async reportUser(uid, input) {
       record('reportUser', [uid, input]);
       state.reports.push(input);
       state.blocked.add(input.targetId);
+      notifyBlocks();
+    },
+    onBlockedUids(uid, listener, onError) {
+      blockListeners.add(listener);
+      void backend.listBlockedUids(uid).then(listener, onError);
+      return () => {
+        blockListeners.delete(listener);
+      };
     },
     async listBlockedUids(uid) {
       record('listBlockedUids', [uid]);
@@ -303,6 +314,7 @@ function createFakeBackend() {
     async unblockUser(uid, targetId) {
       record('unblockUser', [uid, targetId]);
       state.blocked.delete(targetId);
+      notifyBlocks();
     },
     async listBlocked(uid) {
       record('listBlocked', [uid]);
@@ -348,7 +360,9 @@ function createFakeBackend() {
       state.messages.set(matchId, list);
       notifyMessages(matchId);
     },
+    notifyBlocks,
     reset() {
+      blockListeners.clear();
       listeners.clear();
       matchesListeners.clear();
       messagesListeners.clear();

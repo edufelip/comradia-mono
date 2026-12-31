@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState } from 'react';
 import { StyleSheet, Text } from 'react-native';
+import { DsStateFade } from '@/components/ds/motion/DsStateFade';
 import { DsPillButton } from '@/components/ds/primitives/DsPillButton';
 import { DsScreen } from '@/components/ds/primitives/DsScreen';
 import { DsSpace, DsTypography, getDsTheme } from '@/constants/design-system';
@@ -72,13 +73,15 @@ function RestrictedAccount({ uid }: { uid: string }) {
       <Text style={body}>{t('pilot.body')}</Text>
       <Text style={body}>{t('pilot.switch')}</Text>
       {failure && (
-        <Text
-          accessibilityRole="alert"
-          accessibilityLiveRegion="assertive"
-          style={[DsTypography.body, { color: color.danger }]}
-        >
-          {t(failure)}
-        </Text>
+        <DsStateFade enter stateKey={failure}>
+          <Text
+            accessibilityRole="alert"
+            accessibilityLiveRegion="assertive"
+            style={[DsTypography.body, { color: color.danger }]}
+          >
+            {t(failure)}
+          </Text>
+        </DsStateFade>
       )}
       <DsPillButton
         {...button}
@@ -88,47 +91,49 @@ function RestrictedAccount({ uid }: { uid: string }) {
         testID="pilot-sign-out"
       />
       <LegalLinks scheme={scheme} screen="pilot" />
-      {confirming ? (
-        <>
-          <Text
-            accessibilityRole="header"
-            style={[DsTypography.cardTitle, { color: color.textPrimary }]}
-          >
-            {t('profile.delete.title')}
-          </Text>
-          <Text accessibilityRole="alert" accessibilityLiveRegion="polite" style={body}>
-            {t('profile.delete.body')}
-          </Text>
+      <DsStateFade style={{ gap: DsSpace.md }} stateKey={confirming} testID="pilot-delete-motion">
+        {confirming ? (
+          <>
+            <Text
+              accessibilityRole="header"
+              style={[DsTypography.cardTitle, { color: color.textPrimary }]}
+            >
+              {t('profile.delete.title')}
+            </Text>
+            <Text accessibilityRole="alert" accessibilityLiveRegion="polite" style={body}>
+              {t('profile.delete.body')}
+            </Text>
+            <DsPillButton
+              {...button}
+              label={t('profile.delete.cancel')}
+              variant="secondary"
+              onPress={() => setConfirming(false)}
+              testID="pilot-delete-cancel"
+            />
+            <DsPillButton
+              {...button}
+              label={t('profile.delete.confirm')}
+              variant="outline"
+              contentColor={color.danger}
+              loading={pending === 'delete'}
+              onPress={() => void run('delete')}
+              testID="pilot-delete-confirm"
+            />
+          </>
+        ) : (
           <DsPillButton
             {...button}
-            label={t('profile.delete.cancel')}
-            variant="secondary"
-            onPress={() => setConfirming(false)}
-            testID="pilot-delete-cancel"
-          />
-          <DsPillButton
-            {...button}
-            label={t('profile.delete.confirm')}
+            label={t('profile.delete_account')}
             variant="outline"
             contentColor={color.danger}
-            loading={pending === 'delete'}
-            onPress={() => void run('delete')}
-            testID="pilot-delete-confirm"
+            onPress={() => {
+              setFailure(null);
+              setConfirming(true);
+            }}
+            testID="pilot-delete"
           />
-        </>
-      ) : (
-        <DsPillButton
-          {...button}
-          label={t('profile.delete_account')}
-          variant="outline"
-          contentColor={color.danger}
-          onPress={() => {
-            setFailure(null);
-            setConfirming(true);
-          }}
-          testID="pilot-delete"
-        />
-      )}
+        )}
+      </DsStateFade>
     </DsScreen>
   );
 }

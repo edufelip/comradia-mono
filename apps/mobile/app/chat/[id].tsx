@@ -4,6 +4,7 @@ import { useLayoutEffect, useRef, useState } from 'react';
 import { ScrollView, StyleSheet, Text, TextInput, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { DsMotionView } from '@/components/ds/motion/DsMotionView';
+import { DsStateFade } from '@/components/ds/motion/DsStateFade';
 import { DsBackButton } from '@/components/ds/primitives/DsBackButton';
 import { DsCard } from '@/components/ds/primitives/DsCard';
 import { DsPillButton } from '@/components/ds/primitives/DsPillButton';
@@ -51,7 +52,7 @@ function Conversation({ id, uid }: { id: string; uid: string | undefined }) {
     loadEarlier,
     retry,
   } = useChat(backend, uid, id);
-  const { blockedUids, blockStatus, refresh } = useBlockedUids(backend, uid);
+  const { blockedUids, blockStatus, refresh } = useBlockedUids(backend, uid, retry);
   const status = blockStatus === 'ready' ? chatStatus : blockStatus;
   const [draft, setDraft] = useState('');
   const sendingRef = useRef(false);
@@ -170,6 +171,7 @@ function Conversation({ id, uid }: { id: string; uid: string | undefined }) {
 
   return (
     <DsScreen
+      transitionKey={status === 'ready' ? (closed ? 'closed' : 'open') : status}
       contentContainerStyle={styles.container}
       scheme={scheme}
       scrollable={false}
@@ -319,13 +321,15 @@ function Conversation({ id, uid }: { id: string; uid: string | undefined }) {
                 />
               ) : null}
               {earlierFailed ? (
-                <Text
-                  accessibilityRole="alert"
-                  style={[DsTypography.caption, { color: ds.color.danger }]}
-                  testID="chat-earlier-error"
-                >
-                  {t('chat.load_error')}
-                </Text>
+                <DsStateFade enter>
+                  <Text
+                    accessibilityRole="alert"
+                    style={[DsTypography.caption, { color: ds.color.danger }]}
+                    testID="chat-earlier-error"
+                  >
+                    {t('chat.load_error')}
+                  </Text>
+                </DsStateFade>
               ) : null}
               {messages.map((message) => {
                 const mine = message.from === uid;
@@ -355,7 +359,7 @@ function Conversation({ id, uid }: { id: string; uid: string | undefined }) {
                 return isFocused && animatedMessageIds.has(message.id) ? (
                   <DsMotionView
                     key={message.id}
-                    variant="slide"
+                    variant="fade"
                     testID={`chat-message-motion-${message.id}`}
                   >
                     {bubble}
@@ -388,13 +392,15 @@ function Conversation({ id, uid }: { id: string; uid: string | undefined }) {
             ) : (
               <>
                 {sendFailed ? (
-                  <Text
-                    accessibilityRole="alert"
-                    style={[DsTypography.caption, { color: ds.color.danger }]}
-                    testID="chat-error"
-                  >
-                    {t('chat.error')}
-                  </Text>
+                  <DsStateFade enter>
+                    <Text
+                      accessibilityRole="alert"
+                      style={[DsTypography.caption, { color: ds.color.danger }]}
+                      testID="chat-error"
+                    >
+                      {t('chat.error')}
+                    </Text>
+                  </DsStateFade>
                 ) : null}
 
                 <View style={styles.composer}>

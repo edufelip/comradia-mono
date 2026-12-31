@@ -85,7 +85,7 @@ export function DsChip({
     >
       {/* The emoji is decoration; `accessibilityLabel` above is the spoken name. */}
       {selected && selectionMotion ? (
-        <DsMotionView testID={testID ? `${testID}-selected-motion` : undefined} variant="scale">
+        <DsMotionView testID={testID ? `${testID}-selected-motion` : undefined} variant="fade">
           {labelContent}
         </DsMotionView>
       ) : (

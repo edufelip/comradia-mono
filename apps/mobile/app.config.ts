@@ -147,6 +147,10 @@ export default ({ config: baseConfig }: ConfigContext): ExpoConfig => {
   const variant = process.env.APP_VARIANT === 'prod' ? 'prod' : 'dev';
   const isDev = variant === 'dev';
   if (!isDev) {
+    // Expo can inline this host into JS even without Android's cleartext override.
+    if (process.env.EXPO_PUBLIC_FIREBASE_EMULATOR_HOST?.trim()) {
+      throw new Error('Unset EXPO_PUBLIC_FIREBASE_EMULATOR_HOST for production builds.');
+    }
     // Drafts are omitted from production. Never ship the unavailable fallback in their place.
     const destinations = legalUrls(process.env.EXPO_PUBLIC_LEGAL_ORIGIN);
     const host = destinations && new URL(destinations.terms).hostname;

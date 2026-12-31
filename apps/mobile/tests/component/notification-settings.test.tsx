@@ -38,8 +38,8 @@ describe('NotificationSettings', () => {
       />,
     );
 
-    expect(screen.getByTestId('notifications-settings-motion')).toBeOnTheScreen();
-    expect(withTiming).toHaveBeenCalledTimes(1);
+    const card = screen.getByTestId('notifications-settings-motion');
+    expect(withTiming).not.toHaveBeenCalled();
 
     await view.rerender(
       <NotificationSettings
@@ -50,7 +50,8 @@ describe('NotificationSettings', () => {
       />,
     );
 
-    expect(withTiming).toHaveBeenCalledTimes(2);
+    expect(screen.getByTestId('notifications-settings-motion')).toBe(card);
+    expect(withTiming).toHaveBeenCalledTimes(1);
     expect(withDelay).not.toHaveBeenCalled();
   });
 

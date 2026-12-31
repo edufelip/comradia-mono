@@ -4,11 +4,11 @@ import {
   AppleAuthenticationButtonType,
 } from 'expo-apple-authentication';
 import { useLocalSearchParams, useRouter } from 'expo-router';
-import { useEffect, useLayoutEffect, useRef, useState } from 'react';
+import { useEffect, useState } from 'react';
 import { ActivityIndicator, StyleSheet, Text, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { DsMotionPressable } from '@/components/ds/motion/DsMotionPressable';
-import { DsMotionView } from '@/components/ds/motion/DsMotionView';
+import { DsStateFade } from '@/components/ds/motion/DsStateFade';
 import { DsBackButton } from '@/components/ds/primitives/DsBackButton';
 import { DsPillButton } from '@/components/ds/primitives/DsPillButton';
 import { DsScreen } from '@/components/ds/primitives/DsScreen';
@@ -47,9 +47,6 @@ export default function RegisterScreen() {
   const [busy, setBusy] = useState<BusyAction | null>(null);
   const [errorCode, setErrorCode] = useState<AuthErrorCode | null>(null);
   const [appleAvailable, setAppleAvailable] = useState(false);
-  const previousMode = useRef(isLogin);
-  const [modeChanged, setModeChanged] = useState(false);
-
   const e164 = toE164BR(phone);
 
   useEffect(() => {
@@ -66,12 +63,6 @@ export default function RegisterScreen() {
       active = false;
     };
   }, []);
-
-  useLayoutEffect(() => {
-    if (previousMode.current === isLogin) return;
-    previousMode.current = isLogin;
-    setModeChanged(true);
-  }, [isLogin]);
 
   const handleBack = () => {
     if (router.canGoBack()) {
@@ -173,22 +164,14 @@ export default function RegisterScreen() {
           testID="register-back"
         />
 
-        {modeChanged ? (
-          <DsMotionView
-            key={isLogin ? 'login' : 'signup'}
-            testID="register-heading-motion"
-            variant="slide"
-          >
-            {heading}
-          </DsMotionView>
-        ) : (
-          heading
-        )}
+        <DsStateFade stateKey={isLogin} testID="register-heading-motion">
+          {heading}
+        </DsStateFade>
       </View>
 
       <View style={styles.form}>
         {appleAvailable ? (
-          <View style={styles.appleWrap}>
+          <DsStateFade enter stateKey={busy === 'apple'} style={styles.appleWrap}>
             <AppleAuthenticationButton
               buttonStyle={
                 scheme === 'dark'
@@ -214,7 +197,7 @@ export default function RegisterScreen() {
                 <ActivityIndicator color={ds.color.onAccent} size="small" />
               </View>
             ) : null}
-          </View>
+          </DsStateFade>
         ) : null}
 
         <DsPillButton
@@ -253,26 +236,24 @@ export default function RegisterScreen() {
           />
 
           {phone && !e164 ? (
-            <Text
-              accessibilityLiveRegion="polite"
-              style={[DsTypography.caption, { color: ds.color.textSecondary }]}
-            >
-              {t('auth.phone_hint')}
-            </Text>
+            <DsStateFade enter>
+              <Text
+                accessibilityLiveRegion="polite"
+                style={[DsTypography.caption, { color: ds.color.textSecondary }]}
+              >
+                {t('auth.phone_hint')}
+              </Text>
+            </DsStateFade>
           ) : null}
 
-          {e164 ? (
-            <DsMotionView testID="register-send-code-motion" variant="scale">
-              {sendCodeButton}
-            </DsMotionView>
-          ) : (
-            sendCodeButton
-          )}
+          <DsStateFade stateKey={Boolean(e164)} testID="register-send-code-motion">
+            {sendCodeButton}
+          </DsStateFade>
 
           {errorCode ? (
-            <DsMotionView key={errorCode} testID="register-error-motion" variant="reveal">
+            <DsStateFade enter stateKey={errorCode} testID="register-error-motion">
               <AuthError code={errorCode} scheme={scheme} testID="register-error" />
-            </DsMotionView>
+            </DsStateFade>
           ) : null}
         </View>
         <DsMotionPressable
@@ -282,9 +263,11 @@ export default function RegisterScreen() {
           style={styles.switchMode}
           testID="register-switch-mode"
         >
-          <Text style={[DsTypography.button, { color: ds.color.accentText }]}>
-            {isLogin ? t('auth.switch_to_signup') : t('auth.switch_to_login')}
-          </Text>
+          <DsStateFade stateKey={isLogin}>
+            <Text style={[DsTypography.button, { color: ds.color.accentText }]}>
+              {isLogin ? t('auth.switch_to_signup') : t('auth.switch_to_login')}
+            </Text>
+          </DsStateFade>
         </DsMotionPressable>
       </View>
 

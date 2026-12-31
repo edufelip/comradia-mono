@@ -265,3 +265,45 @@ describe('discovery store', () => {
     assert.deepEqual(likes, []);
   });
 });
+
+void it('discards a late deck read when the session clears discovery', async () => {
+  const read = deferred<DiscoveryProfile[]>();
+  const { backend } = fakeBackend();
+  const load = state().load({ ...backend, listDiscovery: () => read.promise }, UID);
+  useDiscoveryStore.setState(INITIAL_DISCOVERY);
+  read.resolve([MAYA]);
+  await load;
+  assert.equal(state().status, 'idle');
+  assert.deepEqual(state().candidates, []);
+});
+
+for (const action of ['like', 'pass'] as const) {
+  for (const reason of ['another deck', 'a block', 'sign-out']) {
+    void it(`ignores a failed ${action} after ${reason}`, async () => {
+      const { backend } = fakeBackend([MAYA]);
+      await state().load(backend, UID);
+      const write = deferred<never>();
+      const task = state()[action](
+        { ...backend, like: () => write.promise, recordSwipe: () => write.promise },
+        UID,
+        MAYA.id,
+      );
+      if (reason === 'another deck') await state().load(fakeBackend([VAL]).backend, UID);
+      else if (reason === 'a block') state().removeCandidate(MAYA.id);
+      else useDiscoveryStore.setState(INITIAL_DISCOVERY);
+      write.reject(new Error('offline'));
+      await task;
+      assert.deepEqual(state().candidates, reason === 'another deck' ? [VAL] : []);
+    });
+  }
+}
+
+void it('keeps a blocked card out of a discovery request already in flight', async () => {
+  const read = deferred<DiscoveryProfile[]>();
+  const { backend } = fakeBackend();
+  const load = state().load({ ...backend, listDiscovery: () => read.promise }, UID);
+  state().removeCandidate(MAYA.id);
+  read.resolve([MAYA, VAL]);
+  await load;
+  assert.deepEqual(state().candidates, [VAL]);
+});

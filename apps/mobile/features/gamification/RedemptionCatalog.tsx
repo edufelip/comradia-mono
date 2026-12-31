@@ -2,6 +2,7 @@ import AsyncStorage from '@react-native-async-storage/async-storage';
 import { randomUUID } from 'expo-crypto';
 import { useEffect, useRef, useState } from 'react';
 import { Text, View } from 'react-native';
+import { DsStateFade } from '@/components/ds/motion/DsStateFade';
 import { DsCard } from '@/components/ds/primitives/DsCard';
 import { DsPillButton } from '@/components/ds/primitives/DsPillButton';
 import { DsSheet } from '@/components/ds/primitives/DsSheet';
@@ -98,50 +99,58 @@ function CatalogContent({
   const body = [DsTypography.body, { color: theme.color.textSecondary }];
   return (
     <View style={{ gap: DsSpace.md }} testID="gam-redemption-catalog">
-      <DsCard scheme={scheme}>
-        <Text accessibilityRole="header" style={header}>
-          {t('gam.catalog')}
-        </Text>
-        {items.map((item) => (
-          <View key={item.id} style={{ gap: DsSpace.xs }}>
-            <Text style={header}>{item.title}</Text>
-            <Text style={body}>{item.description}</Text>
-            <DsPillButton
-              label={t('gam.confirm', { count: item.priceCravos })}
-              scheme={scheme}
-              disabled={balance < item.priceCravos || item.stock === 0}
-              onPress={() => {
-                setError(false);
-                setSelected(item);
-              }}
-              testID={`gam-redeem-${item.id}`}
-            />
-          </View>
-        ))}
-        {error && selected === null ? (
-          <Text accessibilityRole="alert" style={body}>
-            {t('gam.failed')}
+      <DsStateFade
+        stateKey={
+          error && !selected ? 'error' : items.map((item) => item.id + ':' + item.stock).join(',')
+        }
+      >
+        <DsCard scheme={scheme}>
+          <Text accessibilityRole="header" style={header}>
+            {t('gam.catalog')}
           </Text>
-        ) : null}
-      </DsCard>
-      <DsCard scheme={scheme}>
-        <Text accessibilityRole="header" style={header}>
-          {t('gam.claims')}
-        </Text>
-        {claims.map((claim) => (
-          <View key={claim.id} style={{ gap: DsSpace.xxs }}>
-            <Text style={header}>
-              {items.find((item) => item.id === claim.itemId)?.title ?? claim.itemId}
+          {items.map((item) => (
+            <View key={item.id} style={{ gap: DsSpace.xs }}>
+              <Text style={header}>{item.title}</Text>
+              <Text style={body}>{item.description}</Text>
+              <DsPillButton
+                label={t('gam.confirm', { count: item.priceCravos })}
+                scheme={scheme}
+                disabled={balance < item.priceCravos || item.stock === 0}
+                onPress={() => {
+                  setError(false);
+                  setSelected(item);
+                }}
+                testID={`gam-redeem-${item.id}`}
+              />
+            </View>
+          ))}
+          {error && selected === null ? (
+            <Text accessibilityRole="alert" style={body}>
+              {t('gam.failed')}
             </Text>
-            <Text style={body}>{t(`gam.status.${claim.status}`)}</Text>
-            {claim.code && (
-              <Text selectable style={body}>
-                {t('gam.code', { code: claim.code })}
+          ) : null}
+        </DsCard>
+      </DsStateFade>
+      <DsStateFade stateKey={claims.map((claim) => claim.id + ':' + claim.status).join(',')}>
+        <DsCard scheme={scheme}>
+          <Text accessibilityRole="header" style={header}>
+            {t('gam.claims')}
+          </Text>
+          {claims.map((claim) => (
+            <View key={claim.id} style={{ gap: DsSpace.xxs }}>
+              <Text style={header}>
+                {items.find((item) => item.id === claim.itemId)?.title ?? claim.itemId}
               </Text>
-            )}
-          </View>
-        ))}
-      </DsCard>
+              <Text style={body}>{t(`gam.status.${claim.status}`)}</Text>
+              {claim.code && (
+                <Text selectable style={body}>
+                  {t('gam.code', { code: claim.code })}
+                </Text>
+              )}
+            </View>
+          ))}
+        </DsCard>
+      </DsStateFade>
       <DsSheet
         visible={selected !== null}
         scheme={scheme}
@@ -152,38 +161,43 @@ function CatalogContent({
         }}
         testID="gam-redeem-sheet"
       >
-        {result ? (
-          <View style={{ gap: DsSpace.sm }}>
-            <Text style={header}>{t('gam.status.fulfilled')}</Text>
-            {result.code && (
-              <Text selectable style={body}>
-                {t('gam.code', { code: result.code })}
-              </Text>
-            )}
-            <DsPillButton label={t('gam.close')} scheme={scheme} onPress={close} />
-          </View>
-        ) : (
-          selected && (
+        <DsStateFade
+          active={selected !== null}
+          stateKey={result ? 'result' : error ? 'error' : 'confirm'}
+        >
+          {result ? (
             <View style={{ gap: DsSpace.sm }}>
-              <Text style={header}>{t('gam.confirm', { count: selected.priceCravos })}</Text>
-              {error && (
-                <Text accessibilityRole="alert" style={body}>
-                  {t('gam.failed')}
+              <Text style={header}>{t('gam.status.fulfilled')}</Text>
+              {result.code && (
+                <Text selectable style={body}>
+                  {t('gam.code', { code: result.code })}
                 </Text>
               )}
-              <DsPillButton
-                label={t('gam.redeem')}
-                scheme={scheme}
-                disabled={busy}
-                onPress={() => {
-                  void redeem();
-                }}
-                testID="gam-redeem-confirm"
-                variant="primary"
-              />
+              <DsPillButton label={t('gam.close')} scheme={scheme} onPress={close} />
             </View>
-          )
-        )}
+          ) : (
+            selected && (
+              <View style={{ gap: DsSpace.sm }}>
+                <Text style={header}>{t('gam.confirm', { count: selected.priceCravos })}</Text>
+                {error && (
+                  <Text accessibilityRole="alert" style={body}>
+                    {t('gam.failed')}
+                  </Text>
+                )}
+                <DsPillButton
+                  label={t('gam.redeem')}
+                  scheme={scheme}
+                  disabled={busy}
+                  onPress={() => {
+                    void redeem();
+                  }}
+                  testID="gam-redeem-confirm"
+                  variant="primary"
+                />
+              </View>
+            )
+          )}
+        </DsStateFade>
       </DsSheet>
     </View>
   );

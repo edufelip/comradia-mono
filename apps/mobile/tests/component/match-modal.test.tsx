@@ -36,6 +36,8 @@ const mockNavigation = {
 let mockParams: { id?: string; celebrate?: string } = {};
 let mockIsFocused = true;
 jest.mock('expo-router', () => ({
+  useFocusEffect: (effect: () => void) =>
+    jest.requireActual<typeof import('react')>('react').useEffect(effect, [effect]),
   useNavigation: () => mockNavigation,
   useLocalSearchParams: () => mockParams,
   useRouter: () => ({
@@ -102,6 +104,18 @@ async function seedMatch(other: DiscoveryProfile = MAYA) {
 }
 
 describe('MatchScreen', () => {
+  it('withdraws the celebration and chat action on an incoming block', async () => {
+    signIn();
+    await seedMatch();
+    await render(<MatchScreen />);
+    await screen.findByTestId('match-names');
+    fakeBackend.state.blocked.add(MAYA.id);
+    await act(() => fakeBackend.notifyBlocks());
+    expect(screen.getByTestId('match-not-found')).toBeOnTheScreen();
+    expect(screen.queryByTestId('match-names')).toBeNull();
+    expect(screen.queryByTestId('match-send-message')).toBeNull();
+  });
+
   it('shows a loading line while the match travels from Firestore', async () => {
     signIn();
     jest.spyOn(fakeBackend.backend, 'getMatch').mockReturnValue(new Promise(() => undefined));
@@ -143,7 +157,8 @@ describe('MatchScreen', () => {
     await render(<MatchScreen />);
     expect(await screen.findByTestId('match-names')).toBeOnTheScreen();
 
-    expect(timing).not.toHaveBeenCalled();
+    expect(timing).toHaveBeenCalledWith(1, expect.objectContaining({ duration: 120 }));
+    expect(timing).not.toHaveBeenCalledWith(1, expect.objectContaining({ duration: 360 }));
     expect(mockSetParams).not.toHaveBeenCalled();
     expect(
       StyleSheet.flatten(screen.getByTestId('match-celebration-emblem', HIDDEN).props.style),

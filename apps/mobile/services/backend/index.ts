@@ -1,5 +1,4 @@
 import AsyncStorage from '@react-native-async-storage/async-storage';
-import Constants from 'expo-constants';
 import { getApp } from '@react-native-firebase/app';
 import { initializeAppCheck } from '@react-native-firebase/app-check';
 import {
@@ -48,6 +47,7 @@ import {
 } from '@react-native-firebase/storage';
 import { GoogleSignin } from '@react-native-google-signin/google-signin';
 import * as AppleAuthentication from 'expo-apple-authentication';
+import Constants from 'expo-constants';
 import * as Crypto from 'expo-crypto';
 import { cacheDirectory, deleteAsync } from 'expo-file-system/legacy';
 import { Platform } from 'react-native';
@@ -60,6 +60,7 @@ import { buildProfileEdits } from '@/features/profile/profile-edits';
 import { newPhotoId, PHOTO_METADATA, photoPathFor } from '@/features/profile/profile-schema';
 import { appCheckProviderOptions } from './app-check';
 import { chunk, DELETE_BATCH_SIZE } from './batches';
+import { watchBlockLists } from './blocked-stream';
 import {
   AUTH_EMULATOR_PORT,
   DISCOVERY_PAGE_SIZE,
@@ -657,6 +658,29 @@ export const backend: Backend = {
       if (mirrorWrite) batch.set(mirrorBlockRef, { createdAt: serverTimestamp() });
       if (reportWrite || ownWrite || mirrorWrite) await batch.commit();
     }),
+
+  onBlockedUids: (uid, listener, onError) =>
+    watchBlockLists(
+      (next, fail) =>
+        onSnapshot(
+          collection(db, 'users', uid, 'blocks'),
+          { includeMetadataChanges: true },
+          next,
+          fail,
+        ),
+      (next, fail) =>
+        onSnapshot(
+          collection(db, 'blocks', uid, 'by'),
+          { includeMetadataChanges: true },
+          next,
+          fail,
+        ),
+      (ids) => {
+        for (const id of ids) profiles.delete(id);
+        listener(ids);
+      },
+      onError,
+    ),
 
   listBlockedUids: (uid) =>
     run(async () => {
