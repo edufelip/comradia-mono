@@ -72,13 +72,14 @@ describe('push notification taps', () => {
     { status: 'ready', uid: 'bob' },
     { status: 'signedOut', uid: null },
   ]) {
-    it(`discards a cold-start tap permanently after restoring ${session.uid ?? 'no account'}`, async () => {
-      const { router, calls, matchId, setSession } = createHarness();
+    void it(`discards a cold-start tap permanently after restoring ${session.uid ?? 'no account'}`, async () => {
+      const harness = createHarness();
+      const { router, calls, matchId } = harness;
       await router.handle({ type: 'message', matchId, recipientUid: 'alice' });
 
-      setSession(session);
+      harness.setSession(session);
       await router.onSessionReady();
-      setSession({ status: 'ready', uid: 'alice' });
+      harness.setSession({ status: 'ready', uid: 'alice' });
       await router.onSessionReady();
 
       assert.deepEqual(calls, []);
