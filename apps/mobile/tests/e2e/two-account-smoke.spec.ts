@@ -50,9 +50,13 @@ test('two independent signed-in accounts mutually match and exchange live messag
     await bringIntoFixturePage(uidB);
     await page.goto('/discover');
     await other.goto('/discover');
+    await page.bringToFront();
     await findPerson(page, uidB);
     await page.getByTestId('discover-like').click();
+    // The absence of a modal alone can be true before the first like has committed.
+    await expect(page.getByTestId(`discover-person-${uidB}`)).toHaveCount(0);
     await expect(page.getByTestId('match-screen')).toHaveCount(0);
+    await other.bringToFront();
     await findPerson(other, uidA);
     await other.getByTestId('discover-like').click();
     await expect(other.getByTestId('match-screen')).toBeVisible();
