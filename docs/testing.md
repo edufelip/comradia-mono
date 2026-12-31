@@ -20,6 +20,8 @@ Run the optional [Bloodwright](https://github.com/Thimorrow/bloodwright) suite w
 
 The website suite adds five scenarios at three widths per browser. It intercepts every request to a fictional origin and serves the actual site files, injecting synthetic settings into the browser copy only. It checks closed enrollment, age and consent, retry, closure during signup and stale notices. The Firestore emulator tests in `apps/firebase/functions/tests/pilot.test.ts` separately verify storage, duplicates, expiration and operator withdrawal.
 
+The admin suite mounts the six operator sections with a synthetic client, including a pending lookup. It checks member changes, simulation results, reports and 320/1024 px layouts. It does not exercise sign-in, claims, App Check or any real operation. Install the admin app's locked dependencies before bundling the test entry point.
+
 On the shared macOS development host with `heavy-slot` and GNU `timeout`, start in `apps/mobile`. Use a free port 8399 and a fresh directory outside the project so the runner does not pick up the emulator configuration.
 
 ```sh
@@ -27,7 +29,9 @@ On the shared macOS development host with `heavy-slot` and GNU `timeout`, start 
 set -eu
 work=$(mktemp -d)
 export WEBSITE_DIR="$(cd ../website && pwd)"
-cp tests/bloodwright/pilot.spec.ts ../../scripts/pilot/website.spec.ts "$work/"
+cp tests/bloodwright/pilot.spec.ts ../../scripts/pilot/website.spec.ts ../../scripts/pilot/admin.spec.ts "$work/"
+../admin/node_modules/.bin/esbuild ../admin/tests/ops.fixture.tsx --bundle --jsx=automatic \
+  --outfile="$work/ops.js" --minify
 COMRADIA_ATLAS=1 EXPO_PUBLIC_FIREBASE_EMULATOR_HOST=127.0.0.1 CI=1 \
   yarn expo export --platform web --output-dir "$work/site" --max-workers 2
 cd "$work"
@@ -42,7 +46,7 @@ trap 'kill "$server" 2>/dev/null || true' EXIT
 curl --retry 4 --retry-connrefused --fail --silent --output /dev/null http://127.0.0.1:8399/
 for browser in chromium webkit firefox; do
   ~/brain/bin/heavy-slot run -- timeout -k 10s 240s node_modules/.bin/bloodwright test \
-    --browser "$browser" -j 2 --reuse-browser --timeout 14000 pilot.spec.ts website.spec.ts
+    --browser "$browser" -j 2 --reuse-browser --timeout 14000 pilot.spec.ts website.spec.ts admin.spec.ts
 done
 )
 ```

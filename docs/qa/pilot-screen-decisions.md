@@ -34,7 +34,7 @@ Each row explains the selected interaction and an alternative. Both the design a
 | Consent recovery | Retire the form on closure, reload a changed notice and retry a temporary failure | Always retry the original request | A closed pilot cannot accept retries. A changed notice needs a fresh review. |
 | Rule editor | Confirm before replacing unsaved work | Move each version to a separate page | Keeps the preview visible and protects edits. |
 | Simulator | Bind results to the current input | Keep the last result through edits | An old comparison cannot be mistaken for a new one. |
-| Ledger | Keep member lookup and adjustment together, separate the adjustment reason from rule changes | Open a separate adjustment page | Member changes clear stale output. |
+| Ledger | Keep member lookup and adjustment together, separate the adjustment reason from rule changes | Open a separate adjustment page | Changing the member clears the previous amount, reason, pending adjustment ID and result. Pending requests temporarily lock the form. |
 | Flags | Explicit read with progress | Read automatically on entry | An operator can see which request is active. |
 | Liability | Explicit calculation | Recalculate on every visit | An operator controls when to refresh the report. |
 | Audit | Request recent history | Subscribe to a continuous feed | The existing bounded query stays predictable. |

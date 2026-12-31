@@ -98,6 +98,18 @@ export function OpsConsole({ client }: { client: AdminClient }) {
   const comparison = simulation?.input === inputKey ? simulation.result : null;
   const discardAllowed = () => !dirty || window.confirm('Discard unsaved rule set edits?');
 
+  function changeMember(next: string) {
+    // The server trims the UID. Only a different target invalidates the current form.
+    if (next.trim() !== member.trim()) {
+      setAmount('');
+      setAdjustment('');
+      setLedgerReason('');
+      setOutput(undefined);
+      setError('');
+    }
+    setMember(next);
+  }
+
   async function invoke(name: string, input: Draft = {}) {
     setOutput(await client.call<unknown>(name, input));
   }
@@ -157,7 +169,7 @@ export function OpsConsole({ client }: { client: AdminClient }) {
               await invoke('gamUpdateDraft', { ruleSetId: id, ruleSet: preview, ...(reason.trim() ? { reason } : {}) });
               await open(id);
             })}>Save draft</button>}
-            <label>Reason (at least 10 characters for publication or rollback)<input value={reason} onChange={(event) => setReason(event.target.value)} /></label>
+            <label>Reason (at least 10 characters for publication or rollback)<input disabled={busy} value={reason} onChange={(event) => setReason(event.target.value)} /></label>
             <div className="inline">
               {editable ? <>
                 <button disabled={busy || dirty || reason.trim().length < 10} onClick={() => lifecycle('gamRequestPublish')}>Request publish</button>
@@ -190,10 +202,10 @@ export function OpsConsole({ client }: { client: AdminClient }) {
           {comparison && <details><summary>Replay details</summary><pre>{JSON.stringify(comparison, null, 2)}</pre></details>}
         </>}
         {tab === 'Ledger' && <>
-          <label>Member UID<input value={member} disabled={busy} onChange={(event) => { setOutput(undefined); setMember(event.target.value); }} /></label>
+          <label>Member UID<input value={member} disabled={busy} onChange={(event) => changeMember(event.target.value)} /></label>
           <button disabled={!member.trim() || busy} onClick={() => run(() => invoke('gamLedgerLookup', { uid: member.trim() }))}>Look up ledger</button>
-          <label>Signed amount<input type="number" value={amount} onChange={(event) => setAmount(event.target.value)} /></label>
-          <label>Adjustment reason (at least 10 characters)<input value={reason} onChange={(event) => setReason(event.target.value)} /></label>
+          <label>Signed amount<input type="number" disabled={busy} value={amount} onChange={(event) => setAmount(event.target.value)} /></label>
+          <label>Adjustment reason (at least 10 characters)<input disabled={busy} value={reason} onChange={(event) => setReason(event.target.value)} /></label>
           <button disabled={busy || !member.trim() || !Number.isSafeInteger(Number(amount)) || Number(amount) === 0 || reason.trim().length < 10}
             onClick={() => run(async () => {
               const args = { uid: member.trim(), amount: Number(amount), reason };
@@ -205,7 +217,7 @@ export function OpsConsole({ client }: { client: AdminClient }) {
               adjustmentRequest.current = null;
               setAmount('');
             })}>Request or apply adjustment</button>
-          <label>Pending adjustment ID<input value={adjustment} onChange={(event) => setAdjustment(event.target.value)} /></label>
+          <label>Pending adjustment ID<input disabled={busy} value={adjustment} onChange={(event) => setAdjustment(event.target.value)} /></label>
           <button disabled={busy || !adjustment.trim() || reason.trim().length < 10}
             onClick={() => run(() => invoke('gamAdjustmentApprove', { adjustmentId: adjustment.trim(), reason }))}>Approve adjustment</button>
         </>}
