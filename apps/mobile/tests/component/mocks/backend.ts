@@ -203,7 +203,7 @@ function createFakeBackend() {
     },
     async photoUrl(path) {
       record('photoUrl', [path]);
-      return `https://photos.test/${path}`;
+      return { uri: `https://photos.test/${path}`, release: () => {} };
     },
     async listDiscovery(uid) {
       record('listDiscovery', [uid]);

@@ -3,8 +3,7 @@
 # Run with:  maestro test apps/mobile/.maestro
 # Requires a booted simulator/emulator and a dev build whose app id matches the flows:
 #   dev  -> com.edufelip.comradia.dev   (default, APP_VARIANT unset)  <- used in the flows
-#   prod -> com.edufelip.comradia       (APP_VARIANT=prod)
-# To run the suite against the prod build, override the flows' appId header.
+# Use only the dev build connected to local Firebase emulators.
 flows:
   - welcome.yaml
   - sign-in.yaml

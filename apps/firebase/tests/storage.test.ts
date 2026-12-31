@@ -1,3 +1,4 @@
+import assert from 'node:assert/strict';
 import { after, before, beforeEach, describe, it } from 'node:test';
 import { initializeTestEnvironment, assertFails, assertSucceeds, type RulesTestEnvironment } from '@firebase/rules-unit-testing';
 import { listAll } from 'firebase/storage';
@@ -157,4 +158,28 @@ it('rechecks portrait access for the same session when the grant changes', async
       await denied();
     }
   });
+});
+
+// Regression evidence for pre-pilot portraits. The legacy URL is a separate
+// capability. Treat outstanding links as a rollout gate even if a grant is gone.
+it('distinguishes legacy download links from new authenticated reads after revocation', async () => {
+  const path = 'photos/storage-alice/legacy.jpg';
+  await upload(alice, path, JPEG, JPEG_TYPE);
+  const viewer = bob.storage().ref(path);
+  const legacy = new URL(await viewer.getDownloadURL());
+  assert.equal(legacy.hostname, '127.0.0.1');
+  const read = async () => {
+    const response = await fetch(legacy, { redirect: 'error', signal: AbortSignal.timeout(5000) });
+    await response.arrayBuffer();
+    return response.status;
+  };
+  assert.equal(await read(), 200);
+  await grants.withSecurityRulesDisabled(async (context) => {
+    await context.firestore().doc('pilotAccess/storage-bob').update({ active: false });
+  });
+  await assertFails(viewer.getMetadata());
+  assert.equal(await read(), 200);
+  await assertSucceeds(alice.storage().ref(path).delete());
+  // Without a valid token the emulator denies anonymous reads before reporting existence.
+  assert.equal(await read(), 403);
 });

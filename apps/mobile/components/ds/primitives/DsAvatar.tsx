@@ -131,6 +131,7 @@ export function DsAvatar({
                 });
               }
             }}
+            cachePolicy="none"
             source={{ uri: imageUri }}
             style={StyleSheet.absoluteFill}
             testID={testID ? `${testID}-image` : undefined}

@@ -42,14 +42,19 @@ import {
 import {
   connectStorageEmulator,
   deleteObject,
-  getDownloadURL,
+  getBlob,
   getStorage,
   listAll,
   ref,
   uploadBytes,
 } from 'firebase/storage';
 import { buildProfileEdits } from '@/features/profile/profile-edits';
-import { newPhotoId, PHOTO_METADATA, photoPathFor } from '@/features/profile/profile-schema';
+import {
+  newPhotoId,
+  PHOTO_MAX_BYTES,
+  PHOTO_METADATA,
+  photoPathFor,
+} from '@/features/profile/profile-schema';
 import { shouldInitializeWebAppCheck, webAppCheckConfiguration } from './app-check';
 import { chunk, DELETE_BATCH_SIZE } from './batches';
 import {
@@ -78,6 +83,7 @@ import {
   reportIdFor,
   toPublicProfile,
 } from './shared';
+import { watchInvitation } from './watch-invitation';
 import type { AuthUser, Backend, ChatMessage, LikeResult, Match } from './types';
 
 const host = emulatorHost();
@@ -169,8 +175,6 @@ async function run<T>(task: () => Promise<T>): Promise<T> {
 
 type Snapshot = { id: string; data(): Record<string, unknown> };
 
-/** Download URLs per path. Photo files are never overwritten, so an entry never goes stale. */
-const photoUrls = new Map<string, Promise<string>>();
 const profiles = new Map<string, Promise<Record<string, unknown> | null>>();
 const matchProfileIds = new Map<string, Set<string>>();
 
@@ -282,34 +286,39 @@ export const backend: Backend = {
     }),
 
   onPilotAccess(uid, listener, onError) {
-    let confirmed = false;
     const forgetMemberData = () => {
       profiles.clear();
       matchProfileIds.clear();
-      photoUrls.clear();
     };
     const failed = () => {
       forgetMemberData();
       onError();
     };
-    const stop = onSnapshot(
-      doc(db, 'pilotAccess', uid),
-      { includeMetadataChanges: true },
-      (snapshot) => {
-        if (snapshot.metadata.hasPendingWrites || snapshot.metadata.fromCache) {
-          // Wait for the first server response. Losing it later must hide member content.
-          if (confirmed) failed();
-          return;
-        }
-        confirmed = true;
-        forgetMemberData();
-        const grant = snapshot.data();
-        listener(
-          grant?.active === true && grant.expiresAt instanceof Timestamp
-            ? grant.expiresAt.toMillis()
-            : null,
+    const stop = watchInvitation(
+      (notify, fail) => {
+        let confirmed = false;
+        return onSnapshot(
+          doc(db, 'pilotAccess', uid),
+          { includeMetadataChanges: true },
+          (snapshot) => {
+            if (snapshot.metadata.hasPendingWrites || snapshot.metadata.fromCache) {
+              // Wait for the first server response. Losing it later must hide member content.
+              if (confirmed) fail();
+              return;
+            }
+            confirmed = true;
+            forgetMemberData();
+            const grant = snapshot.data();
+            notify(
+              grant?.active === true && grant.expiresAt instanceof Timestamp
+                ? grant.expiresAt.toMillis()
+                : null,
+            );
+          },
+          fail,
         );
       },
+      listener,
       failed,
     );
     return () => {
@@ -386,17 +395,12 @@ export const backend: Backend = {
       return next;
     }),
 
-  photoUrl: (path) => {
-    let url = photoUrls.get(path);
-    if (!url) {
-      url = getDownloadURL(ref(storage, path)).catch((error: unknown) => {
-        photoUrls.delete(path);
-        throw toBackendError(error);
-      });
-      photoUrls.set(path, url);
-    }
-    return url;
-  },
+  photoUrl: (path) =>
+    run(async () => {
+      const bytes = await getBlob(ref(storage, path), PHOTO_MAX_BYTES);
+      const uri = URL.createObjectURL(bytes);
+      return { uri, release: () => URL.revokeObjectURL(uri) };
+    }),
 
   listDiscovery: (uid) =>
     run(async () => {

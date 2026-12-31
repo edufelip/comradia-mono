@@ -118,8 +118,8 @@ export type Backend = {
    * Returns the new `photoPath`.
    */
   setProfilePhoto(uid: string, localUri: string | null): Promise<string | null>;
-  /** Download URL for a `photoPath`; cached for the session. */
-  photoUrl(path: string): Promise<string>;
+  /** A local portrait handle. Release it when the view is replaced or unmounted. */
+  photoUrl(path: string): Promise<{ uri: string; release: () => void }>;
   listDiscovery(uid: string): Promise<DiscoveryProfile[]>;
   /** Records a pass. Likes go through `like`. */
   recordSwipe(uid: string, targetId: string, direction: SwipeDirection): Promise<void>;

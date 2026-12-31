@@ -4,7 +4,7 @@ import {
   grantGooglePilot,
   latestSmsCode,
   setPilotAccess,
-  signUpWithPhone,
+  submitPhone,
   uidForPhone,
   uniquePhone,
 } from './support/firebase';
@@ -26,7 +26,9 @@ async function openVerification(page: import('@playwright/test').Page, digits = 
 
 test.describe('sign in', () => {
   test('signs up with a phone number and lands on the first onboarding step', async ({ page }) => {
-    await signUpWithPhone(page);
+    // Exercise an immediate grant as Auth completes, before waiting for the invitation screen.
+    const phone = await submitPhone(page);
+    await setPilotAccess(await uidForPhone(phone));
 
     await expectPathname(page, '/vibe');
     await expect(page.getByTestId('register-phone-input')).toBeHidden();
@@ -153,10 +155,6 @@ test.describe('sign in', () => {
   });
 
   test.describe('Google', () => {
-    // shortcut: the auth emulator popup sometimes never hands its result to the opener
-    // (worse under load; see docs/testing.md). Retry until the cause is found.
-    test.describe.configure({ retries: 2 });
-
     test('signs in with Google through the auth emulator popup', async ({ page }) => {
       // The popup handshake is the slowest step and depends on the opener staying awake.
       test.slow();
@@ -178,8 +176,19 @@ test.describe('sign in', () => {
       }).toPass({ timeout: 10_000 });
       await popup.locator('#email-input').fill(email);
       await popup.locator('#display-name-input').fill('Comradia E2E');
+      // The emulator posts the result once to the opener's matching Auth iframe.
+      // A visible popup form alone doesn't mean the receiver finished loading.
+      const relayPath = '/emulator/auth/iframe';
+      const relay = () =>
+        page.frames().find((frame) => {
+          const url = new URL(frame.url(), page.url());
+          return url.origin === 'http://127.0.0.1:9099' && url.pathname === relayPath;
+        });
+      await expect.poll(() => Boolean(relay()), { message: 'emulator popup relay' }).toBe(true);
+      await relay()!.waitForLoadState('load');
       await popup.locator('#sign-in').click();
       await page.bringToFront();
+      await expect(page.getByTestId('pilot-restricted')).toBeVisible({ timeout: 30_000 });
       await grantGooglePilot(email);
 
       // The emulator reports the credential back to the opener, then closes the popup.

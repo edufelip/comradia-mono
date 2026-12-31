@@ -40,7 +40,7 @@ import {
 import {
   connectStorageEmulator,
   deleteObject,
-  getDownloadURL,
+  writeToFile,
   getStorage,
   listAll,
   putFile,
@@ -49,6 +49,7 @@ import {
 import { GoogleSignin } from '@react-native-google-signin/google-signin';
 import * as AppleAuthentication from 'expo-apple-authentication';
 import * as Crypto from 'expo-crypto';
+import { cacheDirectory, deleteAsync } from 'expo-file-system/legacy';
 import { Platform } from 'react-native';
 import {
   resumeNotificationsAfterAccountDeletionFailure,
@@ -136,8 +137,6 @@ async function run<T>(task: () => Promise<T>): Promise<T> {
   }
 }
 
-/** Download URLs per path. Photo files are never overwritten, so an entry never goes stale. */
-const photoUrls = new Map<string, Promise<string>>();
 const profiles = new Map<string, Promise<Record<string, unknown> | null>>();
 const matchProfileIds = new Map<string, Set<string>>();
 
@@ -297,7 +296,6 @@ export const backend: Backend = {
     const forgetMemberData = () => {
       profiles.clear();
       matchProfileIds.clear();
-      photoUrls.clear();
     };
     const failed = () => {
       forgetMemberData();
@@ -397,17 +395,23 @@ export const backend: Backend = {
       return next;
     }),
 
-  photoUrl: (path) => {
-    let url = photoUrls.get(path);
-    if (!url) {
-      url = getDownloadURL(ref(storage, path)).catch((error: unknown) => {
-        photoUrls.delete(path);
-        throw toBackendError(error);
-      });
-      photoUrls.set(path, url);
-    }
-    return url;
-  },
+  photoUrl: (path) =>
+    run(async () => {
+      // RN Firebase does not implement getBlob. Its download task uses the
+      // current Auth/App Check credentials, without creating a bearer URL.
+      if (!cacheDirectory) throw new BackendError('unknown');
+      const uri = cacheDirectory + 'portrait-' + Crypto.randomUUID() + '.jpg';
+      const release = () => {
+        void deleteAsync(uri, { idempotent: true }).catch(() => undefined);
+      };
+      try {
+        await writeToFile(ref(storage, path), uri);
+        return { uri, release };
+      } catch (error) {
+        release();
+        throw error;
+      }
+    }),
 
   listDiscovery: (uid) =>
     run(async () => {

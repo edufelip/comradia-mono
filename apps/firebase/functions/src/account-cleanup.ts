@@ -135,7 +135,7 @@ export class FirebaseAccountCleanupStore implements AccountCleanupStore {
           if ((error as { code?: number }).code !== 404) throw error;
         }
       }));
-      pageToken = nextQuery.pageToken;
+      pageToken = nextQuery?.pageToken;
     } while (pageToken);
   }
 }

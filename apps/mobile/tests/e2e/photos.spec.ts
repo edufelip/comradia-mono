@@ -247,14 +247,32 @@ test.describe('photos', () => {
     const path = await savedPhotoPath(uid);
     expect(path).toMatch(photoPathRegex(uid));
     await expect.poll(() => objectStatus(path)).toBe(200);
-    // A path never changes content, so clients may cache it for a year.
+    // A revoked session must not keep a year-long cache entry.
     expect(await objectMetadata(path)).toMatchObject({
       contentType: 'image/jpeg',
-      cacheControl: 'private, max-age=31536000, immutable',
+      cacheControl: 'private, no-store',
     });
 
     await openProfile(page);
-    await expectPortraitLoaded(page.getByTestId('profile-photo-image'));
+    const portrait = page.getByTestId('profile-photo-image');
+    await expectPortraitLoaded(portrait);
+    const uri = await portrait.evaluate(
+      (el) => (el instanceof HTMLImageElement ? el : el.querySelector('img'))?.src ?? '',
+    );
+    expect(uri.startsWith('blob:')).toBe(true);
+    await setPilotAccess(uid, false);
+    await expect(page.getByTestId('pilot-restricted')).toBeVisible();
+    await expect
+      .poll(() =>
+        page.evaluate(async (url) => {
+          try {
+            return (await fetch(url)).ok;
+          } catch {
+            return false;
+          }
+        }, uri),
+      )
+      .toBe(false);
   });
 
   test('change and remove a photo from Profile', async ({ page }) => {

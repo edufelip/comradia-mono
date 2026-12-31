@@ -148,10 +148,14 @@ export async function submitPhone(page: Page, nationalDigits = uniquePhone()): P
 
 export async function signUpWithPhone(page: Page, nationalDigits = uniquePhone()): Promise<string> {
   const e164 = await submitPhone(page, nationalDigits);
-  await setPilotAccess(await uidForPhone(e164));
-  await expect
-    .poll(() => new URL(page.url()).pathname, { message: 'leave /verify-phone' })
-    .not.toBe('/verify-phone');
+  // Auth account creation can precede the client's first grant snapshot. Exercise
+  // admission only after the app observes the pending account. Returning members
+  // may already have a grant and must not depend on a second operator write.
+  const waiting = page.getByTestId('pilot-restricted');
+  const admitted = page.getByTestId('onboarding-name').or(page.getByTestId('discover-screen'));
+  await expect(waiting.or(admitted).first()).toBeVisible();
+  if (await waiting.isVisible()) await setPilotAccess(await uidForPhone(e164));
+  await expect(admitted.first()).toBeVisible();
   return e164;
 }
 

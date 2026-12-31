@@ -42,4 +42,7 @@ env:
     env:
       PHONE_NUMBER: '+5511987654321'
 - inputText: ${output.code}
-- assertNotVisible: '.*Enter the code.*'
+- runFlow:
+    file: subflows/admit.yaml
+    env:
+      FIXTURE_PHONE: '+5511987654321'

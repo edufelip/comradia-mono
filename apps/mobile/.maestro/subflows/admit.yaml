@@ -1,0 +1,16 @@
+appId: com.edufelip.comradia.dev
+---
+- extendedWaitUntil:
+    visible:
+      id: pilot-restricted
+    timeout: 20000
+- assertNotVisible:
+    id: onboarding-progress
+- runScript:
+    file: ../scripts/grant-pilot.js
+    env:
+      PHONE_NUMBER: ${FIXTURE_PHONE}
+- extendedWaitUntil:
+    visible:
+      id: onboarding-progress
+    timeout: 20000

@@ -14,7 +14,10 @@ export const portrait =
     '<svg xmlns="http://www.w3.org/2000/svg" width="300" height="400"><rect width="300" height="400" fill="#fce8e9"/><circle cx="150" cy="145" r="65" fill="#8c444b"/><path d="M30 400Q30 230 150 230Q270 230 270 400" fill="#8c444b"/></svg>',
   );
 const base = fakeBackend.backend;
-export const backend: Backend = { ...base, photoUrl: async () => portrait };
+export const backend: Backend = {
+  ...base,
+  photoUrl: async () => ({ uri: portrait, release: () => {} }),
+};
 if (boot.id === '01-entry.restricted') {
   backend.onPilotAccess = (_uid, listener) => {
     listener(null);
@@ -42,7 +45,7 @@ for (const [method, original] of Object.entries(base)) {
     return (original as any)(...args);
   };
 }
-backend.photoUrl = async () => portrait;
+backend.photoUrl = async () => ({ uri: portrait, release: () => {} });
 let expired = false;
 backend.lastSignInAt = () => (expired ? Date.now() - 600000 : Date.now());
 for (const method of ['onMatches', 'onMessages'] as const) {

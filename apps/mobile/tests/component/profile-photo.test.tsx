@@ -126,6 +126,44 @@ describe('ProfilePhoto', () => {
     expect(timing).not.toHaveBeenCalled();
   });
 
+  it('releases downloaded portraits on replacement and after a late completion', async () => {
+    const first = jest.fn();
+    const second = jest.fn();
+    let finish!: () => void;
+    const load = jest
+      .spyOn(fakeBackend.backend, 'photoUrl')
+      .mockResolvedValueOnce({ uri: 'blob:first', release: first })
+      .mockImplementationOnce(
+        () =>
+          new Promise((resolve) => {
+            finish = () => resolve({ uri: 'blob:second', release: second });
+          }),
+      );
+    try {
+      const portrait = (id: string) => (
+        <ProfilePhoto
+          name="Rosa"
+          path={'photos/u1/' + id + '.jpg'}
+          scheme="dark"
+          shape="circle"
+          testID="p"
+        />
+      );
+      const view = await render(portrait('a'));
+      await waitFor(() =>
+        expect(screen.getByTestId('p-image', HIDDEN).props.cachePolicy).toBe('none'),
+      );
+      await view.rerender(portrait('b'));
+      expect(first).toHaveBeenCalledTimes(1);
+      expect(screen.queryByTestId('p-image', HIDDEN)).toBeNull();
+      await view.unmount();
+      finish();
+      await waitFor(() => expect(second).toHaveBeenCalledTimes(1));
+    } finally {
+      load.mockRestore();
+    }
+  });
+
   it('falls back to the initial when the image fails to load', async () => {
     const timing = jest.spyOn(Reanimated, 'withTiming');
     await render(

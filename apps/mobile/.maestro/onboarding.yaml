@@ -30,6 +30,10 @@ tags:
       # The code field auto-focuses; `opacity: 0` keeps it out of the iOS accessibility
       # tree, so the flow types into the focused field. The sixth digit submits the code.
       - inputText: ${output.code}
+      - runFlow:
+          file: subflows/admit.yaml
+          env:
+            FIXTURE_PHONE: '+5511987654321'
 
 # S2 — step 1 of 3, no back button on the first signed-in screen.
 - assertVisible:

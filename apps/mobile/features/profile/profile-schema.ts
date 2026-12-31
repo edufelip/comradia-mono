@@ -52,13 +52,10 @@ export const PHOTO_MAX_SIDE = 1080;
 /** Same cap as apps/firebase/storage.rules. */
 export const PHOTO_MAX_BYTES = 5 * 1024 * 1024;
 
-/**
- * Upload metadata for every photo. A path is never overwritten (each change is a new file), so
- * browsers and phones may keep it for a year; repeat views then cost no Storage download.
- */
+/** Avoid retaining portraits in the HTTP cache after access is withdrawn. */
 export const PHOTO_METADATA = {
   contentType: 'image/jpeg',
-  cacheControl: 'private, max-age=31536000, immutable',
+  cacheControl: 'private, no-store',
 } as const;
 
 /** Storage path of a portrait. Mirrors storage.rules and the `photoPath` check in firestore.rules. */
@@ -72,7 +69,7 @@ export function isPhotoPathFor(uid: string, path: string): boolean {
   return path.startsWith(prefix) && /^[A-Za-z0-9_-]{1,64}\.jpg$/.test(path.slice(prefix.length));
 }
 
-/** A new file id per upload: files are never overwritten, so a cached URL never goes stale. */
+/** A new file id per upload: each change points at a distinct Storage object. */
 export function newPhotoId(now: number = Date.now(), random: () => number = Math.random): string {
   return `${now.toString(36)}${Math.floor(random() * 36 ** 6)
     .toString(36)
