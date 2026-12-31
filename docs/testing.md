@@ -29,13 +29,15 @@ COMRADIA_ATLAS=1 EXPO_PUBLIC_FIREBASE_EMULATOR_HOST=127.0.0.1 CI=1 \
   yarn expo export --platform web --output-dir "$work/site" --max-workers 2
 cd "$work"
 npm install --ignore-scripts --no-audit --no-fund bloodwright@0.2.0
+export PW_BROWSER_DIR="$work/browsers"
 node_modules/.bin/bloodwright install chromium
 node_modules/.bin/bloodwright install webkit
+node_modules/.bin/bloodwright install firefox
 python3 -m http.server 8399 --bind 127.0.0.1 --directory site &
 server=$!
 trap 'kill "$server" 2>/dev/null || true' EXIT
 curl --retry 4 --retry-connrefused --fail --silent --output /dev/null http://127.0.0.1:8399/
-for browser in chromium webkit; do
+for browser in chromium webkit firefox; do
   ~/brain/bin/heavy-slot run -- timeout -k 10s 240s node_modules/.bin/bloodwright test \
     --browser "$browser" -j 2 --reuse-browser --timeout 11000 pilot.spec.ts
 done

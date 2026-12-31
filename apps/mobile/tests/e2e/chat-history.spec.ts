@@ -1,5 +1,6 @@
 import { expect, test } from '@playwright/test';
 
+import { MESSAGE_PAGE_SIZE } from '../../services/backend/shared';
 import { seedLike, seedMessage, signUpWithPhone, uidForPhone } from './support/firebase';
 import { completeOnboarding } from './support/onboarding';
 
@@ -47,24 +48,30 @@ test('loading earlier history preserves the current chat position', async ({ pag
   await page.getByRole('tab', { name: /Matches/ }).click();
   await page.getByTestId(`match-row-${matchId}`).click();
   const oldest = page.getByTestId('chat-message-history-0');
-  const anchor = page.getByTestId('chat-message-history-1');
   const newest = page.getByTestId('chat-message-history-200');
   await expect(newest).toBeInViewport();
   await expect(oldest).toHaveCount(0);
-  await page.getByTestId('chat-messages').evaluate((view) => view.scrollTo(0, 0));
-  await expect(anchor).toBeInViewport();
-
-  await page.getByTestId('chat-load-earlier').click();
-  await expect(oldest).toBeVisible();
-  await expect(anchor).toBeInViewport();
-  await expect(newest).not.toBeInViewport();
+  const viewport = page.getByTestId('chat-messages');
+  const earlier = page.getByTestId('chat-load-earlier');
+  // Check every boundary, including the last partial page, against the original 201 rows.
+  for (let first = writes.length - MESSAGE_PAGE_SIZE; first > 0; first -= MESSAGE_PAGE_SIZE) {
+    await viewport.evaluate((view) => view.scrollTo(0, 0));
+    const anchor = page.getByTestId(`chat-message-history-${first}`);
+    await expect(anchor).toBeInViewport();
+    await earlier.click();
+    const start = Math.max(0, first - MESSAGE_PAGE_SIZE);
+    await expect(page.getByTestId(`chat-message-history-${start}`)).toBeVisible();
+    await expect(anchor).toBeInViewport();
+    await expect(newest).not.toBeInViewport();
+  }
+  await expect(earlier).toHaveCount(0);
+  await expect(page.locator('[data-testid^="chat-message-history-"]')).toHaveCount(writes.length);
 
   // The live window slides, but previously loaded history must stay contiguous.
-  const viewport = page.getByTestId('chat-messages');
   const height = await viewport.evaluate((view) => view.scrollHeight);
   await seedMessage(matchId, other, 'A new message');
-  await expect(anchor).toHaveCount(1);
-  await expect(oldest).toHaveCount(1);
   await expect.poll(() => viewport.evaluate((view) => view.scrollHeight)).toBeGreaterThan(height);
   await expect(page.getByText('A new message')).toBeInViewport();
+  await expect(page.locator('[data-testid^="chat-message-history-"]')).toHaveCount(writes.length);
+  await expect(oldest).toHaveCount(1);
 });

@@ -178,7 +178,9 @@ export async function processQueryPages<T>(
 }
 
 export const MESSAGE_MAX = 1000;
-export const MESSAGE_PAGE_SIZE = 200;
+// Keep the initial live snapshot small on mobile connections. Older rows are fetched
+// with the same cursor size, so a long history does not delay the latest reply.
+export const MESSAGE_PAGE_SIZE = 50;
 
 /** One id per pair, whoever liked first: the two uids sorted and joined by `_`. */
 export function matchIdFor(a: string, b: string): string {

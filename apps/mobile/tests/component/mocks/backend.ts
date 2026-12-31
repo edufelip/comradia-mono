@@ -5,7 +5,7 @@ import { buildProfileEdits } from '@/features/profile/profile-edits';
  * call fail, and inspect what the screen wrote.
  */
 import { BackendError, type BackendErrorCode } from '@/services/backend/errors';
-import { matchIdFor, otherUid } from '@/services/backend/shared';
+import { matchIdFor, MESSAGE_PAGE_SIZE, otherUid } from '@/services/backend/shared';
 import type { DiscoveryProfile, PublicProfile } from '@/features/profile/profile-schema';
 import type {
   AuthUser,
@@ -113,7 +113,8 @@ function createFakeBackend() {
     matchesListeners.forEach(({ uid, listener }) => listener(matchesOf(uid)));
   const notifyMessages = (matchId: string) =>
     messagesListeners.forEach((l) => {
-      if (l.matchId === matchId) l.listener([...(state.messages.get(matchId) ?? []).slice(-200)]);
+      if (l.matchId === matchId)
+        l.listener([...(state.messages.get(matchId) ?? []).slice(-MESSAGE_PAGE_SIZE)]);
     });
   const createMatch = (a: string, b: string) => {
     const id = matchIdFor(a, b);
@@ -259,12 +260,12 @@ function createFakeBackend() {
       }
       const entry = { matchId, listener };
       messagesListeners.add(entry);
-      listener([...(state.messages.get(matchId) ?? []).slice(-200)]);
+      listener([...(state.messages.get(matchId) ?? []).slice(-MESSAGE_PAGE_SIZE)]);
       return () => {
         messagesListeners.delete(entry);
       };
     },
-    async loadOlderMessages(matchId, beforeId, limit = 200) {
+    async loadOlderMessages(matchId, beforeId, limit = MESSAGE_PAGE_SIZE) {
       record('loadOlderMessages', [matchId, beforeId, limit]);
       const messages = state.messages.get(matchId) ?? [];
       const anchor = messages.findIndex((message) => message.id === beforeId);

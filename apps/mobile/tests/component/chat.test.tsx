@@ -3,7 +3,7 @@ import ChatScreen from '@/app/chat/[id]';
 import * as chatScroll from '@/features/chat/chat-scroll';
 import { useSessionStore } from '@/features/auth/session-store';
 import { enUS } from '@/localization/en-US';
-import { matchIdFor } from '@/services/backend/shared';
+import { matchIdFor, MESSAGE_PAGE_SIZE } from '@/services/backend/shared';
 import { TEST_PROFILE, TEST_USER, fakeBackend } from './mocks/backend';
 import type { DiscoveryProfile } from '@/features/profile/profile-schema';
 import type { ChatMessage } from '@/services/backend/types';
@@ -199,7 +199,7 @@ describe('ChatScreen', () => {
     const matchId = await seedMatch();
     fakeBackend.state.messages.set(
       matchId,
-      Array.from({ length: 205 }, (_, index) => ({
+      Array.from({ length: MESSAGE_PAGE_SIZE + 5 }, (_, index) => ({
         id: `history-${index + 1}`,
         from: MAYA.id,
         text: `History ${index + 1}`,
@@ -211,15 +211,16 @@ describe('ChatScreen', () => {
 
     const loadEarlier = await screen.findByTestId('chat-load-earlier');
     expect(loadEarlier).toHaveAccessibleName(enUS['chat.load_earlier']);
+    expect(screen.queryByText('History 5')).toBeNull();
     await fireEvent.press(loadEarlier);
 
     expect(await screen.findByText('History 1')).toBeOnTheScreen();
-    expect(screen.getByTestId('chat-message-history-205')).toBeOnTheScreen();
+    expect(screen.getByTestId(`chat-message-history-${MESSAGE_PAGE_SIZE + 5}`)).toBeOnTheScreen();
     expect(screen.queryByTestId('chat-load-earlier')).toBeNull();
     await act(() => fakeBackend.receiveMessage(matchId, MAYA.id, 'New message'));
     expect(screen.getByText('History 6')).toBeOnTheScreen();
     expect(fakeBackend.callsTo('loadOlderMessages')).toEqual([
-      { method: 'loadOlderMessages', args: [matchId, 'history-6', 200] },
+      { method: 'loadOlderMessages', args: [matchId, 'history-6', MESSAGE_PAGE_SIZE] },
     ]);
   });
 
@@ -230,7 +231,7 @@ describe('ChatScreen', () => {
     const matchId = await seedMatch();
     fakeBackend.state.messages.set(
       matchId,
-      Array.from({ length: 205 }, (_, index) => ({
+      Array.from({ length: MESSAGE_PAGE_SIZE + 5 }, (_, index) => ({
         id: `history-${index + 1}`,
         from: MAYA.id,
         text: `History ${index + 1}`,
@@ -282,7 +283,7 @@ describe('ChatScreen', () => {
     const matchId = await seedMatch();
     fakeBackend.state.messages.set(
       matchId,
-      Array.from({ length: 200 }, (_, index) => ({
+      Array.from({ length: MESSAGE_PAGE_SIZE }, (_, index) => ({
         id: `history-${index + 1}`,
         from: MAYA.id,
         text: `History ${index + 1}`,
