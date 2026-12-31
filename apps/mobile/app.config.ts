@@ -1,8 +1,14 @@
 import { existsSync, readFileSync } from 'node:fs';
+import { mkdir, writeFile } from 'node:fs/promises';
 import { join } from 'node:path';
 
 import type { ConfigContext, ExpoConfig } from 'expo/config';
-import { AndroidConfig, withAndroidManifest, type ConfigPlugin } from 'expo/config-plugins';
+import {
+  AndroidConfig,
+  withAndroidManifest,
+  withDangerousMod,
+  type ConfigPlugin,
+} from 'expo/config-plugins';
 
 // Expo's config loader only resolves local TypeScript imports with the extension; tsc objects to it.
 // @ts-expect-error TS5097
@@ -11,6 +17,43 @@ import { getDsTheme } from './constants/design-system.ts';
 import { legalUrls } from './constants/legal.ts';
 
 type AndroidManifest = Parameters<typeof AndroidConfig.Manifest.getMainApplicationOrThrow>[0];
+
+const networkResource = 'comradia_emulator_network';
+
+// The offline dev APK uses the release manifest, which blocks Firebase's local HTTP endpoints.
+export function emulatorNetworkPolicy(variant: 'dev' | 'prod', host?: string) {
+  if (variant !== 'dev' || host?.trim() !== '10.0.2.2') return null;
+  return `<network-security-config>
+  <base-config cleartextTrafficPermitted="false" />
+  <domain-config cleartextTrafficPermitted="true">
+    <domain includeSubdomains="false">10.0.2.2</domain>
+  </domain-config>
+</network-security-config>
+`;
+}
+
+const withEmulatorNetwork: ConfigPlugin<'dev' | 'prod'> = (config, variant) => {
+  const policy = emulatorNetworkPolicy(variant, process.env.EXPO_PUBLIC_FIREBASE_EMULATOR_HOST);
+  const resource = '@xml/' + networkResource;
+  config = withAndroidManifest(config, (mod) => {
+    const attrs = AndroidConfig.Manifest.getMainApplicationOrThrow(mod.modResults).$;
+    // An incremental prebuild may still have the emulator override from the previous variant.
+    if (policy) attrs['android:networkSecurityConfig'] = resource;
+    else if (attrs['android:networkSecurityConfig'] === resource)
+      delete attrs['android:networkSecurityConfig'];
+    return mod;
+  });
+  if (!policy) return config;
+  return withDangerousMod(config, [
+    'android',
+    async (mod) => {
+      const dir = join(mod.modRequest.platformProjectRoot, 'app/src/main/res/xml');
+      await mkdir(dir, { recursive: true });
+      await writeFile(join(dir, networkResource + '.xml'), policy);
+      return mod;
+    },
+  ]);
+};
 
 /** Expo owns the tint; explicitly prefer it over Firebase Messaging's library default. */
 export function applyNotificationColorOverride(manifest: AndroidManifest): AndroidManifest {
@@ -118,7 +161,7 @@ export default ({ config: baseConfig }: ConfigContext): ExpoConfig => {
   }
   const files = firebaseFiles(variant);
 
-  return withNotificationColorOverride({
+  const configured = withNotificationColorOverride({
     ...config,
     name: isDev ? 'Comradia (Dev)' : 'Comradia',
     slug: 'comradia',
@@ -232,4 +275,5 @@ export default ({ config: baseConfig }: ConfigContext): ExpoConfig => {
       appCheckDebugToken: isDev ? process.env.EXPO_PUBLIC_APP_CHECK_DEBUG_TOKEN : undefined,
     },
   });
+  return withEmulatorNetwork(configured, variant);
 };

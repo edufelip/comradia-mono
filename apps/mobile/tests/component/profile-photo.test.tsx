@@ -32,6 +32,13 @@ describe('pickPhoto', () => {
     expect(manipulate).not.toHaveBeenCalled();
   });
 
+  it('propagates denied library access without processing an image', async () => {
+    const denial = new Error('Media library access denied');
+    launch.mockRejectedValueOnce(denial);
+    await expect(pickPhoto()).rejects.toBe(denial);
+    expect(manipulate).not.toHaveBeenCalled();
+  });
+
   it('crops to 3:4 and caps a tall photo at the max height', async () => {
     launch.mockResolvedValue({
       canceled: false,

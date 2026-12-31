@@ -255,6 +255,13 @@ export const atlasController = {
     fakeBackend.likeFrom(TEST_USER.uid, 'maya');
     void base.reconcileMatches(TEST_USER.uid);
   },
+  profileSaveState() {
+    return {
+      pending: holds.get('updateProfile')?.length ?? 0,
+      original: fakeBackend.state.profiles.get(TEST_USER.uid)?.displayName,
+      other: fakeBackend.state.profiles.get('other')?.displayName,
+    };
+  },
   switchAccount() {
     const user = { ...TEST_USER, uid: 'other' };
     fakeBackend.state.profiles.set('other', { ...TEST_PROFILE, displayName: 'Other' });

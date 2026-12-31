@@ -96,6 +96,22 @@ describe('native push adapter integration', () => {
     }
   });
 
+  it('restores an opted-in iOS provisional registration without prompting', async () => {
+    const harness = loadNotificationNativeHarness('ios');
+    harness.storage.set(enabledKey, 'true');
+    harness.setPermission('provisional');
+
+    await harness.native.onNotificationSessionReady('alice');
+
+    await expect(harness.native.getNotificationSettings('alice')).resolves.toBe('enabled');
+    expect(harness.expoNotifications.requestPermissionsAsync).not.toHaveBeenCalled();
+    const hash = await harness.hashPushToken('fcm-token-1');
+    expect(harness.firestore.documents.get(`users/alice/pushTokens/${hash}`)).toMatchObject({
+      token: 'fcm-token-1',
+      platform: 'ios',
+    });
+  });
+
   it('keeps settings in an error state when FCM cannot provide a token', async () => {
     const harness = loadNotificationNativeHarness();
     harness.setTokenError(new Error('FCM token unavailable'));

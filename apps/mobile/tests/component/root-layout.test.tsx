@@ -236,6 +236,23 @@ describe('RootLayout session routing', () => {
     await expectPathname(router, '/welcome');
   });
 
+  it('opens the authorized chat when the initial tap arrives at startup', async () => {
+    const matchId = await seedMatch();
+    restoreUser(TEST_PROFILE);
+    notificationApi.subscribeToPushEvents.mockImplementationOnce((listener) => {
+      void Promise.resolve().then(() =>
+        listener({ kind: 'tap', data: { type: 'message', matchId, recipientUid: TEST_USER.uid } }),
+      );
+      return () => {};
+    });
+
+    const router = renderRoot();
+    await router;
+
+    await expectPathname(router, `/chat/${matchId}`);
+    expect(useSessionStore.getState().status).toBe('ready');
+  });
+
   it('routes a verified notification tap to its match after checking membership and blocks', async () => {
     const matchId = await seedMatch();
     restoreUser(TEST_PROFILE);

@@ -110,6 +110,11 @@ and keep Metro on 8085: 8081 and 8199 belong to other runs.
 
 Native gotchas:
 
+- **Keep simulator signing enabled.** For a local Xcode simulator build use
+  `CODE_SIGNING_ALLOWED=YES CODE_SIGN_IDENTITY=-` with the simulator SDK. Disabling signing
+  stripped the simulated entitlements in the audit build. Expo Notifications reported a
+  Keychain error and Apple sign-in failed before presenting the system account prompt.
+  A signed simulator build still needs a configured test account for provider authorization.
 - **Firebase pods stay static libraries.** `forceStaticLinking` in `app.config.ts` keeps
   `RNFBApp`/`Auth`/`Crashlytics`/`Firestore` out of the static frameworks, otherwise the
   compile fails with "include of non-modular header inside framework module" (expo/expo#39607).
@@ -149,6 +154,13 @@ npx expo prebuild -p android               # once, and after any native config c
 EXPO_PUBLIC_FIREBASE_EMULATOR_HOST=10.0.2.2 \
   ~/.claude/bin/mobile-lock run -- npx expo run:android --no-bundler
 ```
+
+For a **bundled development APK** that runs without Metro, set
+`APP_VARIANT=dev` and `EXPO_PUBLIC_FIREBASE_EMULATOR_HOST=10.0.2.2` during both
+Android prebuild and Gradle assembly. The release manifest otherwise refuses local Firebase
+HTTP requests. Only the Android emulator bridge gets a cleartext exception. Regenerate
+the manifest without that host before building for a different target. Never distribute
+the emulator APK.
 
 Metro uses 8086 (8085 is the iOS one) and the emulator host `10.0.2.2` (the emulator's name for
 this Mac). The debug build asks for `10.0.2.2:8081` unless told otherwise, so point it at 8086

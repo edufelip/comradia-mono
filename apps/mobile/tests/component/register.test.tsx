@@ -292,20 +292,37 @@ describe('RegisterScreen', () => {
     expect(screen.queryByTestId('register-error')).not.toBeOnTheScreen();
   });
 
-  it('shows the Apple cancellation as nothing and other failures as an error', async () => {
-    fakeBackend.state.appleAvailable = true;
-    fakeBackend.state.failNext.set('signInWithApple', 'cancelled');
-    await renderRegister();
+  for (const [button, method] of [
+    ['register-apple', 'signInWithApple'],
+    ['register-google', 'signInWithGoogle'],
+  ] as const) {
+    for (const code of ['cancelled', 'network'] as const) {
+      it(`allows retry after ${method} returns ${code} and keeps the phone draft`, async () => {
+        fakeBackend.state.appleAvailable = true;
+        fakeBackend.state.failNext.set(method, code);
+        const router = await renderRegister();
+        await type('register-phone-input', '11987654321');
 
-    await press('register-apple');
-    expect(screen.queryByTestId('register-error')).not.toBeOnTheScreen();
+        await press(button);
 
-    fakeBackend.state.failNext.set('signInWithGoogle', 'network');
-    await press('register-google');
-    expect(await screen.findByTestId('register-error')).toHaveTextContent(
-      enUS['auth.error.network'],
-    );
-  });
+        expect(fakeBackend.callsTo(method)).toHaveLength(1);
+        expect(router.getPathname()).toBe('/register');
+        expect(screen.getByTestId('register-phone-input')).toHaveDisplayValue('(11) 98765-4321');
+        expect(screen.getByTestId('register-send-code')).toBeEnabled();
+        if (code === 'cancelled') {
+          expect(screen.queryByTestId('register-error')).toBeNull();
+        } else {
+          expect(screen.getByTestId('register-error')).toHaveTextContent(
+            enUS['auth.error.network'],
+          );
+        }
+
+        await press(button);
+        expect(fakeBackend.callsTo(method)).toHaveLength(2);
+        expect(screen.queryByTestId('register-error')).toBeNull();
+      });
+    }
+  }
 
   it('goes back to welcome when there is no history', async () => {
     const router = await renderRegister();
