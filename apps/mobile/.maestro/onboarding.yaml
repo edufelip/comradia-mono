@@ -103,20 +103,14 @@ tags:
 
 # S4 — step 3 of 3. Finishing writes both documents and routing opens Discover.
 - assertVisible: 'Step 3 of 3'
-# The prompt chips scroll sideways; swipe the row until "green flag" shows.
-# shortcut: the row's height (31%) is measured on an iPhone 16-size screen; use a
-# testID on the row's ScrollView if the layout changes.
-- repeat:
-    times: 4
-    while:
-      notVisible:
-        id: prompt-green_flag
-    commands:
-      - swipe:
-          start: 80%, 31%
-          end: 20%, 31%
+- scrollUntilVisible:
+    element:
+      id: prompt-green_flag
 - tapOn:
     id: prompt-green_flag
+- scrollUntilVisible:
+    element:
+      id: starter-answer
 - tapOn:
     id: starter-answer
 - inputText: You know your neighbours by name.

@@ -1,11 +1,13 @@
 import { Redirect, useLocalSearchParams, useRouter } from 'expo-router';
 import { useEffect, useRef, useState } from 'react';
-import { ScrollView, StyleSheet, Text, View } from 'react-native';
+import { StyleSheet, Text, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { DsMotionPressable } from '@/components/ds/motion/DsMotionPressable';
 import { DsMotionView } from '@/components/ds/motion/DsMotionView';
 import { DsBackButton } from '@/components/ds/primitives/DsBackButton';
 import { DsPillButton } from '@/components/ds/primitives/DsPillButton';
+import { DsScreen } from '@/components/ds/primitives/DsScreen';
+import { useDsKeyboardTarget } from '@/components/ds/primitives/useDsKeyboard';
 import { DsLayout, DsSpace, DsTypography, getDsTheme } from '@/constants/design-system';
 import { AuthError, type AuthErrorCode } from '@/features/auth/components/auth-error';
 import { CodeField } from '@/features/auth/components/code-field';
@@ -29,6 +31,7 @@ export default function VerifyPhoneScreen() {
   const { t } = useTranslation();
   const insets = useSafeAreaInsets();
   const router = useRouter();
+  const formTarget = useDsKeyboardTarget();
   const params = useLocalSearchParams<{ phone?: string | string[] }>();
   const rawPhone = Array.isArray(params.phone) ? params.phone[0] : params.phone;
   const phone = rawPhone ? toE164BR(rawPhone) : null;
@@ -98,115 +101,118 @@ export default function VerifyPhoneScreen() {
   if (!phone) return <Redirect href="/register" />;
 
   return (
-    <View style={[styles.screen, { backgroundColor: ds.color.canvas }]}>
-      <ScrollView
-        contentContainerStyle={[
-          styles.content,
-          { paddingBottom: insets.bottom + DsSpace.xl, paddingTop: insets.top + DsSpace.sm },
-        ]}
-        keyboardShouldPersistTaps="handled"
-        showsVerticalScrollIndicator={false}
-      >
-        <View>
-          <DsBackButton
-            accessibilityLabel={t('auth.back')}
+    <DsScreen
+      scheme={scheme}
+      contentWidth="form"
+      withTopInset={false}
+      keyboardAware
+      keyboardDismissMode="on-drag"
+      testID="verify-phone-screen"
+      contentContainerStyle={[
+        styles.content,
+        { paddingBottom: insets.bottom + DsSpace.xl, paddingTop: insets.top + DsSpace.sm },
+      ]}
+      keyboardShouldPersistTaps="handled"
+      showsVerticalScrollIndicator={false}
+    >
+      <View>
+        <DsBackButton
+          accessibilityLabel={t('auth.back')}
+          onPress={goBackToRegister}
+          scheme={scheme}
+          testID="verify-back"
+        />
+
+        <Text style={[DsTypography.eyebrow, styles.step, { color: ds.color.accentText }]}>
+          {t('verify.step')}
+        </Text>
+
+        <Text
+          accessibilityRole="header"
+          style={[DsTypography.display, styles.title, { color: ds.color.textPrimary }]}
+        >
+          {t('verify.title')}
+        </Text>
+
+        <View style={styles.sentToRow}>
+          <Text style={[DsTypography.body, { color: ds.color.textSecondary }]}>
+            {t('verify.sent_to', { phone: formatBR(phone) })}
+          </Text>
+          <DsMotionPressable
+            accessibilityRole="link"
+            feedbackScale={0.985}
             onPress={goBackToRegister}
-            scheme={scheme}
-            testID="verify-back"
-          />
-
-          <Text style={[DsTypography.eyebrow, styles.step, { color: ds.color.accentText }]}>
-            {t('verify.step')}
-          </Text>
-
-          <Text
-            accessibilityRole="header"
-            style={[DsTypography.display, styles.title, { color: ds.color.textPrimary }]}
+            style={styles.edit}
+            testID="verify-edit"
           >
-            {t('verify.title')}
+            <Text style={[DsTypography.button, { color: ds.color.accentText }]}>
+              {t('verify.edit')}
+            </Text>
+          </DsMotionPressable>
+        </View>
+      </View>
+
+      <View ref={formTarget} collapsable={false} style={styles.form}>
+        <Text aria-hidden style={[DsTypography.button, { color: ds.color.textPrimary }]}>
+          {t('verify.code_label')}
+        </Text>
+        <CodeField
+          label={t('verify.code_label')}
+          onChangeText={handleChange}
+          scheme={scheme}
+          testID="verify-code-input"
+          value={code}
+        />
+
+        {errorCode ? (
+          <DsMotionView key={errorCode} testID="verify-error-motion" variant="reveal">
+            <AuthError code={errorCode} scheme={scheme} testID="verify-error" />
+          </DsMotionView>
+        ) : null}
+
+        <DsPillButton
+          contentColor={ds.color.onAccent}
+          disabled={code.length !== CODE_LENGTH}
+          label={t('verify.submit')}
+          loading={busy === 'verify'}
+          onPress={() => void confirm(code)}
+          scheme={scheme}
+          style={[
+            styles.submit,
+            code.length === CODE_LENGTH ? { backgroundColor: ds.color.accentPrimary } : null,
+          ]}
+          testID="verify-submit"
+          variant="primary"
+        />
+      </View>
+
+      <View style={styles.resend}>
+        {secondsLeft > 0 ? (
+          <Text
+            style={[DsTypography.body, styles.resendWait, { color: ds.color.textSecondary }]}
+            testID="verify-resend-countdown"
+          >
+            {t('verify.resend_in', { seconds: secondsLeft })}
           </Text>
-
-          <View style={styles.sentToRow}>
-            <Text style={[DsTypography.body, { color: ds.color.textSecondary }]}>
-              {t('verify.sent_to', { phone: formatBR(phone) })}
-            </Text>
-            <DsMotionPressable
-              accessibilityRole="link"
-              feedbackScale={0.985}
-              onPress={goBackToRegister}
-              style={styles.edit}
-              testID="verify-edit"
-            >
-              <Text style={[DsTypography.button, { color: ds.color.accentText }]}>
-                {t('verify.edit')}
-              </Text>
-            </DsMotionPressable>
-          </View>
-        </View>
-
-        <View style={styles.form}>
-          <CodeField
-            label={t('verify.code_label')}
-            onChangeText={handleChange}
-            scheme={scheme}
-            testID="verify-code-input"
-            value={code}
-          />
-
-          {errorCode ? (
-            <DsMotionView key={errorCode} testID="verify-error-motion" variant="reveal">
-              <AuthError code={errorCode} scheme={scheme} testID="verify-error" />
-            </DsMotionView>
-          ) : null}
-
+        ) : (
           <DsPillButton
-            contentColor={ds.color.onAccent}
-            disabled={code.length !== CODE_LENGTH}
-            label={t('verify.submit')}
-            loading={busy === 'verify'}
-            onPress={() => void confirm(code)}
+            label={t('verify.resend')}
+            loading={busy === 'resend'}
+            onPress={() => void handleResend()}
             scheme={scheme}
-            style={[
-              styles.submit,
-              code.length === CODE_LENGTH ? { backgroundColor: ds.color.accentPrimary } : null,
-            ]}
-            testID="verify-submit"
-            variant="primary"
+            size="sm"
+            style={styles.resendButton}
+            testID="verify-resend"
+            variant="ghost"
           />
-        </View>
-
-        <View style={styles.resend}>
-          {secondsLeft > 0 ? (
-            <Text
-              style={[DsTypography.body, styles.resendWait, { color: ds.color.textSecondary }]}
-              testID="verify-resend-countdown"
-            >
-              {t('verify.resend_in', { seconds: secondsLeft })}
-            </Text>
-          ) : (
-            <DsPillButton
-              label={t('verify.resend')}
-              loading={busy === 'resend'}
-              onPress={() => void handleResend()}
-              scheme={scheme}
-              size="sm"
-              style={styles.resendButton}
-              testID="verify-resend"
-              variant="ghost"
-            />
-          )}
-        </View>
-      </ScrollView>
-    </View>
+        )}
+      </View>
+    </DsScreen>
   );
 }
 
 const styles = StyleSheet.create({
-  screen: {
-    flex: 1,
-  },
   content: {
-    flexGrow: 1,
     paddingHorizontal: DsLayout.screenGutter,
   },
   step: {
@@ -226,15 +232,14 @@ const styles = StyleSheet.create({
   },
   form: {
     gap: DsSpace.sm,
-    marginTop: DsSpace.xl,
+    marginTop: DsSpace.sm,
   },
   submit: {
     minHeight: DsLayout.fieldHeight,
   },
   resend: {
     alignItems: 'center',
-    marginTop: 'auto',
-    paddingTop: DsSpace.xl,
+    marginTop: DsSpace.md,
   },
   resendWait: {
     textAlign: 'center',

@@ -70,6 +70,14 @@ afterEach(() => {
 });
 
 describe('VerifyPhoneScreen', () => {
+  it('shows the code length and allows drag dismissal', async () => {
+    await renderVerify();
+    expect(
+      screen.getByText(enUS['verify.code_label'], { includeHiddenElements: true }),
+    ).toBeOnTheScreen();
+    expect(screen.getByTestId('verify-phone-screen')).toHaveProp('keyboardDismissMode', 'on-drag');
+  });
+
   it('shows the step, title and the number the code went to', async () => {
     await renderVerify();
 

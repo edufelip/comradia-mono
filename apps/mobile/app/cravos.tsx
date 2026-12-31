@@ -65,6 +65,8 @@ export default function CravosWallet() {
   const level = levels[index];
   const next = levels[index + 1];
   const selectedBadge = achievements.find((badge) => badge.id === selected);
+  const badgeStatus = (badge?: (typeof achievements)[number]) =>
+    t(!badge ? 'gam.locked' : badge.status === 'unlocked' ? 'gam.earned' : 'gam.lapsed');
   const header = { color: theme.color.textPrimary };
   const sub = { color: theme.color.textSecondary };
   const closeAchievement = () => {
@@ -146,7 +148,7 @@ export default function CravosWallet() {
                   <DsMotionPressable
                     key={definition.id}
                     accessibilityRole="button"
-                    accessibilityLabel={BADGE_NAMES[definition.id]}
+                    accessibilityLabel={`${BADGE_NAMES[definition.id]}, ${badgeStatus(badge)}`}
                     onPress={() => {
                       setSelected(definition.id);
                       setReplay(false);
@@ -167,6 +169,9 @@ export default function CravosWallet() {
                     />
                     <Text style={[DsTypography.caption, header, { textAlign: 'center' }]}>
                       {BADGE_NAMES[definition.id]}
+                    </Text>
+                    <Text style={[DsTypography.caption, sub, { textAlign: 'center' }]}>
+                      {badgeStatus(badge)}
                     </Text>
                   </DsMotionPressable>
                 );
@@ -261,15 +266,7 @@ export default function CravosWallet() {
               icon="local-florist"
               locked={selectedBadge?.status !== 'unlocked'}
             />
-            <Text style={[DsTypography.body, sub]}>
-              {t(
-                selectedBadge === undefined
-                  ? 'gam.locked'
-                  : selectedBadge.status === 'unlocked'
-                    ? 'gam.earned'
-                    : 'gam.lapsed',
-              )}
-            </Text>
+            <Text style={[DsTypography.body, sub]}>{badgeStatus(selectedBadge)}</Text>
             {selectedBadge?.status === 'unlocked' && selected !== null ? (
               <DsPillButton
                 label={t('gam.replay')}

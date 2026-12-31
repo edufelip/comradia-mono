@@ -116,6 +116,17 @@ describe('SafetyScreen', () => {
     expect(screen.getByText('10/500')).toBeOnTheScreen();
   });
 
+  it('locks the displayed details while sending a report', async () => {
+    signIn();
+    openFromProfile(MAYA);
+    jest.spyOn(fakeBackend.backend, 'reportUser').mockReturnValueOnce(new Promise(() => undefined));
+    await render(<SafetyScreen />);
+    expect(screen.getByText(enUS['safety.report.details_label'])).toBeOnTheScreen();
+    await fireEvent.press(screen.getByTestId('report-reason-spam'));
+    await fireEvent.press(screen.getByTestId('report-submit'));
+    expect(screen.getByTestId('report-details')).toHaveProp('editable', false);
+  });
+
   it('reports from the profile context and drops the person from the deck', async () => {
     signIn();
     openFromProfile(MAYA, LUCAS);

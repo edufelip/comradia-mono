@@ -15,7 +15,7 @@ import { DsCard } from '@/components/ds/primitives/DsCard';
 import { DsEmptyState } from '@/components/ds/primitives/DsEmptyState';
 import { DsPillButton } from '@/components/ds/primitives/DsPillButton';
 import { DsScreen } from '@/components/ds/primitives/DsScreen';
-import { DsRadius, DsSpace, DsTypography, getDsTheme } from '@/constants/design-system';
+import { DsLayout, DsRadius, DsSpace, DsTypography, getDsTheme } from '@/constants/design-system';
 import { useSessionStore } from '@/features/auth/session-store';
 import {
   DEFAULT_DISCOVERY_FILTERS,
@@ -57,6 +57,7 @@ export default function DiscoverScreen() {
   const pass = useDiscoveryStore((state) => state.pass);
   const [heldCandidate, setHeldCandidate] = useState<DiscoveryProfile | null>(null);
   const [actionPending, setActionPending] = useState(false);
+  const [failedId, setFailedId] = useState<string | null>(null);
   const focusedRef = useRef(isFocused);
   const actionEpoch = useRef(0);
   const actionInFlight = useRef(false);
@@ -93,6 +94,7 @@ export default function DiscoverScreen() {
     setActionPending(false);
     cancelAnimation(cardProgress);
     cardProgress.value = 1;
+    setFailedId(null);
     setFilterState({ uid, filters: { ...DEFAULT_DISCOVERY_FILTERS } });
     setFiltersOpen(false);
   }, [cardProgress, uid]);
@@ -136,11 +138,13 @@ export default function DiscoverScreen() {
     if (!uid || actionInFlight.current) return;
     actionInFlight.current = true;
     const epoch = ++actionEpoch.current;
+    setFailedId(null);
     setActionPending(true);
     setHeldCandidate(candidate);
     const result = await like(backend, uid, candidate.id);
     if (!isCurrentAction(epoch, uid)) return;
     if (!result) {
+      setFailedId(candidate.id);
       restoreUnconfirmedSwipe();
       return;
     }
@@ -156,6 +160,7 @@ export default function DiscoverScreen() {
     if (!uid || actionInFlight.current) return;
     actionInFlight.current = true;
     const epoch = ++actionEpoch.current;
+    setFailedId(null);
     setActionPending(true);
     setHeldCandidate(candidate);
     await pass(backend, uid, candidate.id);
@@ -163,6 +168,7 @@ export default function DiscoverScreen() {
     // The store restores a failed pass before its promise settles. Keep the visible card in
     // place on failure; only confirm the transition after it is absent from the deck.
     if (useDiscoveryStore.getState().candidates.some((person) => person.id === candidate.id)) {
+      setFailedId(candidate.id);
       restoreUnconfirmedSwipe();
       return;
     }
@@ -176,6 +182,7 @@ export default function DiscoverScreen() {
     if (actionInFlight.current) return;
     cancelAnimation(cardProgress);
     cardProgress.value = 1;
+    setFailedId(null);
     setFilterState({ uid, filters: next });
     setFiltersOpen(false);
   };
@@ -186,6 +193,7 @@ export default function DiscoverScreen() {
 
   return (
     <DsScreen
+      key={filtersOpen ? 'filters' : displayedCandidate?.id}
       keyboardAware={filtersOpen}
       keyboardDismissMode="on-drag"
       contentContainerStyle={styles.container}
@@ -204,14 +212,16 @@ export default function DiscoverScreen() {
         </Text>
       </View>
 
-      <DsPillButton
-        disabled={actionPending}
-        label={t('discover.filters.title')}
-        onPress={() => setFiltersOpen((open) => !open)}
-        scheme={scheme}
-        testID="discover-filters-open"
-        variant="outline"
-      />
+      {!filtersOpen && (
+        <DsPillButton
+          disabled={actionPending}
+          label={t('discover.filters.title')}
+          onPress={() => setFiltersOpen(true)}
+          scheme={scheme}
+          testID="discover-filters-open"
+          variant="outline"
+        />
+      )}
       {filtersOpen ? (
         <DiscoveryFilterPanel
           key={uid}
@@ -224,7 +234,7 @@ export default function DiscoverScreen() {
         />
       ) : null}
 
-      {isLoading ? (
+      {filtersOpen ? null : isLoading ? (
         <DsCard scheme={scheme} style={styles.card}>
           <Text style={[DsTypography.body, { color: ds.color.textSecondary }]}>
             {t('discover.loading')}
@@ -320,6 +330,15 @@ export default function DiscoverScreen() {
               </Text>
             </View>
 
+            {failedId === displayedCandidate.id ? (
+              <Text
+                accessibilityRole="alert"
+                accessibilityLiveRegion="polite"
+                style={[DsTypography.body, { color: ds.color.danger }]}
+              >
+                {t('discover.choice_error')}
+              </Text>
+            ) : null}
             <View style={styles.actionsRow}>
               <View style={styles.actionItem}>
                 <DsPillButton
@@ -425,6 +444,8 @@ const styles = StyleSheet.create({
   },
   reportLink: {
     alignSelf: 'center',
+    minHeight: DsLayout.minTouchTarget,
+    justifyContent: 'center',
     paddingVertical: DsSpace.xxs,
   },
 });

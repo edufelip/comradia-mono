@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import { it } from 'node:test';
-import { editedSection, earningPreview, hasUnsavedChanges } from '../src/editor.ts';
+import { editedSection, earningPreview, hasUnsavedChanges, simulationInput } from '../src/editor.ts';
 
 const draft = { version: 2, status: 'draft', earnRules: [
   { id: 'start', event: 'conversation.started', award: { amount: 30 }, caps: { perDay: 3 } },
@@ -27,4 +27,12 @@ it('detects unsaved changes across sections while allowing whitespace changes', 
   assert.equal(hasUnsavedChanges(draft, editedSection(draft, 'quests', '[ ]')), false);
   const edited = editedSection(draft, 'quests', '[{"id":"new"}]');
   assert.equal(hasUnsavedChanges(draft, editedSection(edited, 'earnRules', JSON.stringify(draft.earnRules))), true);
+});
+
+it('keeps simulation results tied to the exact version and valid editor contents', () => {
+  const key = simulationInput('a', draft);
+  assert.equal(simulationInput('a', { ...draft }), key);
+  assert.notEqual(simulationInput('b', draft), key);
+  assert.notEqual(simulationInput('a', { ...draft, quests: [{}] }), key);
+  assert.equal(simulationInput('a', null), null);
 });

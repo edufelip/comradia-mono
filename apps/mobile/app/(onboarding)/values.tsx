@@ -76,6 +76,16 @@ export default function ValuesScreen() {
         ))}
       </View>
 
+      {atMax ? (
+        <Text
+          accessibilityLiveRegion="polite"
+          style={[DsTypography.body, styles.limit, { color: ds.color.textSecondary }]}
+          testID="values-limit"
+        >
+          {t('onboarding.values.limit')}
+        </Text>
+      ) : null}
+
       <OnboardingStepper
         decreaseLabel={t('onboarding.values.weight_decrease')}
         hint={t('onboarding.values.weight_hint')}
@@ -95,6 +105,7 @@ const styles = StyleSheet.create({
     alignItems: 'flex-end',
     marginTop: DsSpace.sm,
   },
+  limit: { marginTop: DsSpace.sm },
   cloud: {
     flexDirection: 'row',
     flexWrap: 'wrap',

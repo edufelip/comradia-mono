@@ -2,6 +2,7 @@ import {
   createContext,
   useCallback,
   useContext,
+  useEffect,
   useMemo,
   useState,
   type ReactNode,
@@ -27,14 +28,15 @@ export function LocaleProvider({ children }: { children: ReactNode }) {
     resolveLocale(getDeviceLocale()),
   );
 
+  useEffect(() => {
+    if (typeof document !== 'undefined') document.documentElement.lang = activeLocale;
+  }, [activeLocale]);
+
   const setActiveLocale = useCallback(async (locale: SupportedLocale) => {
     setActiveLocaleState(locale);
   }, []);
 
-  const value = useMemo(
-    () => ({ activeLocale, setActiveLocale }),
-    [activeLocale, setActiveLocale],
-  );
+  const value = useMemo(() => ({ activeLocale, setActiveLocale }), [activeLocale, setActiveLocale]);
 
   return <LocaleContext.Provider value={value}>{children}</LocaleContext.Provider>;
 }

@@ -3,9 +3,10 @@ import { GeistMono_500Medium } from '@expo-google-fonts/geist-mono';
 import { DarkTheme, DefaultTheme, ThemeProvider } from '@react-navigation/native';
 import { useFonts } from 'expo-font';
 import { Stack } from 'expo-router';
+import Head from 'expo-router/head';
 import { StatusBar } from 'expo-status-bar';
 import { useEffect, useState } from 'react';
-import { ActivityIndicator, View } from 'react-native';
+import { ActivityIndicator, Platform, View } from 'react-native';
 import { useReducedMotion } from 'react-native-reanimated';
 import { getDsTheme } from '@/constants/design-system';
 import { DS_MOTION } from '@/constants/motion';
@@ -22,6 +23,11 @@ import { LocaleProvider } from '@/localization/locale-context';
 export default function RootLayout() {
   return (
     <LocaleProvider>
+      {Platform.OS === 'web' && (
+        <Head>
+          <title>Comradia</title>
+        </Head>
+      )}
       <GamificationProvider>
         <RootLayoutContent />
       </GamificationProvider>

@@ -22,7 +22,7 @@ export function BadgeMoment({
   const { achievementId, achievementTier, levelId } = celebration;
   const name = achievementId ? BADGE_NAMES[achievementId] : levelId ? LEVEL_NAMES[levelId] : '';
   return (
-    <View style={{ flex: 1, justifyContent: 'center', alignItems: 'center', gap: DsSpace.lg }}>
+    <View style={{ flexGrow: 1, justifyContent: 'center', alignItems: 'center', gap: DsSpace.lg }}>
       <DsConfetti scheme={scheme} />
       <DsMotionView variant="reveal">
         <DsMedal
@@ -37,7 +37,7 @@ export function BadgeMoment({
       </Text>
       <Text
         accessibilityRole="header"
-        style={[DsTypography.heading, { color: theme.color.textPrimary }]}
+        style={[DsTypography.heading, { color: theme.color.textPrimary, textAlign: 'center' }]}
       >
         {name}
       </Text>

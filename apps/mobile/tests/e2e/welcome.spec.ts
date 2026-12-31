@@ -12,6 +12,8 @@ test.describe('welcome', () => {
     await gotoApp(page);
 
     await expectWelcomeScreen(page);
+    await expect(page).toHaveTitle('Comradia');
+    await expect(page.locator('head title')).toHaveCount(1);
     await expect(page.getByText('SÃO PAULO · 23.55°S 46.63°W')).toBeVisible();
     await expect(page.getByText(/°C|214 first dates|12\.4k people/)).toHaveCount(0);
     await expect(page.getByText('Where to meet')).toBeVisible();
@@ -98,6 +100,7 @@ test.describe('welcome', () => {
     test('shows the Portuguese welcome copy', async ({ page }) => {
       await gotoApp(page);
 
+      await expect(page.locator('html')).toHaveAttribute('lang', 'pt-BR');
       await expect(page.getByTestId('welcome-cta-start')).toHaveText('Encontre sua pessoa →');
       await expect(page.getByRole('button', { name: 'Já tenho uma conta' })).toBeVisible();
       await expect(page.getByText('Onde se encontrar')).toBeVisible();

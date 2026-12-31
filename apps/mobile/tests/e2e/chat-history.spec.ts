@@ -59,11 +59,12 @@ test('loading earlier history preserves the current chat position', async ({ pag
   await expect(anchor).toBeInViewport();
   await expect(newest).not.toBeInViewport();
 
-  // The live query replaces one single-line message with another at its page limit.
+  // The live window slides, but previously loaded history must stay contiguous.
   const viewport = page.getByTestId('chat-messages');
   const height = await viewport.evaluate((view) => view.scrollHeight);
   await seedMessage(matchId, other, 'A new message');
-  await expect(anchor).toHaveCount(0);
-  await expect.poll(() => viewport.evaluate((view) => view.scrollHeight)).toBe(height);
+  await expect(anchor).toHaveCount(1);
+  await expect(oldest).toHaveCount(1);
+  await expect.poll(() => viewport.evaluate((view) => view.scrollHeight)).toBeGreaterThan(height);
   await expect(page.getByText('A new message')).toBeInViewport();
 });

@@ -8,7 +8,7 @@ import { DsCard } from '@/components/ds/primitives/DsCard';
 import { DsEmptyState } from '@/components/ds/primitives/DsEmptyState';
 import { DsPillButton } from '@/components/ds/primitives/DsPillButton';
 import { DsScreen } from '@/components/ds/primitives/DsScreen';
-import { DsRadius, DsSpace, DsTypography, getDsTheme } from '@/constants/design-system';
+import { DsSpace, DsTypography, getDsTheme } from '@/constants/design-system';
 import { useSessionStore } from '@/features/auth/session-store';
 import { useGamification } from '@/features/gamification/provider';
 import { StreakCard } from '@/features/gamification/StreakCard';
@@ -38,8 +38,9 @@ export default function MatchesScreen() {
   const isFocused = useIsFocused();
   const uid = useSessionStore((state) => state.user?.uid);
   const myValues = useSessionStore((state) => state.profile?.values);
-  const { status, matches, retry } = useMatches(backend, uid);
-  const { blockedUids } = useBlockedUids(backend, uid);
+  const { status: matchStatus, matches, retry } = useMatches(backend, uid);
+  const { blockedUids, blockStatus, refresh } = useBlockedUids(backend, uid);
+  const status = blockStatus === 'ready' ? matchStatus : blockStatus;
   const [animatedMatchIds, setAnimatedMatchIds] = useState<Set<string>>(() => new Set());
   const matchSnapshot = useRef<{ key: string; initialized: boolean; ids: Set<string> }>({
     key: uid ?? '',
@@ -119,12 +120,6 @@ export default function MatchesScreen() {
         </Text>
       </View>
 
-      {rating ? (
-        <RatingBanner scheme={scheme} rating={rating} />
-      ) : (
-        member?.streak && <StreakCard scheme={scheme} streak={member.streak} />
-      )}
-
       {isLoading ? (
         <DsCard scheme={scheme}>
           <Text style={[DsTypography.body, { color: ds.color.textSecondary }]}>
@@ -142,7 +137,10 @@ export default function MatchesScreen() {
           </Text>
           <DsPillButton
             label={t('matches.retry')}
-            onPress={retry}
+            onPress={() => {
+              if (blockStatus === 'error') void refresh();
+              retry();
+            }}
             scheme={scheme}
             testID="matches-retry"
             variant="primary"
@@ -178,6 +176,11 @@ export default function MatchesScreen() {
           );
         })
       )}
+      {rating ? (
+        <RatingBanner scheme={scheme} rating={rating} />
+      ) : (
+        member?.streak && <StreakCard scheme={scheme} streak={member.streak} />
+      )}
     </DsScreen>
   );
 }
@@ -194,9 +197,13 @@ function MatchRow({ animate, match, onPress, scheme, shared }: MatchRowProps) {
   const ds = getDsTheme(scheme);
   const { t } = useTranslation();
 
+  const common = shared
+    ? t('matches.shared', { value: t(`onboarding.values.${shared}`) })
+    : undefined;
   const row = (
     <DsMotionPressable
       accessibilityLabel={t('matches.open_chat', { name: match.other.displayName })}
+      accessibilityHint={common}
       accessibilityRole="button"
       onPress={onPress}
       testID={`match-row-${match.id}`}
@@ -218,15 +225,13 @@ function MatchRow({ animate, match, onPress, scheme, shared }: MatchRowProps) {
             <Text style={[DsTypography.caption, { color: ds.color.accentText }]}>
               {t(`onboarding.vibe.${match.other.vibe}`)}
             </Text>
+            {common ? (
+              <Text style={[DsTypography.caption, { color: ds.color.textSecondary }]}>
+                {common}
+              </Text>
+            ) : null}
           </View>
         </View>
-        {shared ? (
-          <View style={[styles.valueChip, { backgroundColor: ds.color.surfaceMuted }]}>
-            <Text style={[DsTypography.caption, { color: ds.color.textSecondary }]}>
-              {t('matches.shared', { value: t(`onboarding.values.${shared}`) })}
-            </Text>
-          </View>
-        ) : null}
       </DsCard>
     </DsMotionPressable>
   );
@@ -260,11 +265,5 @@ const styles = StyleSheet.create({
     flex: 1,
     gap: DsSpace.xxs,
     minWidth: 0,
-  },
-  valueChip: {
-    alignSelf: 'flex-start',
-    borderRadius: DsRadius.sm,
-    paddingHorizontal: DsSpace.sm,
-    paddingVertical: DsSpace.xxs,
   },
 });

@@ -18,16 +18,16 @@ type OnboardingScreenProps = {
   step: number;
   onBack?: () => void;
   title: string;
-  lede: string;
+  lede?: string;
   children: ReactNode;
-  /** Docked at the bottom of the screen, like the welcome CTAs. */
+  /** Bottom-aligned when the content fits. */
   footer: ReactNode;
   testID?: string;
 };
 
 /**
  * Shared shell for S2–S4: scrolled content with the step header, title and lede,
- * then the CTA pinned to the bottom edge above the safe area. Keyboard-aware so
+ * then the CTA at the end of the scroll content above the safe area. Keyboard-aware so
  * the birthday and answer fields stay visible while typing.
  */
 export function OnboardingScreen({
@@ -75,9 +75,11 @@ export function OnboardingScreen({
         >
           {title}
         </Text>
-        <Text style={[DsTypography.body, styles.lede, { color: ds.color.textSecondary }]}>
-          {lede}
-        </Text>
+        {lede ? (
+          <Text style={[DsTypography.body, styles.lede, { color: ds.color.textSecondary }]}>
+            {lede}
+          </Text>
+        ) : null}
         {children}
       </View>
 

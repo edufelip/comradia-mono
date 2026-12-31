@@ -98,6 +98,12 @@ afterEach(() => {
 });
 
 describe('RegisterScreen', () => {
+  it('exposes the mode toggle as a link and allows drag dismissal', async () => {
+    await renderRegister();
+    expect(screen.getByRole('link', { name: enUS['auth.switch_to_login'] })).toBeOnTheScreen();
+    expect(screen.getByTestId('register-screen')).toHaveProp('keyboardDismissMode', 'on-drag');
+  });
+
   it('renders the sign-up copy with every entry point', async () => {
     await renderRegister();
 
@@ -147,9 +153,11 @@ describe('RegisterScreen', () => {
     expect(screen.getByTestId('register-send-code')).toBeDisabled();
 
     await type('register-phone-input', '1198765');
+    expect(screen.getByText(enUS['auth.phone_hint'])).toBeOnTheScreen();
     expect(screen.getByTestId('register-send-code')).toBeDisabled();
 
     await type('register-phone-input', '11987654321');
+    expect(screen.queryByText(enUS['auth.phone_hint'])).toBeNull();
     expect(screen.getByTestId('register-send-code')).toBeEnabled();
     expect(fakeBackend.callsTo('startPhoneSignIn')).toHaveLength(0);
   });

@@ -137,7 +137,15 @@ export function DsSheet({
   const maxHeight = Math.max(0, windowHeight * MAX_HEIGHT_RATIO - keyboardOverlap);
 
   return (
-    <Modal animationType="none" onRequestClose={onClose} statusBarTranslucent transparent visible>
+    <Modal
+      accessibilityLabel={title}
+      testID={testID ? `${testID}-modal` : undefined}
+      animationType="none"
+      onRequestClose={onClose}
+      statusBarTranslucent
+      transparent
+      visible
+    >
       <View
         ref={overlayRef}
         collapsable={false}
@@ -162,10 +170,11 @@ export function DsSheet({
           testID={testID ? `${testID}-scrim` : undefined}
         />
         <Animated.View
-          accessibilityLabel={title}
-          accessibilityViewIsModal
-          aria-modal
-          role="dialog"
+          // React Native Web already renders the outer Modal as a named dialog.
+          accessibilityLabel={Platform.OS === 'web' ? undefined : title}
+          accessibilityViewIsModal={Platform.OS === 'web' ? undefined : true}
+          aria-modal={Platform.OS === 'web' ? undefined : true}
+          role={Platform.OS === 'web' ? undefined : 'dialog'}
           style={[
             styles.sheet,
             DsShadow.floating,

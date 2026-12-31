@@ -21,7 +21,7 @@ jest.mock('expo-router', () => {
     // Stand-in for `useFocusEffect`: runs on mount and whenever the callback changes,
     // which is what the real hook does when the screen regains focus.
     useFocusEffect: (callback: () => void) => {
-      mockFocusEffects.push(callback);
+      if (!mockFocusEffects.includes(callback)) mockFocusEffects.push(callback);
       useEffect(callback, [callback]);
     },
     useRouter: () => ({
@@ -117,6 +117,7 @@ describe('MatchesScreen', () => {
     const row = await screen.findByTestId(`match-row-${matchId}`);
     expect(screen.queryByTestId(`match-row-motion-${matchId}`)).not.toBeOnTheScreen();
     expect(row).toHaveAccessibleName('Open chat with Maya');
+    expect(row).toHaveProp('accessibilityHint', 'You both care about Bookshops & coffee');
     expect(screen.getByText('Maya, 28')).toBeOnTheScreen();
     expect(screen.getByText('Outdoorsy')).toBeOnTheScreen();
     expect(screen.getByText('You both care about Bookshops & coffee')).toBeOnTheScreen();
@@ -326,6 +327,19 @@ describe('MatchesScreen', () => {
     expect(fakeBackend.callsTo('listBlockedUids')).toEqual([
       { method: 'listBlockedUids', args: [TEST_USER.uid] },
     ]);
+  });
+
+  it('hides cards until the blocked list is verified and can retry a failed read', async () => {
+    signIn();
+    seedProfiles(MAYA);
+    const id = matchIdFor(TEST_USER.uid, MAYA.id);
+    fakeBackend.state.matches.set(id, 1);
+    fakeBackend.state.failNext.set('listBlockedUids', 'network');
+    await render(<MatchesScreen />);
+    await screen.findByTestId('matches-error');
+    expect(screen.queryByTestId(`match-row-${id}`)).toBeNull();
+    await fireEvent.press(screen.getByTestId('matches-retry'));
+    expect(await screen.findByTestId(`match-row-${id}`)).toBeOnTheScreen();
   });
 
   it('shows the empty state when my only match is blocked', async () => {

@@ -123,6 +123,7 @@ describe('DiscoverScreen', () => {
     await render(<DiscoverScreen />);
     await screen.findByText('Maya, 28');
     await fireEvent.press(screen.getByTestId('discover-filters-open'));
+    expect(screen.queryByTestId('discover-like')).toBeNull();
     await fireEvent.changeText(screen.getByTestId('discover-filter-min-age'), '40');
     await fireEvent.changeText(screen.getByTestId('discover-filter-max-age'), '20');
     await fireEvent.press(screen.getByTestId('discover-filters-apply'));
@@ -421,12 +422,14 @@ describe('DiscoverScreen', () => {
     await render(<DiscoverScreen />);
     await fireEvent.press(await screen.findByTestId('discover-like'));
 
-    await waitFor(() => expect(screen.getByText('Maya, 28')).toBeOnTheScreen());
+    expect(await screen.findByRole('alert')).toHaveTextContent(enUS['discover.choice_error']);
     expect(screen.getByText('Maya, 28')).toBeOnTheScreen();
     expect(useDiscoveryStore.getState().candidates[0].id).toBe('p-maya');
     expect(mockPush).not.toHaveBeenCalled();
     expect(fakeBackend.callsTo('like')).toHaveLength(1);
     expect(timing).not.toHaveBeenCalled();
+    await fireEvent.press(screen.getByTestId('discover-like'));
+    expect(screen.queryByRole('alert')).toBeNull();
   });
 
   it('puts the card back on top when the pass cannot be saved', async () => {
@@ -437,7 +440,7 @@ describe('DiscoverScreen', () => {
     await render(<DiscoverScreen />);
     await fireEvent.press(await screen.findByTestId('discover-pass'));
 
-    await waitFor(() => expect(screen.getByText('Maya, 28')).toBeOnTheScreen());
+    expect(await screen.findByRole('alert')).toHaveTextContent(enUS['discover.choice_error']);
     expect(screen.getByText('Maya, 28')).toBeOnTheScreen();
     expect(fakeBackend.callsTo('recordSwipe')).toHaveLength(1);
   });

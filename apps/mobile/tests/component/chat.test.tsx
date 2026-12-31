@@ -23,7 +23,7 @@ jest.mock('expo-router', () => {
     // Stand-in for `useFocusEffect`: runs on mount and whenever the callback changes,
     // which is what the real hook does when the screen regains focus.
     useFocusEffect: (callback: () => void) => {
-      mockFocusEffects.push(callback);
+      if (!mockFocusEffects.includes(callback)) mockFocusEffects.push(callback);
       useEffect(callback, [callback]);
     },
     useLocalSearchParams: () => mockParams,
@@ -89,6 +89,30 @@ describe('ChatScreen', () => {
     expect(screen.getByTestId('chat-screen')).toBeOnTheScreen();
     expect(screen.getByText(enUS['chat.loading'])).toBeOnTheScreen();
     expect(screen.queryByTestId('chat-input')).not.toBeOnTheScreen();
+  });
+
+  it('offers retry for a stalled first snapshot and recovers on a late delivery', async () => {
+    jest.useFakeTimers();
+    try {
+      signIn();
+      await seedMatch();
+      let deliver: ((list: ChatMessage[]) => void) | undefined;
+      jest.spyOn(fakeBackend.backend, 'onMessages').mockImplementationOnce((_, listener) => {
+        deliver = listener;
+        return () => {};
+      });
+      await render(<ChatScreen />);
+      await act(() => {
+        jest.advanceTimersByTime(10000);
+      });
+      expect(screen.getByTestId('chat-retry')).toBeOnTheScreen();
+      expect(screen.queryByText('Maya')).toBeNull();
+      expect(screen.queryByTestId('chat-photo')).toBeNull();
+      await act(() => deliver?.([]));
+      expect(screen.getByTestId('chat-input')).toBeOnTheScreen();
+    } finally {
+      jest.useRealTimers();
+    }
   });
 
   it('explains a conversation it cannot find', async () => {
@@ -191,6 +215,9 @@ describe('ChatScreen', () => {
 
     expect(await screen.findByText('History 1')).toBeOnTheScreen();
     expect(screen.getByTestId('chat-message-history-205')).toBeOnTheScreen();
+    expect(screen.queryByTestId('chat-load-earlier')).toBeNull();
+    await act(() => fakeBackend.receiveMessage(matchId, MAYA.id, 'New message'));
+    expect(screen.getByText('History 6')).toBeOnTheScreen();
     expect(fakeBackend.callsTo('loadOlderMessages')).toEqual([
       { method: 'loadOlderMessages', args: [matchId, 'history-6', 200] },
     ]);
@@ -302,6 +329,35 @@ describe('ChatScreen', () => {
     expect(messages.getByText('Hello')).toBeOnTheScreen();
     expect(messages.queryByTestId('chat-input')).not.toBeOnTheScreen();
     expect(messages.queryByTestId('chat-send')).not.toBeOnTheScreen();
+  });
+
+  it('starts with a blank draft after switching conversations', async () => {
+    signIn();
+    await seedMatch();
+    const view = await render(<ChatScreen />);
+    await fireEvent.changeText(await screen.findByTestId('chat-input'), 'Only for Maya');
+    const otherId = 'another';
+    fakeBackend.state.profiles.set(otherId, { ...MAYA, displayName: 'Alex' });
+    const id = matchIdFor(TEST_USER.uid, otherId);
+    fakeBackend.state.matches.set(id, 2);
+    mockParams = { id };
+    await view.rerender(<ChatScreen />);
+    await screen.findByText('Alex');
+    expect(textOf('chat-input')).toBe('');
+    expect(screen.getByTestId('chat-send')).toBeDisabled();
+  });
+
+  it('keeps the next draft when the previous send finishes', async () => {
+    signIn();
+    await seedMatch();
+    const pending = Promise.withResolvers<void>();
+    jest.spyOn(fakeBackend.backend, 'sendMessage').mockReturnValueOnce(pending.promise);
+    await render(<ChatScreen />);
+    await fireEvent.changeText(await screen.findByTestId('chat-input'), 'First');
+    await fireEvent.press(screen.getByTestId('chat-send'));
+    await fireEvent.changeText(screen.getByTestId('chat-input'), 'Second');
+    await act(async () => pending.resolve());
+    expect(textOf('chat-input')).toBe('Second');
   });
 
   it('sends a message and clears the composer', async () => {
@@ -498,6 +554,35 @@ describe('ChatScreen', () => {
     expect(screen.getByText('28 · Outdoorsy')).toBeOnTheScreen();
     expect(screen.getByTestId('chat-input')).toBeOnTheScreen();
     expect(screen.queryByTestId('chat-closed')).not.toBeOnTheScreen();
+  });
+
+  it('removes cached identity on a failed refresh and restores an unsent draft after recovery', async () => {
+    signIn();
+    await seedMatch();
+    await render(<ChatScreen />);
+    await fireEvent.changeText(await screen.findByTestId('chat-input'), 'Still composing');
+    fakeBackend.state.failNext.set('getMatch', 'network');
+    await act(() => {
+      mockFocusEffects.forEach((effect) => effect());
+    });
+    await screen.findByTestId('chat-load-error');
+    expect(screen.queryByText('Maya')).toBeNull();
+    expect(screen.queryByTestId('chat-photo')).toBeNull();
+    await fireEvent.press(screen.getByTestId('chat-retry'));
+    await screen.findByTestId('chat-input');
+    expect(textOf('chat-input')).toBe('Still composing');
+  });
+
+  it('does not reveal a card or accept a draft when block lookup fails, and allows retry', async () => {
+    signIn();
+    await seedMatch();
+    fakeBackend.state.failNext.set('listBlockedUids', 'network');
+    await render(<ChatScreen />);
+    await screen.findByTestId('chat-load-error');
+    expect(screen.queryByText('Maya')).toBeNull();
+    expect(screen.queryByTestId('chat-input')).toBeNull();
+    await fireEvent.press(screen.getByTestId('chat-retry'));
+    expect(await screen.findByTestId('chat-input')).toBeOnTheScreen();
   });
 
   it('keeps the composer when nobody is blocked', async () => {

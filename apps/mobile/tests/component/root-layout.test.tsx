@@ -93,6 +93,7 @@ describe('RootLayout session routing', () => {
 
     expect(await screen.findByTestId('session-error')).toBeOnTheScreen();
     expect(screen.getByText(enUS['session.error.title'])).toBeOnTheScreen();
+    expect(screen.getByRole('alert')).toHaveTextContent(enUS['session.error.body']);
   });
 
   it('recovers from a failed profile read through Retry', async () => {

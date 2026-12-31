@@ -12,26 +12,38 @@ export type BlockedBackend = Pick<Backend, 'listBlockedUids'>;
  * shows up in Matches and Chat without a reload.
  */
 export function useBlockedUids(backend: BlockedBackend, uid: string | undefined) {
-  const [blockedUids, setBlockedUids] = useState<string[]>([]);
-  const inFlight = useRef(false);
+  const [result, setResult] = useState<{
+    uid: string;
+    ids: string[] | null;
+  } | null>(null);
+  const request = useRef(0);
 
   const refresh = useCallback(async () => {
-    if (!uid || inFlight.current) return;
-    inFlight.current = true;
+    if (!uid) return;
+    const current = ++request.current;
+    setResult(null);
     try {
-      setBlockedUids(await backend.listBlockedUids(uid));
+      const ids = await backend.listBlockedUids(uid);
+      if (current === request.current) setResult({ uid, ids });
     } catch {
-      // Keep the list we already have: a failed read must not un-hide anyone.
-    } finally {
-      inFlight.current = false;
+      // A failed read is not an empty block list. Do not show unverified cards.
+      if (current === request.current) setResult({ uid, ids: null });
     }
   }, [backend, uid]);
 
   useFocusEffect(
     useCallback(() => {
       void refresh();
+      return () => {
+        request.current += 1;
+      };
     }, [refresh]),
   );
 
-  return { blockedUids, refresh };
+  const ids = result?.uid === uid ? result?.ids : undefined;
+  return {
+    blockedUids: ids ?? [],
+    blockStatus: ids === undefined ? 'loading' : ids === null ? 'error' : 'ready',
+    refresh,
+  };
 }

@@ -23,6 +23,10 @@ jest.mock('@/localization', () => ({
 it('opens and dismisses the draft without navigating away', async () => {
   await render(<LegalDrafts scheme="dark" />);
   await fireEvent.press(screen.getByTestId('draft-terms'));
+  expect(screen.getByTestId('legal-sheet-modal')).toHaveProp(
+    'accessibilityLabel',
+    'auth.terms_link',
+  );
   expect(screen.getByText('Draft terms')).toBeOnTheScreen();
   await fireEvent.press(screen.getByTestId('legal-sheet-close'));
   expect(screen.queryByText('Draft terms')).toBeNull();
@@ -33,6 +37,10 @@ it('shows the Portuguese policy alone at consent', async () => {
   await render(<LegalDrafts scheme="light" privacyOnly />);
   expect(screen.queryByTestId('draft-terms')).toBeNull();
   await fireEvent.press(screen.getByTestId('draft-privacy'));
+  expect(screen.getByTestId('legal-sheet-modal')).toHaveProp(
+    'accessibilityLabel',
+    'onboarding.consent.privacy_link',
+  );
   expect(screen.getByText('Política em revisão')).toBeOnTheScreen();
 });
 

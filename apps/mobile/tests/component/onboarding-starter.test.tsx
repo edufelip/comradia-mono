@@ -258,6 +258,33 @@ describe('StarterScreen (S4)', () => {
     expect(useSessionStore.getState().profile?.photoPath).toBeNull();
   });
 
+  it('locks the submitted answers until a failed save can be retried', async () => {
+    seedDraft({ promptAnswer: 'Sunday lunch' });
+    await renderStarter();
+    let fail!: () => void;
+    const save = jest.spyOn(fakeBackend.backend, 'saveOnboarding').mockImplementationOnce(
+      () =>
+        new Promise((_, reject) => {
+          fail = () => reject(new Error('offline'));
+        }),
+    );
+    try {
+      await press('starter-finish');
+      expect(screen.getByTestId('prompt-green_flag')).toBeDisabled();
+      expect(screen.getByTestId('starter-answer')).toHaveProp('editable', false);
+      expect(screen.getByTestId('starter-consent-toggle')).toBeDisabled();
+      expect(screen.queryByTestId('onboarding-back')).toBeNull();
+      await act(() => fail());
+      expect(screen.getByTestId('starter-answer')).toHaveProp('editable', true);
+      expect(screen.getByTestId('starter-consent-toggle')).toBeEnabled();
+      expect(screen.getByTestId('onboarding-back')).toBeOnTheScreen();
+      await press('prompt-green_flag');
+      expect(store().promptAnswer).toBe('Sunday lunch');
+    } finally {
+      save.mockRestore();
+    }
+  });
+
   it('keeps the draft and explains a failed save', async () => {
     seedDraft();
     await renderStarter();

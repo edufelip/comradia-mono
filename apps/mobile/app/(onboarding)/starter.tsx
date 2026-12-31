@@ -1,6 +1,6 @@
 import { useRouter } from 'expo-router';
 import { useLayoutEffect, useRef, useState } from 'react';
-import { ScrollView, StyleSheet, Text, TextInput, View } from 'react-native';
+import { StyleSheet, Text, TextInput, View } from 'react-native';
 import { DsMotionView } from '@/components/ds/motion/DsMotionView';
 import { DsCard } from '@/components/ds/primitives/DsCard';
 import { DsChip } from '@/components/ds/primitives/DsChip';
@@ -96,7 +96,7 @@ export default function StarterScreen() {
         </>
       }
       lede={t('onboarding.starter.lede')}
-      onBack={() => router.back()}
+      onBack={saving ? undefined : () => router.back()}
       scheme={scheme}
       step={3}
       testID="onboarding-starter"
@@ -105,15 +105,12 @@ export default function StarterScreen() {
       <Text style={[DsTypography.cardTitle, styles.sectionLabel, { color: ds.color.textPrimary }]}>
         {t('onboarding.starter.prompt_label')}
       </Text>
-      <ScrollView
-        contentContainerStyle={styles.promptRow}
-        horizontal
-        showsHorizontalScrollIndicator={false}
-        style={styles.promptScroll}
-      >
+      <View style={styles.promptRow}>
         {PROMPT_IDS.map((id) => (
           <DsChip
             key={id}
+            disabled={saving}
+            style={styles.prompt}
             label={t(`onboarding.prompt.${id}`)}
             onPress={() => draft.setPromptId(id)}
             role="radio"
@@ -122,7 +119,7 @@ export default function StarterScreen() {
             testID={`prompt-${id}`}
           />
         ))}
-      </ScrollView>
+      </View>
 
       <DsCard scheme={scheme} style={styles.answerCard} testID="starter-prompt-card">
         {promptHasChanged ? (
@@ -138,6 +135,7 @@ export default function StarterScreen() {
         )}
         <TextInput
           accessibilityLabel={t('onboarding.starter.answer_label')}
+          editable={!saving}
           maxLength={ANSWER_MAX}
           multiline
           onChangeText={draft.setPromptAnswer}
@@ -166,18 +164,14 @@ export default function StarterScreen() {
         <Text style={[DsTypography.body, { color: ds.color.textSecondary }]}>
           {t('onboarding.consent.body')}
         </Text>
-        <View style={styles.consentRow}>
-          <DsSwitch
-            accessibilityLabel={t('onboarding.consent.toggle')}
-            onValueChange={draft.setSensitiveDataConsent}
-            scheme={scheme}
-            testID="starter-consent-toggle"
-            value={draft.sensitiveDataConsent}
-          />
-          <Text style={[DsTypography.button, styles.consentLabel, { color: ds.color.textPrimary }]}>
-            {t('onboarding.consent.toggle')}
-          </Text>
-        </View>
+        <DsSwitch
+          label={t('onboarding.consent.toggle')}
+          disabled={saving}
+          onValueChange={draft.setSensitiveDataConsent}
+          scheme={scheme}
+          testID="starter-consent-toggle"
+          value={draft.sensitiveDataConsent}
+        />
         {LEGAL_URLS ? (
           <ExternalLink
             href={LEGAL_URLS.privacy}
@@ -198,13 +192,13 @@ const styles = StyleSheet.create({
   sectionLabel: {
     marginTop: DsSpace.lg,
   },
-  promptScroll: {
-    marginTop: DsSpace.sm,
-  },
   promptRow: {
+    marginTop: DsSpace.sm,
     gap: DsSpace.xs,
-    paddingBottom: DsSpace.xxs,
-    paddingRight: DsSpace.xs,
+  },
+  prompt: {
+    flexDirection: 'column',
+    alignItems: 'flex-start',
   },
   answerCard: {
     marginTop: DsSpace.md,
@@ -225,14 +219,6 @@ const styles = StyleSheet.create({
   consentCard: {
     gap: DsSpace.sm,
     marginTop: DsSpace.lg,
-  },
-  consentRow: {
-    alignItems: 'center',
-    flexDirection: 'row',
-    gap: DsSpace.sm,
-  },
-  consentLabel: {
-    flex: 1,
   },
   cta: {
     minHeight: DsLayout.fieldHeight,

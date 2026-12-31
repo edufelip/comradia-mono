@@ -20,6 +20,7 @@ function mockMotionInterpolation() {
 }
 
 const mockReplace = jest.fn();
+const mockCanGoBack = jest.fn(() => true);
 const mockBack = jest.fn();
 const mockSetParams = jest.fn();
 const mockTransitionEndListeners = new Set<(event: { data: { closing: boolean } }) => void>();
@@ -38,6 +39,7 @@ jest.mock('expo-router', () => ({
   useNavigation: () => mockNavigation,
   useLocalSearchParams: () => mockParams,
   useRouter: () => ({
+    canGoBack: mockCanGoBack,
     back: mockBack,
     navigate: jest.fn(),
     push: jest.fn(),
@@ -107,6 +109,7 @@ describe('MatchScreen', () => {
     await render(<MatchScreen />);
 
     expect(screen.getByTestId('match-screen')).toBeOnTheScreen();
+    expect(screen.queryByText(enUS['match.title'])).toBeNull();
     expect(screen.getByText(enUS['match.loading'])).toBeOnTheScreen();
     expect(screen.queryByTestId('match-send-message')).not.toBeOnTheScreen();
   });
@@ -300,6 +303,18 @@ describe('MatchScreen', () => {
 
     await fireEvent.press(screen.getByTestId('match-keep-swiping'));
     expect(mockBack).toHaveBeenCalledTimes(1);
+  });
+
+  it('can leave a failed direct link without navigation history', async () => {
+    signIn();
+    mockParams = { id: 'missing' };
+    mockCanGoBack.mockReturnValueOnce(false);
+    fakeBackend.state.failNext.set('getMatch', 'network');
+    await render(<MatchScreen />);
+    await screen.findByTestId('match-error');
+    expect(screen.queryByText(enUS['match.title'])).toBeNull();
+    await fireEvent.press(screen.getByTestId('match-keep-swiping'));
+    expect(mockReplace).toHaveBeenCalledWith('/discover');
   });
 
   it('reports a failed read and recovers through Try again', async () => {

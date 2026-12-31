@@ -218,9 +218,14 @@ test('reviews both legal drafts without losing the registration form', async ({ 
   for (const kind of ['terms', 'privacy']) {
     await page.getByTestId('draft-' + kind).click();
     const body = page.getByTestId('legal-sheet-body');
+    await expect(page.getByRole('dialog')).toHaveCount(1);
+    await expect(page.getByRole('dialog')).toHaveAccessibleName(
+      kind === 'terms' ? /terms of use/i : /privacy policy/i,
+    );
     await expect(body).toContainText('DRAFT');
     await expect(body).toContainText(kind === 'terms' ? 'Terms of Use' : 'Pilot invitations');
     await page.getByTestId('legal-sheet-close').click();
+    await expect(page.getByRole('dialog')).toHaveCount(0);
     await expect(phone).toHaveValue('(11) 98765-4321');
   }
 });

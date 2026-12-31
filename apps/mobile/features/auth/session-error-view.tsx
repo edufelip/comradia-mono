@@ -1,8 +1,9 @@
 import { useState } from 'react';
-import { StyleSheet, Text, View } from 'react-native';
+import { StyleSheet, Text } from 'react-native';
 
 import { DsPillButton } from '@/components/ds/primitives/DsPillButton';
-import { DsTypography, getDsTheme } from '@/constants/design-system';
+import { DsScreen } from '@/components/ds/primitives/DsScreen';
+import { DsSpace, DsTypography, getDsTheme } from '@/constants/design-system';
 import { useColorScheme } from '@/hooks/use-color-scheme';
 import { useTranslation } from '@/localization';
 import { backend } from '@/services/backend';
@@ -30,14 +31,22 @@ export function SessionErrorView() {
   };
 
   return (
-    <View style={[styles.root, { backgroundColor: ds.color.canvas }]} testID="session-error">
+    <DsScreen
+      scheme={scheme}
+      contentWidth="form"
+      contentContainerStyle={styles.root}
+      testID="session-error"
+    >
       <Text
         accessibilityRole="header"
         style={[DsTypography.title, { color: ds.color.textPrimary }]}
       >
         {t('session.error.title')}
       </Text>
-      <Text style={[DsTypography.body, { color: ds.color.textSecondary }]}>
+      <Text
+        accessibilityRole="alert"
+        style={[DsTypography.body, { color: ds.color.textSecondary }]}
+      >
         {t('session.error.body')}
       </Text>
       <DsPillButton
@@ -54,10 +63,10 @@ export function SessionErrorView() {
         testID="session-error-sign-out"
         variant="ghost"
       />
-    </View>
+    </DsScreen>
   );
 }
 
 const styles = StyleSheet.create({
-  root: { flex: 1, gap: 16, justifyContent: 'center', padding: 24 },
+  root: { flexGrow: 1, gap: DsSpace.md, justifyContent: 'center', padding: DsSpace.xl },
 });

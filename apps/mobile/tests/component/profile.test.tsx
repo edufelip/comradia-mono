@@ -337,6 +337,27 @@ describe('ProfileScreen', () => {
       expect(screen.getByTestId('profile-photo-remove')).toBeDisabled();
     });
 
+    it('does not apply a delayed photo upload to another account', async () => {
+      seedMine(PHOTO);
+      let finish!: (path: string) => void;
+      jest.spyOn(fakeBackend.backend, 'setProfilePhoto').mockReturnValueOnce(
+        new Promise((resolve) => {
+          finish = resolve;
+        }),
+      );
+      jest.mocked(pickPhoto).mockResolvedValueOnce('file:///tmp/me.jpg');
+      await render(<ProfileScreen />);
+      await fireEvent.press(screen.getByTestId('profile-photo-change'));
+      const other = { ...TEST_PROFILE, displayName: 'Other', photoPath: null };
+      await act(() => {
+        useSessionStore.setState({ user: { ...TEST_USER, uid: 'other' }, profile: other });
+      });
+      await act(() => {
+        finish('old-account.jpg');
+      });
+      expect(useSessionStore.getState().profile).toEqual(other);
+    });
+
     it('removes my photo and brings the initial back', async () => {
       seedMine(PHOTO);
 

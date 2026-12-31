@@ -113,6 +113,20 @@ describe('BlockedScreen', () => {
     );
     expect(screen.getByTestId('blocked-row-maya')).toBeOnTheScreen();
     expect(fakeBackend.state.blocked.has('maya')).toBe(true);
+    await fireEvent.press(screen.getByTestId('blocked-unblock-cancel-maya'));
+    expect(screen.queryByTestId('blocked-error')).toBeNull();
+  });
+
+  it('keeps the pending confirmation on its original row', async () => {
+    block('maya', 'Maya');
+    block('lucas', 'Lucas');
+    jest
+      .spyOn(fakeBackend.backend, 'unblockUser')
+      .mockReturnValueOnce(new Promise(() => undefined));
+    await render(<BlockedScreen />);
+    await fireEvent.press(await screen.findByTestId('blocked-unblock-maya'));
+    await fireEvent.press(screen.getByTestId('blocked-unblock-confirm-maya'));
+    expect(screen.getByTestId('blocked-unblock-lucas')).toBeDisabled();
   });
 
   it('shows a load error when the list cannot be read', async () => {
@@ -124,5 +138,7 @@ describe('BlockedScreen', () => {
       enUS['blocked.error'],
     );
     expect(screen.queryByTestId('blocked-empty')).toBeNull();
+    await fireEvent.press(screen.getByTestId('blocked-retry'));
+    expect(await screen.findByTestId('blocked-empty')).toBeOnTheScreen();
   });
 });

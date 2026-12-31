@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from 'react';
-import { EDITABLE_SECTIONS, editedSection, earningPreview, hasUnsavedChanges, type Draft } from './editor';
+import { EDITABLE_SECTIONS, editedSection, earningPreview, hasUnsavedChanges, simulationInput, type Draft } from './editor';
 import type { AdminClient } from './firebase';
 
 type Summary = { id: string; version: number; status: string };
@@ -24,12 +24,14 @@ export function OpsConsole({ client }: { client: AdminClient }) {
   const [saved, setSaved] = useState<Draft | null>(null);
   const [section, setSection] = useState<EditableSection>('earnRules');
   const [text, setText] = useState('');
-  const [reason, setReason] = useState('');
+  const [ruleReason, setRuleReason] = useState('');
+  const [ledgerReason, setLedgerReason] = useState('');
+  const [reason, setReason] = tab === 'Ledger' ? [ledgerReason, setLedgerReason] as const : [ruleReason, setRuleReason] as const;
   const [member, setMember] = useState('');
   const [amount, setAmount] = useState('');
   const [adjustment, setAdjustment] = useState('');
   const [error, setError] = useState('');
-  const [comparison, setComparison] = useState<Comparison | null>(null);
+  const [simulation, setSimulation] = useState<{ input: string; result: Comparison } | null>(null);
   const [output, setOutput] = useState<unknown>(undefined);
   const [busy, setBusy] = useState(false);
   const locking = useRef(false);
@@ -41,6 +43,7 @@ export function OpsConsole({ client }: { client: AdminClient }) {
     if (locking.current) return;
     locking.current = true;
     setBusy(true);
+    setOutput(undefined);
     setError('');
     void work().catch(report).finally(() => {
       locking.current = false;
@@ -63,6 +66,7 @@ export function OpsConsole({ client }: { client: AdminClient }) {
   async function open(ruleSetId: string) {
     if (ruleSetId === '') { setId(''); setDraft(null); setSaved(null); setText(''); return; }
     const { ruleSet } = await client.call<RuleSet>('gamGetRuleSet', { ruleSetId });
+    if (ruleSetId !== id) setRuleReason('');
     setId(ruleSetId);
     setDraft(ruleSet);
     setSaved(ruleSet);
@@ -90,6 +94,10 @@ export function OpsConsole({ client }: { client: AdminClient }) {
   }
   const dirty = editable && saved !== null && hasUnsavedChanges(saved, preview);
 
+  const inputKey = simulationInput(id, preview);
+  const comparison = simulation?.input === inputKey ? simulation.result : null;
+  const discardAllowed = () => !dirty || window.confirm('Discard unsaved rule set edits?');
+
   async function invoke(name: string, input: Draft = {}) {
     setOutput(await client.call<unknown>(name, input));
   }
@@ -104,7 +112,7 @@ export function OpsConsole({ client }: { client: AdminClient }) {
   return (
     <>
       <nav aria-label="Cravos administration">
-        {sections.map((name) => <button key={name} aria-pressed={tab === name} onClick={() => {
+        {sections.map((name) => <button key={name} disabled={busy} aria-pressed={tab === name} onClick={() => {
           setTab(name); setOutput(undefined); setError('');
         }}>{name}</button>)}
       </nav>
@@ -114,7 +122,7 @@ export function OpsConsole({ client }: { client: AdminClient }) {
         {tab === 'Rule sets' && <>
           <div className="inline">
             <label>Rule set<select value={id} disabled={busy} onChange={(event) => {
-              const next = event.target.value; run(() => open(next));
+              const next = event.target.value; if (discardAllowed()) run(() => open(next));
             }}>
               <option value="">Choose a version</option>
               {list.ruleSets.map((version) => <option key={version.id} value={version.id}>
@@ -123,6 +131,7 @@ export function OpsConsole({ client }: { client: AdminClient }) {
             </select></label>
             <button disabled={busy} onClick={() => run(refresh)}>Refresh versions</button>
             <button disabled={busy} onClick={() => run(async () => {
+              if (!discardAllowed()) return;
               const next = await client.call<{ id: string }>('gamCreateDraft', id ? { fromRuleSetId: id } : {});
               await refresh();
               await open(next.id);
@@ -130,11 +139,11 @@ export function OpsConsole({ client }: { client: AdminClient }) {
           </div>
           {draft && <>
             <div className="inline">
-              {EDITABLE_SECTIONS.map(([key, label]) => <button key={key} aria-pressed={key === section}
+              {EDITABLE_SECTIONS.map(([key, label]) => <button key={key} disabled={busy} aria-pressed={key === section}
                 onClick={() => changeSection(key)}>{label}</button>)}
             </div>
             <label>{EDITABLE_SECTIONS.find(([key]) => key === section)?.[1]} JSON
-              <textarea rows={14} value={text} readOnly={!editable} onChange={(event) => setText(event.target.value)} />
+              <textarea rows={14} value={text} readOnly={!editable || busy} onChange={(event) => setText(event.target.value)} />
             </label>
             {formError && <p role="alert">{formError}</p>}
             {preview && <div className="table-wrap"><table>
@@ -148,7 +157,7 @@ export function OpsConsole({ client }: { client: AdminClient }) {
               await invoke('gamUpdateDraft', { ruleSetId: id, ruleSet: preview, ...(reason.trim() ? { reason } : {}) });
               await open(id);
             })}>Save draft</button>}
-            <label>Reason<input value={reason} onChange={(event) => setReason(event.target.value)} /></label>
+            <label>Reason (at least 10 characters for publication or rollback)<input value={reason} onChange={(event) => setReason(event.target.value)} /></label>
             <div className="inline">
               {editable ? <>
                 <button disabled={busy || dirty || reason.trim().length < 10} onClick={() => lifecycle('gamRequestPublish')}>Request publish</button>
@@ -164,10 +173,12 @@ export function OpsConsole({ client }: { client: AdminClient }) {
         {tab === 'Simulator' && <>
           <p>{draft ? `Selected version: v${String(draft.version)}` : 'Open a draft in Rule sets.'}</p>
           <button disabled={!preview || busy} onClick={() => run(async () => {
+            if (inputKey === null) return;
+            setSimulation(null);
             const result = await client.call<Comparison>('gamSimulate', { ruleSet: preview });
-            setComparison(result);
-            setOutput(result);
+            setSimulation({ input: inputKey, result });
           })}>Replay the last 14 days</button>
+          {formError && <p role="alert">Fix the JSON in Rule sets before replaying.</p>}
           {comparison && <table>
             <caption>{comparison.active.events} events replayed{comparison.truncated ? ' (sample limit reached)' : ''}</caption>
             <thead><tr><th>Version</th><th>Awards</th><th>Cravos</th></tr></thead>
@@ -176,12 +187,13 @@ export function OpsConsole({ client }: { client: AdminClient }) {
               <tr><th>Draft</th><td>{comparison.draft.awards}</td><td>{comparison.draft.cravos}</td></tr>
             </tbody>
           </table>}
+          {comparison && <details><summary>Replay details</summary><pre>{JSON.stringify(comparison, null, 2)}</pre></details>}
         </>}
         {tab === 'Ledger' && <>
-          <label>Member UID<input value={member} onChange={(event) => setMember(event.target.value)} /></label>
+          <label>Member UID<input value={member} disabled={busy} onChange={(event) => { setOutput(undefined); setMember(event.target.value); }} /></label>
           <button disabled={!member.trim() || busy} onClick={() => run(() => invoke('gamLedgerLookup', { uid: member.trim() }))}>Look up ledger</button>
           <label>Signed amount<input type="number" value={amount} onChange={(event) => setAmount(event.target.value)} /></label>
-          <label>Adjustment reason<input value={reason} onChange={(event) => setReason(event.target.value)} /></label>
+          <label>Adjustment reason (at least 10 characters)<input value={reason} onChange={(event) => setReason(event.target.value)} /></label>
           <button disabled={busy || !member.trim() || !Number.isSafeInteger(Number(amount)) || Number(amount) === 0 || reason.trim().length < 10}
             onClick={() => run(async () => {
               const args = { uid: member.trim(), amount: Number(amount), reason };

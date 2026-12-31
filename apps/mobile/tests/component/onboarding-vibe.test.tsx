@@ -264,12 +264,16 @@ describe('VibeScreen (S2)', () => {
     expect(screen.queryByTestId('onboarding-photo-error')).not.toBeOnTheScreen();
   });
 
-  it('removes the photo again', async () => {
+  it('clears a failed replacement message when the old photo is removed', async () => {
     mockPickPhoto.mockResolvedValueOnce('file:///tmp/me.jpg');
     await renderVibe();
     await press('onboarding-photo-pick');
 
+    mockPickPhoto.mockRejectedValueOnce(new Error('picker broke'));
+    await press('onboarding-photo-pick');
+    expect(screen.getByTestId('onboarding-photo-error')).toBeOnTheScreen();
     await press('onboarding-photo-remove');
+    expect(screen.queryByTestId('onboarding-photo-error')).toBeNull();
 
     expect(store().photoUri).toBeNull();
     expect(screen.queryByTestId('onboarding-photo-image', HIDDEN)).not.toBeOnTheScreen();

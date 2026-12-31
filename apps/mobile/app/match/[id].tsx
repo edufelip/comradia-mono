@@ -117,6 +117,11 @@ export default function MatchScreen() {
     router.setParams({ celebrate: undefined });
   }, [celebrate, id, isFocused, match, navigationSettled, router, status]);
 
+  const keepSwiping = () => {
+    if (router.canGoBack()) router.back();
+    else router.replace('/discover');
+  };
+
   const shared = sharedValues(myProfile?.values, match?.other.values ?? []);
 
   return (
@@ -126,20 +131,6 @@ export default function MatchScreen() {
       testID="match-screen"
       withBlobs
     >
-      <View style={styles.header}>
-        <Text
-          accessibilityRole="header"
-          style={[DsTypography.title, { color: ds.color.accentText }]}
-        >
-          {t('match.title')}
-        </Text>
-        {status === 'ready' && match ? (
-          <Text style={[DsTypography.body, { color: ds.color.textSecondary }]}>
-            {t('match.subtitle', { name: match.other.displayName })}
-          </Text>
-        ) : null}
-      </View>
-
       {status === 'loading' ? (
         <DsCard scheme={scheme}>
           <Text style={[DsTypography.body, { color: ds.color.textSecondary }]}>
@@ -147,20 +138,20 @@ export default function MatchScreen() {
           </Text>
         </DsCard>
       ) : status === 'not_found' ? (
-        <DsCard scheme={scheme} testID="match-not-found">
+        <DsCard scheme={scheme} style={styles.card} testID="match-not-found">
           <Text style={[DsTypography.body, { color: ds.color.textPrimary }]}>
             {t('match.not_found')}
           </Text>
           <DsPillButton
             label={t('match.keep_swiping')}
-            onPress={() => router.back()}
+            onPress={keepSwiping}
             scheme={scheme}
             testID="match-keep-swiping"
             variant="secondary"
           />
         </DsCard>
       ) : status === 'error' ? (
-        <DsCard scheme={scheme} testID="match-error">
+        <DsCard scheme={scheme} style={styles.card} testID="match-error">
           <Text
             accessibilityRole="alert"
             style={[DsTypography.body, { color: ds.color.textPrimary }]}
@@ -174,9 +165,29 @@ export default function MatchScreen() {
             testID="match-retry"
             variant="primary"
           />
+          <DsPillButton
+            label={t('match.keep_swiping')}
+            onPress={keepSwiping}
+            scheme={scheme}
+            testID="match-keep-swiping"
+            variant="secondary"
+          />
         </DsCard>
       ) : match ? (
         <>
+          <View style={styles.header}>
+            <Text
+              accessibilityRole="header"
+              style={[DsTypography.title, { color: ds.color.accentText }]}
+            >
+              {t('match.title')}
+            </Text>
+
+            <Text style={[DsTypography.body, { color: ds.color.textSecondary }]}>
+              {t('match.subtitle', { name: match.other.displayName })}
+            </Text>
+          </View>
+
           <MatchCelebration
             active={
               match.id === id &&
@@ -225,9 +236,7 @@ export default function MatchScreen() {
               {match.other.displayName}, {match.other.age} ·{' '}
               {t(`onboarding.vibe.${match.other.vibe}`)}
             </Text>
-          </DsCard>
 
-          <DsCard scheme={scheme} style={styles.card}>
             <Text style={[DsTypography.micro, { color: ds.color.accentText }]}>
               {t('match.shared_label')}
             </Text>
@@ -261,7 +270,7 @@ export default function MatchScreen() {
             />
             <DsPillButton
               label={t('match.keep_swiping')}
-              onPress={() => router.back()}
+              onPress={keepSwiping}
               scheme={scheme}
               testID="match-keep-swiping"
               variant="secondary"
