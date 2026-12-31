@@ -315,10 +315,11 @@ export const deDE: Record<TranslationKey, string> = {
   'profile.delete_account': 'Mein Konto löschen',
   'profile.delete.title': 'Dein Konto löschen?',
   'profile.delete.body':
-    'Dein Profil, deine Matches und Nachrichten werden gelöscht. Das lässt sich nicht rückgängig machen.',
-  'profile.delete.confirm': 'Alles löschen',
+    'Dein Profil, deine Matches und Nachrichten werden gelöscht. Das lässt sich nicht rückgängig machen. Meldungen können gespeichert bleiben.',
+  'profile.delete.confirm': 'Mein Konto löschen',
   'profile.delete.cancel': 'Konto behalten',
-  'profile.delete.error': 'Dein Konto konnte nicht gelöscht werden. Versuch es erneut.',
+  'profile.delete.error':
+    'Das Konto konnte nicht vollständig gelöscht werden. Einige Daten wurden möglicherweise schon gelöscht. Versuch es erneut.',
   'profile.delete.reauth':
     'Melde dich zu deiner Sicherheit ab und wieder an, bevor du dein Konto löschst.',
   'discover.values_label': 'WERTE & LEIDENSCHAFTEN',
@@ -339,7 +340,7 @@ export const deDE: Record<TranslationKey, string> = {
     'Blockierte Personen können dich nicht kontaktieren und verschwinden aus Entdecken und deinen Matches.',
   'safety.block.action': '{name} blockieren',
   'safety.block.confirm_text':
-    '{name} blockieren? Rückgängig machen kannst du das nur, indem du von vorn beginnst.',
+    '{name} blockieren? Unter Profil → Blockierte Personen kannst du die Person wieder entblocken.',
   'safety.block.confirm': 'Ja, blockieren',
   'safety.block.cancel': 'Abbrechen',
   'safety.report.title': 'Melden',

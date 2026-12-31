@@ -311,10 +311,11 @@ export const ptBR: Record<TranslationKey, string> = {
   'profile.delete_account': 'Excluir minha conta',
   'profile.delete.title': 'Excluir sua conta?',
   'profile.delete.body':
-    'Seu perfil, seus matches e suas mensagens serão excluídos. Não dá para desfazer.',
-  'profile.delete.confirm': 'Excluir tudo',
+    'Seu perfil, seus matches e suas mensagens serão excluídos. Não dá para desfazer. Denúncias podem ser mantidas.',
+  'profile.delete.confirm': 'Excluir minha conta',
   'profile.delete.cancel': 'Manter minha conta',
-  'profile.delete.error': 'Não foi possível excluir sua conta. Tente de novo.',
+  'profile.delete.error':
+    'Não foi possível concluir a exclusão da conta. Alguns dados já podem ter sido excluídos. Tente de novo.',
   'profile.delete.reauth': 'Por segurança, saia e entre de novo antes de excluir a conta.',
   'discover.values_label': 'VALORES E PAIXÕES',
   'discover.loading': 'Procurando pessoas perto de você…',
@@ -333,7 +334,8 @@ export const ptBR: Record<TranslationKey, string> = {
   'safety.block.body':
     'Quem você bloqueia não consegue falar com você e some do Descobrir e dos seus matches.',
   'safety.block.action': 'Bloquear {name}',
-  'safety.block.confirm_text': 'Bloquear {name}? Só dá para desfazer começando de novo.',
+  'safety.block.confirm_text':
+    'Bloquear {name}? Você pode desbloquear essa pessoa em Perfil → Pessoas bloqueadas.',
   'safety.block.confirm': 'Sim, bloquear',
   'safety.block.cancel': 'Cancelar',
   'safety.report.title': 'Denunciar',

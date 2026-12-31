@@ -310,10 +310,11 @@ export const itIT: Record<TranslationKey, string> = {
   'profile.delete_account': 'Elimina il mio account',
   'profile.delete.title': 'Vuoi eliminare il tuo account?',
   'profile.delete.body':
-    'Il tuo profilo, le affinità e i messaggi verranno eliminati. L’operazione è irreversibile.',
-  'profile.delete.confirm': 'Elimina tutto',
+    'Il tuo profilo, le affinità e i messaggi verranno eliminati. L’operazione è irreversibile. Le segnalazioni possono essere conservate.',
+  'profile.delete.confirm': 'Elimina il mio account',
   'profile.delete.cancel': 'Mantieni il mio account',
-  'profile.delete.error': 'Impossibile eliminare il tuo account. Riprova.',
+  'profile.delete.error':
+    'Non è stato possibile completare l’eliminazione dell’account. Alcuni dati potrebbero essere già stati eliminati. Riprova.',
   'profile.delete.reauth':
     'Per la tua sicurezza, esci e accedi di nuovo prima di eliminare l’account.',
   'discover.values_label': 'VALORI E PASSIONI',
@@ -334,7 +335,7 @@ export const itIT: Record<TranslationKey, string> = {
     'Le persone bloccate non possono contattarti e scompaiono da Scopri e dalle tue affinità.',
   'safety.block.action': 'Blocca {name}',
   'safety.block.confirm_text':
-    'Vuoi bloccare {name}? Puoi annullare questa azione solo ricominciando da capo.',
+    'Vuoi bloccare {name}? Puoi sbloccare questa persona in Profilo → Persone bloccate.',
   'safety.block.confirm': 'Sì, blocca',
   'safety.block.cancel': 'Annulla',
   'safety.report.title': 'Segnala',

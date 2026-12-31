@@ -8,6 +8,7 @@ import { DsCard } from '@/components/ds/primitives/DsCard';
 import { DsPillButton } from '@/components/ds/primitives/DsPillButton';
 import { DsScreen } from '@/components/ds/primitives/DsScreen';
 import { DsLayout, DsRadius, DsSpace, DsTypography, getDsTheme } from '@/constants/design-system';
+import { LegalLinks } from '@/features/auth/components/LegalLinks';
 import { useSessionStore } from '@/features/auth/session-store';
 import { ProgramSettings } from '@/features/gamification/ProgramSettings';
 import { useGamification } from '@/features/gamification/provider';
@@ -330,6 +331,10 @@ export default function ProfileScreen() {
       />
 
       <ProgramSettings scheme={scheme} />
+
+      <DsCard scheme={scheme}>
+        <LegalLinks scheme={scheme} screen="profile" />
+      </DsCard>
       {signOutError ? (
         <Text accessibilityRole="alert" style={[DsTypography.body, { color: ds.color.danger }]}>
           {t('profile.sign_out.error')}

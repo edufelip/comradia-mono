@@ -316,10 +316,11 @@ export const frFR: Record<TranslationKey, string> = {
   'profile.delete_account': 'Supprimer mon compte',
   'profile.delete.title': 'Supprimer votre compte ?',
   'profile.delete.body':
-    'Votre profil, vos connexions et vos messages seront supprimés. Cette action est irréversible.',
-  'profile.delete.confirm': 'Tout supprimer',
+    'Votre profil, vos connexions et vos messages seront supprimés. Cette action est irréversible. Les signalements peuvent être conservés.',
+  'profile.delete.confirm': 'Supprimer mon compte',
   'profile.delete.cancel': 'Conserver mon compte',
-  'profile.delete.error': 'Impossible de supprimer votre compte. Réessayez.',
+  'profile.delete.error':
+    'La suppression du compte a échoué. Certaines données ont peut-être déjà été supprimées. Réessayez.',
   'profile.delete.reauth':
     'Pour votre sécurité, déconnectez-vous puis reconnectez-vous avant de supprimer votre compte.',
   'discover.values_label': 'VALEURS ET PASSIONS',
@@ -340,7 +341,8 @@ export const frFR: Record<TranslationKey, string> = {
   'safety.block.body':
     'Les personnes bloquées ne peuvent plus vous contacter et disparaissent de Découvrir et de vos connexions.',
   'safety.block.action': 'Bloquer {name}',
-  'safety.block.confirm_text': 'Bloquer {name} ? Pour annuler, il faudra tout recommencer.',
+  'safety.block.confirm_text':
+    'Bloquer {name} ? Vous pouvez débloquer cette personne dans Profil → Personnes bloquées.',
   'safety.block.confirm': 'Oui, bloquer',
   'safety.block.cancel': 'Annuler',
   'safety.report.title': 'Signaler',

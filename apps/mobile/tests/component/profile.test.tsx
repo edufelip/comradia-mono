@@ -5,7 +5,9 @@ import { useSessionStore } from '@/features/auth/session-store';
 import { pickPhoto } from '@/features/profile/pick-photo';
 import { enUS } from '@/localization/en-US';
 import { TEST_PROFILE, TEST_USER, fakeBackend } from './mocks/backend';
+import type * as Legal from '@/constants/legal';
 import type { PublicProfile } from '@/features/profile/profile-schema';
+import type * as ReactNative from 'react-native';
 
 /** The portrait's image and initial are hidden from screen readers; its root carries the name. */
 const HIDDEN = { includeHiddenElements: true };
@@ -18,7 +20,11 @@ jest.mock('@react-navigation/native', () => ({
 }));
 jest.mock('@/features/profile/pick-photo', () => ({ pickPhoto: jest.fn() }));
 const mockPush = jest.fn();
-jest.mock('expo-router', () => ({ useRouter: () => ({ push: mockPush, navigate: jest.fn() }) }));
+jest.mock('expo-router', () => ({
+  Link: jest.requireActual<typeof ReactNative>('react-native').Text,
+  useRouter: () => ({ push: mockPush, navigate: jest.fn() }),
+}));
+jest.mock('@/constants/legal', () => ({ LEGAL_URLS: null }));
 const notificationApi = jest.requireMock('@/features/notifications/notifications');
 
 function signIn(profile: PublicProfile | null = TEST_PROFILE) {
@@ -28,6 +34,35 @@ function signIn(profile: PublicProfile | null = TEST_PROFILE) {
 describe('ProfileScreen', () => {
   beforeEach(() => {
     mockIsFocused = true;
+  });
+
+  it('links to the configured terms, privacy policy and support by accessible name', async () => {
+    signIn();
+    const legal = jest.requireMock<{ LEGAL_URLS: typeof Legal.LEGAL_URLS }>('@/constants/legal');
+    legal.LEGAL_URLS = {
+      terms: 'https://pilot.example/terms',
+      privacy: 'https://pilot.example/privacy',
+      support: 'https://pilot.example/support',
+    };
+    try {
+      await render(<ProfileScreen />);
+      for (const [key, name] of [
+        ['terms', enUS['auth.terms_link']],
+        ['privacy', enUS['onboarding.consent.privacy_link']],
+        ['support', enUS['auth.support_link']],
+      ] as const) {
+        expect(screen.getByRole('link', { name })).toHaveProp('href', legal.LEGAL_URLS[key]);
+      }
+    } finally {
+      legal.LEGAL_URLS = null;
+    }
+  });
+
+  it('shows the legal fallback without external links when no origin is configured', async () => {
+    signIn();
+    await render(<ProfileScreen />);
+    expect(screen.getByText(enUS['auth.legal_unavailable'])).toBeOnTheScreen();
+    expect(screen.queryByRole('link')).toBeNull();
   });
 
   it('opens Blocked people from a row above the delete account control', async () => {

@@ -7,6 +7,8 @@ import { AndroidConfig, withAndroidManifest, type ConfigPlugin } from 'expo/conf
 // Expo's config loader only resolves local TypeScript imports with the extension; tsc objects to it.
 // @ts-expect-error TS5097
 import { getDsTheme } from './constants/design-system.ts';
+// @ts-expect-error TS5097
+import { legalUrls } from './constants/legal.ts';
 
 type AndroidManifest = Parameters<typeof AndroidConfig.Manifest.getMainApplicationOrThrow>[0];
 
@@ -101,6 +103,19 @@ export default ({ config: baseConfig }: ConfigContext): ExpoConfig => {
   const config = withDesignSystemColors(baseConfig);
   const variant = process.env.APP_VARIANT === 'prod' ? 'prod' : 'dev';
   const isDev = variant === 'dev';
+  if (!isDev) {
+    // Drafts are omitted from production. Never ship the unavailable fallback in their place.
+    const destinations = legalUrls(process.env.EXPO_PUBLIC_LEGAL_ORIGIN);
+    const host = destinations && new URL(destinations.terms).hostname;
+    if (
+      !host ||
+      /(?:^|\.)(?:example\.(?:org|com|net)|example|test|invalid|local|localhost|\d+)$/.test(host)
+    ) {
+      throw new Error(
+        'Set EXPO_PUBLIC_LEGAL_ORIGIN to the verified HTTPS origin serving /terms, /privacy and /support.',
+      );
+    }
+  }
   const files = firebaseFiles(variant);
 
   return withNotificationColorOverride({

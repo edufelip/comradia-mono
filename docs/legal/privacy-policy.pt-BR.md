@@ -38,7 +38,7 @@ Entre em contato com o Comradia pelo e-mail eduardofelipi@gmail.com.
 | Token de notificação, plataforma e idioma | Criados quando você ativa as notificações. |
 | Dados técnicos e de falhas | Gerados pelo app e pelos servidores quando algo dá errado. Podem incluir modelo do aparelho e versão do sistema. |
 
-Hoje **não coletamos a sua localização** e **não lemos seus contatos**.
+O formulário de convite para o piloto pede que você informe sua cidade. O app não acessa a localização do seu dispositivo nem lê seus contatos.
 
 ### Convites para o piloto
 

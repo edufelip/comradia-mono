@@ -303,10 +303,12 @@ export const enUS = {
   'profile.age': '{age}',
   'profile.delete_account': 'Delete my account',
   'profile.delete.title': 'Delete your account?',
-  'profile.delete.body': 'Your profile, matches and messages are deleted. This cannot be undone.',
-  'profile.delete.confirm': 'Delete everything',
+  'profile.delete.body':
+    'Your profile, matches and messages are deleted. This cannot be undone. Reports may be kept.',
+  'profile.delete.confirm': 'Delete my account',
   'profile.delete.cancel': 'Keep my account',
-  'profile.delete.error': "We couldn't delete your account. Try again.",
+  'profile.delete.error':
+    'Account deletion failed. Some data may already have been deleted. Try again.',
   'profile.delete.reauth': 'For your safety, sign out and sign in again, then delete your account.',
   'discover.values_label': 'VALUES & PASSIONS',
   'discover.loading': 'Finding people near you…',
@@ -325,7 +327,7 @@ export const enUS = {
   'safety.block.body':
     'Blocked people cannot reach you, and they disappear from Discover and your matches.',
   'safety.block.action': 'Block {name}',
-  'safety.block.confirm_text': 'Block {name}? You can undo this only by starting over.',
+  'safety.block.confirm_text': 'Block {name}? You can unblock them in Profile → Blocked people.',
   'safety.block.confirm': 'Yes, block',
   'safety.block.cancel': 'Cancel',
   'safety.report.title': 'Report',

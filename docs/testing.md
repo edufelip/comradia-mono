@@ -22,6 +22,8 @@ The website suite adds five scenarios at three widths per browser. It intercepts
 
 The admin suite mounts the six operator sections with a synthetic client, including a pending lookup. It checks member changes, simulation results, reports and 320/1024 px layouts. It does not exercise sign-in, claims, App Check or any real operation. Install the admin app's locked dependencies before bundling the test entry point.
 
+The five Portuguese review pages are private, marked drafts. They are generated outside the deployable website using the Markdown parser from the Firebase app's locked dependencies. The additional suite checks headings, notices, navigation and horizontal overflow at 320 and 1024 px. It intercepts all browser requests. The support, deletion and child safety contacts still require confirmation.
+
 On the shared macOS development host with `heavy-slot` and GNU `timeout`, start in `apps/mobile`. Use a free port 8399 and a fresh directory outside the project so the runner does not pick up the emulator configuration.
 
 ```sh
@@ -29,6 +31,10 @@ On the shared macOS development host with `heavy-slot` and GNU `timeout`, start 
 set -eu
 work=$(mktemp -d)
 export WEBSITE_DIR="$(cd ../website && pwd)"
+node --test ../../scripts/pilot/review-pages.test.mjs
+node ../../scripts/pilot/review-pages.mjs
+export REVIEW_DIR="$(cd ../../outputs/comradia-review && pwd)"
+cp ../../scripts/pilot/review-pages.spec.ts "$work/"
 cp tests/bloodwright/pilot.spec.ts ../../scripts/pilot/website.spec.ts ../../scripts/pilot/admin.spec.ts "$work/"
 ../admin/node_modules/.bin/esbuild ../admin/tests/ops.fixture.tsx --bundle --jsx=automatic \
   --outfile="$work/ops.js" --minify
@@ -46,7 +52,7 @@ trap 'kill "$server" 2>/dev/null || true' EXIT
 curl --retry 4 --retry-connrefused --fail --silent --output /dev/null http://127.0.0.1:8399/
 for browser in chromium webkit firefox; do
   ~/brain/bin/heavy-slot run -- timeout -k 10s 240s node_modules/.bin/bloodwright test \
-    --browser "$browser" -j 2 --reuse-browser --timeout 14000 pilot.spec.ts website.spec.ts admin.spec.ts
+    --browser "$browser" -j 2 --reuse-browser --timeout 14000 pilot.spec.ts website.spec.ts admin.spec.ts review-pages.spec.ts
 done
 )
 ```

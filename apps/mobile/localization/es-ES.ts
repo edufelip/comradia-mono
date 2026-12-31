@@ -309,10 +309,12 @@ export const esES: Record<TranslationKey, string> = {
   'profile.age': '{age}',
   'profile.delete_account': 'Eliminar mi cuenta',
   'profile.delete.title': '¿Eliminar tu cuenta?',
-  'profile.delete.body': 'Se eliminan tu perfil, tus matches y tus mensajes. No se puede deshacer.',
-  'profile.delete.confirm': 'Eliminar todo',
+  'profile.delete.body':
+    'Se eliminan tu perfil, tus matches y tus mensajes. No se puede deshacer. Las denuncias pueden conservarse.',
+  'profile.delete.confirm': 'Eliminar mi cuenta',
   'profile.delete.cancel': 'Mantener mi cuenta',
-  'profile.delete.error': 'No pudimos eliminar tu cuenta. Inténtalo de nuevo.',
+  'profile.delete.error':
+    'No se pudo completar la eliminación de la cuenta. Puede que ya se hayan eliminado algunos datos. Inténtalo de nuevo.',
   'profile.delete.reauth':
     'Por tu seguridad, cierra sesión y vuelve a entrar antes de eliminar la cuenta.',
   'discover.values_label': 'VALORES Y PASIONES',
@@ -332,7 +334,8 @@ export const esES: Record<TranslationKey, string> = {
   'safety.block.body':
     'Quien bloqueas no puede contactarte y desaparece de Descubrir y de tus matches.',
   'safety.block.action': 'Bloquear a {name}',
-  'safety.block.confirm_text': '¿Bloquear a {name}? Solo se deshace empezando de nuevo.',
+  'safety.block.confirm_text':
+    '¿Bloquear a {name}? Puedes desbloquear a esta persona en Perfil → Personas bloqueadas.',
   'safety.block.confirm': 'Sí, bloquear',
   'safety.block.cancel': 'Cancelar',
   'safety.report.title': 'Denunciar',

@@ -62,6 +62,15 @@ for (const width of [320, 390, 768, 1024]) {
         const send = await page.getByTestId('chat-send').boundingBox();
         expect(send !== null && send.x >= 0 && send.x + send.width <= width).toBe(true);
       }
+      if (id === '13-profile.ready') {
+        for (const kind of ['terms', 'privacy']) {
+          await page.getByTestId('draft-' + kind).click();
+          await expect(page.getByRole('dialog')).toHaveCount(1);
+          await expect(page.getByTestId('legal-sheet-body')).toContainText(/DRAFT|RASCUNHO/);
+          await page.getByTestId('legal-sheet-close').click();
+          await expect(page.getByRole('dialog')).toHaveCount(0);
+        }
+      }
       if (next) {
         await page.getByTestId(first).click();
         await expect(page.getByTestId(next)).toBeVisible();

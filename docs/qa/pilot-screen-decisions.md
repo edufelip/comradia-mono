@@ -19,7 +19,7 @@ Each row explains the selected interaction and an alternative. Both the design a
 | Matches | One newest-first list, interests in each row | Repeat recent matches in a carousel | Each conversation has one destination. Failed safety checks offer retry. |
 | Chat | Let common interests scroll with history | Pin interests above the messages | Keeps more room for replies. Isolate each account and thread, preserve edits while sending and hide unverified cards. |
 | Safety | Show blocking and reporting with separate explanations | Hide the form behind a choice | People can review consequences without losing report text. |
-| Profile and editing | Keep the public preview together above account controls | Move account settings to another screen | The preview is easier to scan and safety controls stay discoverable. |
+| Profile and editing | Group help and legal links above sign-out, below the public preview | Move account settings to another screen | Members can find the same documents after signup and keep account controls in view. |
 | Blocked people | Confirm and recover within the affected row | Open a second confirmation screen | The name and scroll position stay visible. |
 | Cravos wallet | Keep badge positions stable with written and spoken state | Regroup badges by status | Earned, inactive and locked badges remain easy to find. |
 | Achievement detail and replay | Replay inside the sheet | Open another route | Closing returns to the same wallet position. |
@@ -32,6 +32,10 @@ Each row explains the selected interaction and an alternative. Both the design a
 | --- | --- | --- | --- |
 | Landing and pilot | Put availability next to the introduction | Link to a form at the bottom | Visitors can see enrollment is closed even without scripts. |
 | Consent recovery | Retire the form on closure, reload a changed notice and retry a temporary failure | Always retry the original request | A closed pilot cannot accept retries. A changed notice needs a fresh review. |
+| Private support draft | Group sign-in, reporting and account help under short headings | Put all topics in a single FAQ accordion | Important steps stay searchable and readable without scripts. |
+| Account deletion draft | Give numbered actions followed by retention and access limits | Lead with a long policy excerpt | People can find the control quickly and see the external channel is pending. |
+| Child safety draft | Separate prohibited behavior, reporting steps and team response | Bury instructions in the terms | A reader can find the in-app reporting reason immediately. |
+| Privacy and terms drafts | Use separate documents with a shared navigation row | Embed both documents in a single page | Each document has its own heading and remains readable at 320 px. |
 | Rule editor | Confirm before replacing unsaved work | Move each version to a separate page | Keeps the preview visible and protects edits. |
 | Simulator | Bind results to the current input | Keep the last result through edits | An old comparison cannot be mistaken for a new one. |
 | Ledger | Keep member lookup and adjustment together, separate the adjustment reason from rule changes | Open a separate adjustment page | Changing the member clears the previous amount, reason, pending adjustment ID and result. Pending requests temporarily lock the form. |
