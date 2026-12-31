@@ -79,3 +79,16 @@ void it('fails closed when one direction stays cached, even if its server result
   assert.deepEqual(h.received, []);
   h.stop();
 });
+
+void it('recovers an open chat only when the server confirms the unblock after a cache transition', () => {
+  const h = harness();
+  h.push(0, []);
+  h.push(1, ['peer']);
+  h.push(1, [], true);
+  h.push(0, []);
+  assert.equal(h.errors(), 1);
+  assert.deepEqual(h.received, [['peer']]);
+  h.push(1, []);
+  assert.deepEqual(h.received, [['peer'], []]);
+  h.stop();
+});

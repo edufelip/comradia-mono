@@ -35,8 +35,15 @@ export async function completeOnboarding(
 
   await expectPathname(page, '/starter');
   const starter = onboardingStep(page, 'starter');
-  await starter.getByTestId('prompt-green_flag').click();
-  await starter.getByTestId('starter-answer').fill('You know your neighbours by name.');
+  const prompt = starter.getByTestId('prompt-green_flag');
+  await prompt.click();
+  await expect(prompt).toBeChecked();
+  const answer = starter.getByTestId('starter-answer');
+  const text = 'You know your neighbours by name.';
+  await answer.click();
+  await answer.fill(text);
+  // Wait for the controlled draft to commit before moving focus to the switch.
+  await expect(starter.getByTestId('starter-answer-count')).toHaveText(text.length + '/280');
   await starter.getByTestId('starter-consent-toggle').click();
   await starter.getByTestId('starter-finish').click();
 

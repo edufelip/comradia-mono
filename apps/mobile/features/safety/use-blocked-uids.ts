@@ -36,7 +36,7 @@ export function useBlockedUids(
       setResult({ uid, ids });
       // A previously denied card is absent from the match snapshot. Refresh once on unblock.
       if (ids && last?.some((id) => !ids.includes(id))) onUnblock?.();
-      last = ids ?? undefined;
+      if (ids) last = ids;
     };
     const stop = backend.onBlockedUids(uid, update, () => update(null));
     return () => {
