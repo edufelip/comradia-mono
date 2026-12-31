@@ -110,6 +110,19 @@ describe('RootLayout session routing', () => {
     expect(screen.getByTestId('discover-screen')).toBeOnTheScreen();
   });
 
+  it('shows a failed exit on the session error screen and allows another attempt', async () => {
+    fakeBackend.state.failNext.set('getProfile', 'network');
+    fakeBackend.state.failNext.set('signOut', 'network');
+    restoreUser(TEST_PROFILE);
+    const router = renderRoot();
+    await router;
+    await fireEvent.press(await screen.findByTestId('session-error-sign-out'));
+    expect(await screen.findByText(enUS['profile.sign_out.error'])).toBeOnTheScreen();
+    expect(screen.getByTestId('session-error-retry')).toBeEnabled();
+    await fireEvent.press(screen.getByTestId('session-error-sign-out'));
+    await expectPathname(router, '/welcome');
+  });
+
   it('leaves for /welcome when the user signs out from the error view', async () => {
     fakeBackend.state.failNext.set('getProfile', 'network');
     restoreUser(TEST_PROFILE);

@@ -26,7 +26,9 @@ export function slideOrigin(previous: Position | null, current: Position) {
     !previous ||
     previous.key === current.key ||
     previous.name === 'index' ||
-    current.name === 'index'
+    current.name === 'index' ||
+    // Session changes already fade at the root. These are not history pops.
+    [previous.name, current.name].some((name) => name === '(auth)' || name === '(onboarding)')
   )
     return null;
   const order = ['welcome', 'register', 'verify-phone', 'vibe', 'values', 'starter'];

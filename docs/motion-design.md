@@ -28,7 +28,7 @@ medal entrance) use `Easing.out(Easing.cubic)`, the same curve as the heart in
 
 ## Navigation and state
 
-See the [action inventory](qa/transition-map.md). Stacks own horizontal navigation and vertical modal presentation. Web clips the incoming scene and animates its transform over 220 ms. Stack depth identifies Back and the route order resolves same-depth Back replacements. A modal return reveals the receiving page from above on web. Native uses the platform stack and its completion event. Tabs use the navigator's directional shift with a 220 ms ease-out. Do not animate initial redirects or tab reselection.
+See the [action inventory](qa/transition-map.md). Stacks own horizontal navigation and vertical modal presentation. Web clips the incoming scene and animates its transform over 220 ms. Stack depth identifies Back and the route order resolves same-depth Back replacements. A modal return reveals the receiving page from above on web. Native uses the platform stack and its completion event. Tabs slide one viewport width over 220 ms using the slide curve. Adjacent pages stay opaque to avoid overlapping text. The tab bar stays fixed. Do not animate initial redirects or tab reselection.
 
 Use `DsStateFade stateKey={status}` for in-place changes or `DsScreen transitionKey={status}` for screen branches. The new content starts at 62% opacity and settles in 120 ms. There is no outgoing copy, interaction delay or remount. Optional `enter` fades conditional content on insertion. Identical keys, typing and hidden updates stay still. Focus changes and interruptions cancel prior timing. Avoid keys based on text input or countdown ticks. Discover confirms a swipe before its card fade. Celebration effects start after presentation.
 

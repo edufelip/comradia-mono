@@ -12,6 +12,7 @@ export default function AuthLayout() {
       screenLayout={screenLayout}
       screenOptions={{
         animation: reduceMotion ? 'none' : 'slide_from_right',
+        animationTypeForReplace: 'pop',
         animationDuration: DS_MOTION.duration.standard,
         headerShown: false,
       }}

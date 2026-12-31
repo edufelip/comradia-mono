@@ -33,6 +33,20 @@ env -u CI ~/brain/bin/heavy-slot run -- node_modules/.bin/firebase emulators:exe
 3. With local Firebase emulators running, use `yarn test:e2e navigation-motion two-account-smoke --workers=2`. Verify six directed tab changes, direct entry, registration mode and Back, plus remote blocking with both accounts open.
 4. For native qualification use a dedicated release build with test data. Check rapid reversals, cancelled back gestures, sheets, keyboard focus and live arrivals while another tab is visible. Repeat with Reduce Motion. Browser and component passes cannot establish native frame timing.
 
+### Frame-by-frame browser checks
+
+From `apps/mobile`, build a temporary web export with the Atlas in-memory backend. Use the installed Playwright Chromium and WebKit browsers. The server binds to loopback port 8401. Never distribute this build.
+
+```bash
+work=$(mktemp -d)
+export COMRADIA_MOTION_SITE="$work/site"
+~/brain/bin/heavy-slot run -- timeout -k 10s 260s env COMRADIA_ATLAS=1 CI=1 APP_VARIANT=dev EXPO_PUBLIC_FIREBASE_EMULATOR_HOST=127.0.0.1 \
+  yarn expo export --platform web --output-dir "$COMRADIA_MOTION_SITE" --max-workers 2 &&
+~/brain/bin/heavy-slot run -- timeout -k 10s 320s yarn playwright test -c playwright.motion.config.ts
+```
+
+The nine journeys run in each engine with motion enabled and reduced. The test starts sampling on pointer down and checks direction, intermediate frames, settled position, tab travel, sheet exit and input continuity. Inspect the JSON attachments in `$work/site-motion.json` for the measured frames. Failed test traces are in `$work/site-motion-results`. These are synthetic sessions at 390 × 844. External providers, physical device performance and production data are outside this suite.
+
 ## Bloodwright screen checks
 
 Run the optional [Bloodwright](https://github.com/Thimorrow/bloodwright) suite with Node 24.15 and the pinned runner below. It checks 26 synthetic scenarios at four widths. It exercises navigation, loading and recovery, safety, chat and form actions. The static Atlas export uses a local fake backend. Keep it on loopback and out of distribution builds. Use the regular Playwright suite for Firebase and multi-account behavior.

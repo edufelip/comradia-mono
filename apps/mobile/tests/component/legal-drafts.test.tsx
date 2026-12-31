@@ -1,4 +1,5 @@
 import { fireEvent, render, screen } from '@testing-library/react-native';
+import * as Reanimated from 'react-native-reanimated';
 import { LegalDrafts } from '@/features/auth/components/LegalDrafts';
 
 let mockVariant = 'dev';
@@ -28,7 +29,14 @@ it('opens and dismisses the draft without navigating away', async () => {
     'auth.terms_link',
   );
   expect(screen.getByText('Draft terms')).toBeOnTheScreen();
+  const timing = jest.spyOn(Reanimated, 'withTiming');
   await fireEvent.press(screen.getByTestId('legal-sheet-close'));
+  expect(timing).toHaveBeenCalledWith(
+    0,
+    expect.objectContaining({ duration: 120 }),
+    expect.any(Function),
+  );
+  timing.mockRestore();
   expect(screen.queryByText('Draft terms')).toBeNull();
 });
 

@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState, type ReactNode } from 'react';
+import { useEffect, useLayoutEffect, useRef, useState, type ReactNode } from 'react';
 import {
   AccessibilityInfo,
   findNodeHandle,
@@ -80,7 +80,14 @@ export function DsSheet({
   const titleRef = useRef<Text>(null);
   const keyboardOverlap = useDsKeyboardOverlap(overlayRef, visible);
   const [mounted, setMounted] = useState(visible);
-  const [closing, setClosing] = useState(false);
+  // Callers clear their selection on close. Keep the last committed panel intact
+  // during the short non-interactive exit, then release it on unmount.
+  const lastPanel = useRef<Pick<DsSheetProps, 'title' | 'children' | 'footer'> | null>(null);
+  useLayoutEffect(() => {
+    if (visible) lastPanel.current = { title, children, footer };
+    else if (!mounted) lastPanel.current = null;
+  }, [visible, mounted, title, children, footer]);
+  const generation = useRef(0);
   const progress = useSharedValue(visible && reduceMotion ? 1 : 0);
 
   const sheetMotion = useAnimatedStyle(() => ({
@@ -89,10 +96,13 @@ export function DsSheet({
   }));
   const scrimMotion = useAnimatedStyle(() => ({ opacity: progress.value }));
 
-  useEffect(() => {
+  useLayoutEffect(() => {
+    const id = ++generation.current;
+    const finishExit = () => {
+      if (generation.current === id) setMounted(false);
+    };
     if (visible) {
       setMounted(true);
-      setClosing(false);
       if (reduceMotion) {
         progress.value = 1;
       } else {
@@ -109,12 +119,11 @@ export function DsSheet({
       setMounted(false);
       return undefined;
     }
-    setClosing(true);
     progress.value = withTiming(
       0,
       { duration: DS_MOTION.duration.fast, easing: Easing.bezier(...DS_MOTION.easing.easeOut) },
       (finished) => {
-        if (finished) runOnJS(setMounted)(false);
+        if (finished) runOnJS(finishExit)();
       },
     );
     return () => cancelAnimation(progress);
@@ -133,15 +142,19 @@ export function DsSheet({
   }, [visible]);
 
   if (!mounted) return null;
+  const panel = (!visible && lastPanel.current) || { title, children, footer };
+  const requestClose = () => {
+    if (visible) onClose();
+  };
 
   const maxHeight = Math.max(0, windowHeight * MAX_HEIGHT_RATIO - keyboardOverlap);
 
   return (
     <Modal
-      accessibilityLabel={title}
+      accessibilityLabel={panel.title}
       testID={testID ? `${testID}-modal` : undefined}
       animationType="none"
-      onRequestClose={onClose}
+      onRequestClose={requestClose}
       statusBarTranslucent
       transparent
       visible
@@ -149,7 +162,8 @@ export function DsSheet({
       <View
         ref={overlayRef}
         collapsable={false}
-        pointerEvents={closing ? 'none' : 'auto'}
+        pointerEvents={visible ? 'auto' : 'none'}
+        aria-hidden={!visible}
         style={[styles.overlay, layout.overlayStyle]}
       >
         <Animated.View
@@ -165,13 +179,13 @@ export function DsSheet({
           aria-hidden
           focusable={false}
           importantForAccessibility="no-hide-descendants"
-          onPress={onClose}
+          onPress={requestClose}
           style={StyleSheet.absoluteFill}
           testID={testID ? `${testID}-scrim` : undefined}
         />
         <Animated.View
           // React Native Web already renders the outer Modal as a named dialog.
-          accessibilityLabel={Platform.OS === 'web' ? undefined : title}
+          accessibilityLabel={Platform.OS === 'web' ? undefined : panel.title}
           accessibilityViewIsModal={Platform.OS === 'web' ? undefined : true}
           aria-modal={Platform.OS === 'web' ? undefined : true}
           role={Platform.OS === 'web' ? undefined : 'dialog'}
@@ -203,12 +217,12 @@ export function DsSheet({
               style={[styles.title, DsTypography.heading, { color: ds.color.textPrimary }]}
               testID={testID ? `${testID}-title` : undefined}
             >
-              {title}
+              {panel.title}
             </Text>
             <DsIconButton
               accessibilityLabel={closeLabel}
               icon="close"
-              onPress={onClose}
+              onPress={requestClose}
               scheme={scheme}
               size={44}
               testID={testID ? `${testID}-close` : undefined}
@@ -221,11 +235,11 @@ export function DsSheet({
             style={styles.scroll}
             testID={testID ? `${testID}-body` : undefined}
           >
-            {children}
+            {panel.children}
           </ScrollView>
-          {footer ? (
+          {panel.footer ? (
             <View style={styles.footer} testID={testID ? `${testID}-footer` : undefined}>
-              {footer}
+              {panel.footer}
             </View>
           ) : null}
         </Animated.View>

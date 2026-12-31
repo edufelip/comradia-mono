@@ -41,6 +41,9 @@ it('uses stack direction for pushes and replacements, including the modal return
   expect(slideOrigin(null, home)).toBeNull();
   expect(slideOrigin(home, home)).toBeNull();
   expect(slideOrigin(route('index'), home)).toBeNull();
+  expect(slideOrigin(route('(onboarding)'), home)).toBeNull();
+  expect(slideOrigin(route('(auth)'), route('(onboarding)'))).toBeNull();
+  expect(slideOrigin(home, route('(auth)'))).toBeNull();
   expect(slideOrigin(home, safety)).toMatch(/^translateY\(\d/);
   expect(slideOrigin(safety, home)).toMatch(/^translateY\(-/);
   expect(slideOrigin(route('match/[id]', 1), route('chat/[id]', 1))).toMatch(/^translateX\(\d/);

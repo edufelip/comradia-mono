@@ -189,14 +189,20 @@ export default function ProfileScreen() {
             />
           )}
           <DsCard scheme={scheme} style={styles.card}>
-            <ProfilePhoto
-              path={profile.photoPath}
-              name={profile.displayName}
-              shape="arch"
-              scheme={scheme}
-              style={{ width: 160, aspectRatio: 3 / 4, alignSelf: 'center' }}
-              testID="profile-photo"
-            />
+            <DsStateFade
+              active={isFocused}
+              stateKey={profile.photoPath}
+              testID="profile-photo-motion"
+            >
+              <ProfilePhoto
+                path={profile.photoPath}
+                name={profile.displayName}
+                shape="arch"
+                scheme={scheme}
+                style={{ width: 160, aspectRatio: 3 / 4, alignSelf: 'center' }}
+                testID="profile-photo"
+              />
+            </DsStateFade>
             <Text
               style={[DsTypography.title, { color: ds.color.textPrimary }]}
               testID="profile-card-name"

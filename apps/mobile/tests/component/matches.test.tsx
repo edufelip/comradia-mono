@@ -1,4 +1,5 @@
 import { act, fireEvent, render, screen, within } from '@testing-library/react-native';
+import * as Reanimated from 'react-native-reanimated';
 import MatchesScreen from '@/app/(tabs)/matches';
 import { useSessionStore } from '@/features/auth/session-store';
 import { enUS } from '@/localization/en-US';
@@ -305,6 +306,27 @@ describe('MatchesScreen', () => {
     await view.unmount();
 
     await act(() => spill?.([]));
+  });
+
+  it('fades a live removal once while keeping the remaining row mounted', async () => {
+    signIn();
+    seedProfiles(MAYA, VAL);
+    for (const person of [MAYA, VAL]) {
+      fakeBackend.likeFrom(person.id, TEST_USER.uid);
+      fakeBackend.likeFrom(TEST_USER.uid, person.id);
+    }
+    await render(<MatchesScreen />);
+    const id = (peer: string) => 'match-row-' + matchIdFor(TEST_USER.uid, peer);
+    const remaining = await screen.findByTestId(id(VAL.id));
+    expect(screen.getByTestId(id(MAYA.id))).toBeOnTheScreen();
+    const timing = jest.spyOn(Reanimated, 'withTiming');
+    fakeBackend.state.blocked.add(MAYA.id);
+    await act(() => fakeBackend.notifyBlocks());
+    expect(screen.queryByTestId(id(MAYA.id))).toBeNull();
+    expect(screen.getByTestId(id(VAL.id))).toBe(remaining);
+    await act(() => fakeBackend.notifyBlocks());
+    expect(timing).toHaveBeenCalledTimes(1);
+    timing.mockRestore();
   });
 
   it('hides the matches of people I blocked or who blocked me', async () => {

@@ -6,7 +6,7 @@ import { Stack } from 'expo-router';
 import Head from 'expo-router/head';
 import { StatusBar } from 'expo-status-bar';
 import { useEffect, useState } from 'react';
-import { ActivityIndicator, Platform, View } from 'react-native';
+import { ActivityIndicator, Platform } from 'react-native';
 import { useReducedMotion } from 'react-native-reanimated';
 import { DsStateFade } from '@/components/ds/motion/DsStateFade';
 import { useStackMotion } from '@/components/ds/motion/RouteMotion';
@@ -62,7 +62,8 @@ function RootLayoutContent() {
 
   if ((!fontsLoaded && !fontError && !fontLoadTimedOut) || status === 'loading') {
     return (
-      <View
+      <DsStateFade
+        enter
         style={{
           flex: 1,
           alignItems: 'center',
@@ -71,7 +72,7 @@ function RootLayoutContent() {
         }}
       >
         <ActivityIndicator color={ds.color.accentPrimary} testID="session-loading" />
-      </View>
+      </DsStateFade>
     );
   }
 
@@ -125,7 +126,7 @@ function RootLayoutContent() {
               <Stack.Screen name="(onboarding)" />
             </Stack.Protected>
             <Stack.Protected guard={status === 'ready'}>
-              <Stack.Screen name="(tabs)" />
+              <Stack.Screen name="(tabs)" options={{ animationTypeForReplace: 'pop' }} />
               <Stack.Screen
                 name="match/[id]"
                 options={{

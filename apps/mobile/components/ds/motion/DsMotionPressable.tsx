@@ -37,7 +37,7 @@ export function DsMotionPressable({
   const reduceMotion = useReducedMotion();
   const state = pressableProps.accessibilityState;
   const fade = useStateOpacity(
-    [state?.selected, state?.busy, state?.checked, state?.expanded].join('/'),
+    [state?.selected, state?.busy, state?.checked, state?.expanded, Boolean(disabled)].join('/'),
   );
   const pressed = useSharedValue(0);
 

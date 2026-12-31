@@ -55,6 +55,13 @@ export default function MatchesScreen() {
     (match): match is CardMatch => matchHasCard(match) && !blockedUids.includes(match.other.id),
   );
 
+  // Reflow the survivors when a live block removes a row. New matches have
+  // their own entrance and should not dim the rest of the list.
+  const hiddenRows = matches
+    .filter((match) => blockedUids.includes(match.other.id))
+    .map((match) => match.id)
+    .sort();
+
   const rating = useRatingBanner(uid, isFocused, visibleMatches.length, Boolean(member?.streak));
 
   useLayoutEffect(() => {
@@ -108,7 +115,9 @@ export default function MatchesScreen() {
 
   return (
     <DsScreen
-      transitionKey={status === 'ready' && !visibleMatches.length ? 'empty' : status}
+      transitionKey={
+        status !== 'ready' ? status : visibleMatches.length ? JSON.stringify(hiddenRows) : 'empty'
+      }
       contentContainerStyle={styles.container}
       scheme={scheme}
       testID="matches-screen"

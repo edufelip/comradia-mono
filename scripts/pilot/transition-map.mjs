@@ -28,11 +28,16 @@ function scan(file) {
       const props = node.attributes.properties.filter(ts.isJsxAttribute);
       const name = (prop) => compact(prop.name);
       const events = props.filter((prop) =>
-        /^(on[A-Z]|href$|action$|tabBarButton$|screenLayout$)/.test(name(prop)),
+        /^(on[A-Z]|href$|action$|tabBarButton$|screenLayout$|transitionKey$|stateKey$|scrollResetKey$|animationType$)/.test(
+          name(prop),
+        ),
       );
-      if (events.length || /^(Stack|Tabs)\.(Screen|Protected)$/.test(tag)) {
-        const keys = props.filter((prop) =>
-          /^(testID|name|guard|disabled|loading|editable)$/.test(name(prop)),
+      const motion = /^(DsStateFade|DsMotionView|DsSheet)$/.test(tag);
+      if (events.length || motion || /^(Stack|Tabs)\.(Screen|Protected)$/.test(tag)) {
+        const keys = props.filter(
+          (prop) =>
+            /^(testID|name|guard|disabled|loading|editable)$/.test(name(prop)) ||
+            (motion && /^(enter|variant|visible|active|delay)$/.test(name(prop))),
         );
         const label = tag.endsWith('.Screen') ? tag + '#' + screenIndex++ : tag;
         add([label, ...keys.map(compact), ...events.map(compact)].join(' '));
@@ -40,12 +45,14 @@ function scan(file) {
     }
     if (
       ts.isPropertyAssignment(node) &&
-      /^(on[A-Z]|tabBarButton$|presentation$)/.test(compact(node.name))
+      /^(on[A-Z]|tabBarButton$|presentation$|animation$|animationTypeForReplace$|animationDuration$|sceneStyleInterpolator$|transitionSpec$)/.test(
+        compact(node.name),
+      )
     )
       add(compact(node));
     if (
       ts.isCallExpression(node) &&
-      /^(router\.|navigation\.|Linking\.|openBrowserAsync$|launchImageLibraryAsync$|Notifications\.requestPermissionsAsync$|backend\.(signInWith|startPhone|confirmPhone))/.test(
+      /^(useStateOpacity$|router\.|navigation\.|Linking\.|openBrowserAsync$|launchImageLibraryAsync$|Notifications\.requestPermissionsAsync$|backend\.(signInWith|startPhone|confirmPhone))/.test(
         compact(node.expression),
       )
     ) {

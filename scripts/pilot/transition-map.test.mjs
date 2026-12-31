@@ -36,6 +36,23 @@ test('detects nested controls, duplicate bindings, tab order and destination dri
   );
   const view = join(mobile, 'features/view.tsx');
   const button = '<Button onPress={open} />';
+  const stateView =
+    '<DsScreen transitionKey={status}><DsStateFade enter stateKey={error}/><DsMotionView variant="fade"/></DsScreen>';
+  writeFileSync(view, 'const view = ' + stateView);
+  assert.equal(run(fixture, '--write').status, 0);
+  writeFileSync(
+    view,
+    'const view = ' +
+      stateView
+        .replace('status', 'other')
+        .replace(' enter stateKey={error}', '')
+        .replace('fade', 'slide'),
+  );
+  const motion = run(fixture);
+  assert.equal(motion.status, 1);
+  assert.match(motion.stderr, /- features\/view.tsx  DsScreen transitionKey=\{status\}/);
+  assert.match(motion.stderr, /- features\/view.tsx  DsStateFade enter stateKey=\{error\}/);
+  assert.match(motion.stderr, /DsMotionView variant="slide"/);
   writeFileSync(
     view,
     `const open = () => router.push('/a');

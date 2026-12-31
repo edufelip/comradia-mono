@@ -171,7 +171,11 @@ export default function VibeScreen() {
       </View>
 
       <DsCard scheme={scheme} style={styles.unionCard}>
-        <View style={styles.unionRow}>
+        <DsStateFade
+          style={styles.unionRow}
+          stateKey={draft.unionMember ? (unionHint ?? true) : false}
+          testID="union-row-motion"
+        >
           <View style={styles.unionText}>
             <Text style={[styles.unionLabel, { color: ds.color.textPrimary }]}>
               {t('onboarding.union.title')}
@@ -187,7 +191,7 @@ export default function VibeScreen() {
             testID="union-toggle"
             value={draft.unionMember}
           />
-        </View>
+        </DsStateFade>
 
         {unionHint ? (
           <DsStateFade enter>
