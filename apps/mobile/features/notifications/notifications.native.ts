@@ -1,6 +1,14 @@
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import { getAuth } from '@react-native-firebase/auth';
-import messaging, { type FirebaseMessagingTypes } from '@react-native-firebase/messaging';
+import {
+  getMessaging,
+  getToken,
+  onTokenRefresh,
+  onMessage,
+  onNotificationOpenedApp,
+  getInitialNotification,
+  type FirebaseMessagingTypes,
+} from '@react-native-firebase/messaging';
 import * as Notifications from 'expo-notifications';
 import { Linking, Platform } from 'react-native';
 import { getDeviceLocale, resolveLocale, t } from '@/localization';
@@ -49,7 +57,7 @@ const lifecycle = createPushLifecycle({
     if (existing === 'authorized' || existing === 'provisional') return existing;
     return pushPermissionFrom(await Notifications.requestPermissionsAsync());
   },
-  getToken: () => messaging().getToken(),
+  getToken: () => getToken(getMessaging()),
   hashToken: hashPushToken,
   async isEnabled(uid) {
     return (await getStoredValue(PUSH_ENABLED_PREFIX, uid)) === 'true';
@@ -196,14 +204,14 @@ function eventData(message: FirebaseMessagingTypes.RemoteMessage): Record<string
 /** RNFirebase owns foreground and tap events; Expo Notifications is used only for OS settings. */
 export function subscribeToPushEvents(listener: (event: PushEvent) => void): () => void {
   let active = true;
-  const stopForeground = messaging().onMessage((message) => {
+  const client = getMessaging();
+  const stopForeground = onMessage(client, (message) => {
     if (active) listener({ kind: 'foreground', data: eventData(message) });
   });
-  const stopOpened = messaging().onNotificationOpenedApp((message) => {
+  const stopOpened = onNotificationOpenedApp(client, (message) => {
     if (active) listener({ kind: 'tap', data: eventData(message) });
   });
-  void messaging()
-    .getInitialNotification()
+  void getInitialNotification(client)
     .then((message) => {
       if (active && message) listener({ kind: 'tap', data: eventData(message) });
     })
@@ -218,7 +226,7 @@ export function subscribeToPushEvents(listener: (event: PushEvent) => void): () 
 
 /** Token refreshes never prompt and are ignored until a ready account owns the device. */
 export function startPushTokenRefreshListener(): () => void {
-  return messaging().onTokenRefresh((token) => {
+  return onTokenRefresh(getMessaging(), (token) => {
     const uid = sessionController.getActiveUid();
     if (!uid) return;
     void lifecycle.onTokenRefresh(uid, token).then(
