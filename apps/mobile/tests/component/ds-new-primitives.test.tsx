@@ -235,6 +235,20 @@ describe('DsAvatar', () => {
     expect(screen.getByRole('image', { name: 'Photo of Rosa' })).toBeBusy();
   });
 
+  it('uses a fixed profile width before the first layout event', async () => {
+    await render(
+      <DsAvatar
+        name="Rosa"
+        scheme="light"
+        shape="arch"
+        style={[{ width: 120 }, { width: 160, aspectRatio: 3 / 4 }]}
+        testID="a"
+      />,
+    );
+    expect(screen.getByTestId('a', HIDDEN)).toHaveStyle({ borderTopLeftRadius: 80 });
+    expect(screen.getByText('R', HIDDEN)).toHaveStyle({ fontSize: 160 * 0.36 });
+  });
+
   it('rounds the top of an arch to half its measured width', async () => {
     await render(<DsAvatar name="Rosa" scheme="light" shape="arch" testID="a" />);
     await fireEvent(screen.getByTestId('a', HIDDEN), 'layout', {

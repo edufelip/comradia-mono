@@ -34,5 +34,8 @@ appId: com.edufelip.comradia.dev
         id: discover-screen
     commands:
       - tapOn: 'Profile(, tab, 3 of 3)?'
+      - scrollUntilVisible:
+          element:
+            id: profile-sign-out
       - tapOn:
           id: profile-sign-out

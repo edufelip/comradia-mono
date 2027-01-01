@@ -1,4 +1,4 @@
-import { StyleSheet, Text, View } from 'react-native';
+import { Platform, StyleSheet, Text, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { DsScreen } from '@/components/ds/primitives/DsScreen';
 import { DsStepProgress } from '@/components/ds/primitives/DsStepProgress';
@@ -44,14 +44,20 @@ export function OnboardingScreen({
   const { t } = useTranslation();
   const insets = useSafeAreaInsets();
 
-  return (
+  // On edge-to-edge Android, content padding alone still lets the OS Home
+  // button cover a partly scrolled action. Keep scrolling between the system bars.
+  const android = Platform.OS === 'android';
+  const screen = (
     <DsScreen
       keyboardAware
       // The birthday number pad has no Done key on iOS; a drag closes it.
       keyboardDismissMode="on-drag"
       contentContainerStyle={[
         styles.content,
-        { paddingBottom: insets.bottom + DsSpace.lg, paddingTop: insets.top + DsSpace.md },
+        {
+          paddingBottom: (android ? 0 : insets.bottom) + DsSpace.lg,
+          paddingTop: (android ? 0 : insets.top) + DsSpace.md,
+        },
       ]}
       scheme={scheme}
       testID={testID}
@@ -85,6 +91,21 @@ export function OnboardingScreen({
 
       <View style={styles.footer}>{footer}</View>
     </DsScreen>
+  );
+  return android ? (
+    <View
+      style={{
+        flex: 1,
+        backgroundColor: ds.color.canvas,
+        paddingTop: insets.top,
+        paddingBottom: insets.bottom,
+      }}
+      testID="onboarding-viewport"
+    >
+      {screen}
+    </View>
+  ) : (
+    screen
   );
 }
 

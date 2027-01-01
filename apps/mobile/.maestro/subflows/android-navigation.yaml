@@ -1,0 +1,72 @@
+appId: com.edufelip.comradia.dev
+---
+# Begin on the first card. Exercise each ordered tab pair without changing the deck.
+- scrollUntilVisible:
+    direction: UP
+    element:
+      id: discover-filters-open
+- tapOn:
+    id: discover-filters-open
+- scrollUntilVisible:
+    element:
+      id: discover-filters-cancel
+- tapOn:
+    id: discover-filters-cancel
+- scrollUntilVisible:
+    direction: UP
+    element:
+      id: discover-filters-open
+- assertVisible:
+    id: discover-filters-open
+- tapOn: 'Matches'
+- assertVisible:
+    id: matches-empty
+- tapOn: 'Profile'
+- assertVisible:
+    id: profile-edit
+- tapOn: 'Profile'
+- tapOn:
+    id: profile-edit
+- assertVisible:
+    id: profile-edit-name
+- scrollUntilVisible:
+    element:
+      id: profile-edit-cancel
+- tapOn:
+    id: profile-edit-cancel
+- assertNotVisible:
+    id: profile-edit-cancel
+- scrollUntilVisible:
+    element:
+      id: profile-blocked
+- tapOn:
+    id: profile-blocked
+- assertVisible:
+    id: blocked-empty
+- back
+- assertVisible:
+    id: profile-blocked
+- scrollUntilVisible:
+    element:
+      id: draft-terms
+- tapOn:
+    id: draft-terms
+- assertVisible:
+    id: legal-sheet-close
+- back
+- assertNotVisible:
+    id: legal-sheet-close
+- assertVisible:
+    id: draft-terms
+- tapOn: 'Discover'
+- assertVisible:
+    id: discover-filters-open
+- tapOn: 'Profile'
+- assertVisible:
+    id: profile-screen
+- tapOn: 'Matches'
+- assertVisible:
+    id: matches-empty
+- tapOn: 'Discover'
+- assertVisible:
+    id: discover-filters-open

@@ -202,8 +202,19 @@ adb shell cmd locale set-app-locales com.edufelip.comradia.dev --locales en-US
 GCLOUD_PROJECT=demo-comradia node ../firebase/scripts/seed.mjs --clear
 curl -X DELETE -H 'Authorization: Bearer owner' \
   http://127.0.0.1:9099/emulator/v1/projects/demo-comradia/accounts
-~/.claude/bin/mobile-lock run -- maestro --device emulator-5554 test .maestro
+~/.claude/bin/mobile-lock run -- ~/brain/bin/heavy-slot run -- maestro --device emulator-5554 test .maestro
 ```
+
+The Android leg of `onboarding.yaml` opens and cancels filters, switches between all six
+ordered tab pairs, reselects Profile, cancels profile editing and uses system Back to leave
+the blocked list and the legal draft sheet. Use a dev build with bundled drafts and
+three-button navigation for the regression check. After scrolling the last onboarding
+step, **Start swiping** must stay above Home and open the deck. These checks verify
+destinations. Review a recording separately for timing and reduced motion.
+
+Release your own interactive inspector before Maestro takes over the emulator.
+Android permits only one UI automation service at a time. If another session is using
+the emulator, select a free emulator instead.
 
 The Android demo configuration uses `demo-comradia`, as does the Storage emulator for its cross-service lookup. Check the data with `GET /v1/projects/demo-comradia/databases/(default)/documents/profiles`
 (header `Authorization: Bearer owner`) lists the seed plus one new profile per sign-up.

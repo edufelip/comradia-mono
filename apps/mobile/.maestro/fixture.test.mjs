@@ -131,3 +131,40 @@ test('restart signs out a restricted session and waits for welcome', () => {
   assert.equal(recovery[0].tapOn.id, 'pilot-sign-out');
   assert.equal(recovery[1].extendedWaitUntil.visible.id, 'welcome-cta-start');
 });
+
+test('the Android navigation check covers every tab pair and returns to Discover', () => {
+  assert.deepEqual(commands('onboarding').at(-1).runFlow, {
+    when: { platform: 'Android' },
+    file: 'subflows/android-navigation.yaml',
+  });
+  const steps = commands('subflows/android-navigation');
+  const tabs = ['Discover', 'Matches', 'Profile'];
+  const remaining = new Set(tabs.flatMap((a) => tabs.filter((b) => b !== a).map((b) => a + b)));
+  let current = 'Discover';
+  for (const { tapOn } of steps) {
+    if (!tabs.includes(tapOn)) continue;
+    remaining.delete(current + tapOn);
+    current = tapOn;
+  }
+  assert.equal(current, 'Discover');
+  assert.deepEqual([...remaining], []);
+  assert.equal(steps.filter((step) => step === 'back').length, 2);
+});
+
+test('both sign-out paths bring the action into view on smaller displays', () => {
+  const restart = commands('subflows/launch').find(
+    (step) => step.runFlow?.when.visible.id === 'discover-screen',
+  ).runFlow.commands;
+  for (const steps of [restart, commands('discover')]) {
+    const scroll = steps.findIndex((s) => s.scrollUntilVisible?.element.id === 'profile-sign-out');
+    const press = steps.findIndex((s) => s.tapOn?.id === 'profile-sign-out');
+    assert.ok(scroll >= 0 && press > scroll);
+  }
+});
+
+test('remaining profiles are detected by their card even when Pass is below the fold', () => {
+  const { repeat } = commands('discover').find((step) => step.repeat?.while?.visible);
+  assert.equal(repeat.while.visible.id, 'discover-card-motion');
+  assert.equal(repeat.commands[0].scrollUntilVisible.element.id, 'discover-pass');
+  assert.equal(repeat.commands[1].tapOn.id, 'discover-pass');
+});

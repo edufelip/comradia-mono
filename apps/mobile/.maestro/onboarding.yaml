@@ -132,5 +132,12 @@ tags:
       id: starter-finish
 - tapOn:
     id: starter-finish
+- scrollUntilVisible:
+    element:
+      id: discover-like
 - assertVisible:
     id: discover-like
+- runFlow:
+    when:
+      platform: Android
+    file: subflows/android-navigation.yaml

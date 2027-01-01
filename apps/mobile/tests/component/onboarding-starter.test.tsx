@@ -1,5 +1,6 @@
 import { act, fireEvent, renderRouter, screen, waitFor, within } from 'expo-router/testing-library';
-import { View } from 'react-native';
+import { Platform, View } from 'react-native';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import StarterScreen from '@/app/(onboarding)/starter';
 import ValuesScreen from '@/app/(onboarding)/values';
 import { useSessionStore } from '@/features/auth/session-store';
@@ -96,6 +97,24 @@ function expectedProfile() {
 }
 
 describe('StarterScreen (S4)', () => {
+  it('keeps the scroll viewport above the Android three-button navigation bar', async () => {
+    const os = Platform.OS;
+    const safeArea = jest.mocked(useSafeAreaInsets);
+    const original = safeArea.getMockImplementation();
+    try {
+      Platform.OS = 'android';
+      safeArea.mockReturnValue({ top: 24, bottom: 48, left: 0, right: 0 });
+      seedDraft();
+      await renderStarter();
+      const viewport = screen.getByTestId('onboarding-viewport');
+      expect(viewport).toHaveStyle({ paddingTop: 24, paddingBottom: 48 });
+      expect(within(viewport).getByTestId('starter-finish')).toBeOnTheScreen();
+    } finally {
+      Platform.OS = os;
+      if (original) safeArea.mockImplementation(original);
+    }
+  });
+
   it('shows step 3 of 3 with back, the prompt picker and the chosen prompt card', async () => {
     seedDraft();
     await renderStarter();
