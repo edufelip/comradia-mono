@@ -6,6 +6,7 @@ import {
   DISCOVERY_PAGE_SIZE,
   FIRESTORE_EMULATOR_PORT,
   emulatorHost,
+  nativeFirestorePort,
 } from './config';
 
 // Read and written as a literal member expression: Expo inlines EXPO_PUBLIC_* that way,
@@ -48,4 +49,11 @@ describe('constants', () => {
   it('asks for a page of profiles', () => {
     assert.equal(DISCOVERY_PAGE_SIZE, 50);
   });
+});
+
+it('keeps the test relay opt-in and confined to simulator loopback', () => {
+  assert.equal(nativeFirestorePort('127.0.0.1', 'ios', '1'), 18090);
+  assert.equal(nativeFirestorePort('127.0.0.1', 'ios', '0'), 8089);
+  assert.equal(nativeFirestorePort('127.0.0.1', 'android', '1'), 8089);
+  assert.equal(nativeFirestorePort('10.0.2.2', 'ios', '1'), 8089);
 });

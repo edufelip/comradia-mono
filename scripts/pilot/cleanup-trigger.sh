@@ -12,7 +12,13 @@ cli=$(command -v firebase) || { echo 'Missing Firebase CLI. See scripts/pilot/RE
 work=$(mktemp -d)
 trap 'rm -rf "$work"' EXIT
 mkdir "$work/functions"
-echo "REPORT_ALERT_UIDS=synthetic-unused" > "$work/functions/.env"
+cat > "$work/functions/.env" <<'ENV'
+REPORT_ALERT_UIDS=synthetic-unused
+PILOT_OPEN=true
+PILOT_ORIGIN=https://pilot.example
+PILOT_RETENTION_DAYS=7
+PILOT_NOTICE_VERSION=emulator-1
+ENV
 echo "GAM_PAIR_SALT=synthetic-only" > "$work/functions/.secret.local"
 cp functions/package.json "$work/functions/"
 ln -s "$root/functions/node_modules" "$work/functions/node_modules"
@@ -22,8 +28,13 @@ if [[ -x "$HOME/brain/bin/heavy-slot" ]]; then
   build=("$HOME/brain/bin/heavy-slot" run -- "${build[@]}")
 fi
 (cd functions && "${build[@]}")
-# Register only the real Auth export, so fixture writes cannot start unrelated handlers.
-echo "exports.cleanupOnAuthUserDeleted = require('./lib/index.js').cleanupOnAuthUserDeleted;" > "$work/functions/smoke.cjs"
+# Expose only the two tested exports. Fixture writes must never dispatch alerts.
+cat > "$work/functions/smoke.cjs" <<'JS'
+const app = require('./lib/index.js');
+exports.cleanupOnAuthUserDeleted = app.cleanupOnAuthUserDeleted;
+exports.requestPilotInvite = app.requestPilotInvite;
+JS
+cp "$root/../website/pilot.mjs" "$work/functions/"
 node -e 'const fs = require("node:fs"), path = process.argv[1]; const pkg = require(path); pkg.main = "smoke.cjs"; fs.writeFileSync(path, JSON.stringify(pkg));' "$work/functions/package.json"
 export SMOKE_BASE=$((28000 + RANDOM % 98 * 10))
 export SMOKE_PROJECT="demo-cleanup-$SMOKE_BASE"

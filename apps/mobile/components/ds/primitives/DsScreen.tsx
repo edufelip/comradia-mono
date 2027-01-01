@@ -1,4 +1,5 @@
 import {
+  Platform,
   ScrollView,
   StyleSheet,
   View,
@@ -79,6 +80,11 @@ function ScreenBody({
     onScroll: scrollViewProps.onScroll,
     onLayout: scrollViewProps.onLayout,
   });
+  // RN Web dismisses on every scroll, including a browser revealing the
+  // focused field. Let the browser manage focus and keep native drag dismissal.
+  if (Platform.OS === 'web' && scrollViewProps.keyboardDismissMode === 'on-drag') {
+    scrollViewProps.keyboardDismissMode = 'none';
+  }
   const responsiveContentStyle: ViewStyle = {
     ...resolveDsContentLayout(viewportWidth, contentWidth),
     width: '100%',

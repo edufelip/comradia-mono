@@ -65,7 +65,7 @@ import {
   AUTH_EMULATOR_PORT,
   DISCOVERY_PAGE_SIZE,
   emulatorHost,
-  FIRESTORE_EMULATOR_PORT,
+  nativeFirestorePort,
   STORAGE_EMULATOR_PORT,
 } from './config';
 import { BackendError, toBackendError } from './errors';
@@ -110,7 +110,7 @@ const storage = getStorage();
 
 if (host) {
   connectAuthEmulator(auth, `http://${host}:${AUTH_EMULATOR_PORT}`);
-  connectFirestoreEmulator(db, host, FIRESTORE_EMULATOR_PORT);
+  connectFirestoreEmulator(db, host, nativeFirestorePort(host, Platform.OS));
   connectStorageEmulator(storage, host, STORAGE_EMULATOR_PORT);
 }
 

@@ -132,6 +132,11 @@ tags:
       id: starter-finish
 - tapOn:
     id: starter-finish
+# Wait for the committed profile and session change before scrolling the new screen.
+- extendedWaitUntil:
+    visible:
+      id: discover-screen
+    timeout: 75000
 - scrollUntilVisible:
     element:
       id: discover-like

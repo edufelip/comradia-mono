@@ -168,3 +168,82 @@ test('remaining profiles are detected by their card even when Pass is below the 
   assert.equal(repeat.commands[0].scrollUntilVisible.element.id, 'discover-pass');
   assert.equal(repeat.commands[1].tapOn.id, 'discover-pass');
 });
+
+test('only the seeded peer responds to a persisted message in the local profile namespace', () => {
+  const uid = 'fixture';
+  const phoneNumber = phones[0];
+  const root = 'http://127.0.0.1:8089/v1/projects/demo-comradia/databases/(default)/documents';
+  const writes = [];
+  const messages = [];
+  const run = (ACTION) =>
+    runInNewContext(read('scripts/peer.js'), {
+      ACTION,
+      http: {
+        post(url, { body }) {
+          if (
+            url ===
+            'http://127.0.0.1:9099/identitytoolkit.googleapis.com/v1/projects/demo-comradia/accounts:lookup'
+          ) {
+            assert.deepEqual(JSON.parse(body), { phoneNumber: [phoneNumber] });
+            return {
+              status: 200,
+              body: JSON.stringify({ users: [{ phoneNumber, localId: uid }] }),
+            };
+          }
+          assert.equal(url, root + ':commit');
+          writes.push(...JSON.parse(body).writes);
+          return { status: 200 };
+        },
+        get(url) {
+          if (url.endsWith('/profiles/fixture')) {
+            return { status: url === root + '/profiles/fixture' ? 200 : 404 };
+          }
+          assert.equal(url, root + '/matches/fixture_seed-lucas/messages');
+          return { status: 200, body: JSON.stringify({ documents: messages }) };
+        },
+      },
+    });
+  run('like');
+  assert.throws(() => run('reply'), /not persisted/);
+  messages.push({
+    fields: { from: { stringValue: uid }, text: { stringValue: 'Coffee on Saturday?' } },
+  });
+  run('reply');
+  assert.deepEqual(
+    writes.map((w) => w.update.name.split('/documents/')[1]),
+    [
+      'likes/fixture/from/seed-lucas',
+      'users/seed-lucas/swipes/fixture',
+      'matches/fixture_seed-lucas/messages/fixture-reply',
+    ],
+  );
+  assert.ok(writes.every((w) => w.currentDocument.exists === false));
+  assert.equal(writes[2].update.fields.from.stringValue, 'seed-lucas');
+  assert.equal(
+    commands('match-chat').filter((step) => step.runScript?.file === 'scripts/peer.js').length,
+    2,
+  );
+});
+
+test('the returning journey reuses the first grant and checks both messages after restart', () => {
+  const { flows, executionOrder } = yaml.load(read('config.yaml'));
+  assert.deepEqual(
+    flows.map((file) => yaml.loadAll(read(file))[0].name),
+    executionOrder.flowsOrder,
+  );
+  assert.equal(flows.at(-1), 'match-chat.yaml');
+  assert.equal(executionOrder.continueOnFailure, false);
+  const steps = commands('match-chat');
+  const code = steps.find((s) => s.runScript?.file === 'scripts/sms-code.js');
+  assert.equal(code.runScript.env.PHONE_NUMBER, phones[0]);
+  assert.ok(!steps.some((s) => s.runFlow?.file === 'subflows/admit.yaml'));
+  const restart = steps.indexOf('stopApp');
+  assert.ok(restart > 0);
+  assert.equal(steps[restart + 1], 'launchApp');
+  for (const part of [steps.slice(0, restart), steps.slice(restart + 1)]) {
+    const texts = part.map((s) => s.assertVisible).filter((s) => typeof s === 'string');
+    for (const message of ['Coffee on Saturday?', 'See you at the market']) {
+      assert.ok(texts.some((pattern) => new RegExp(pattern).test(message)));
+    }
+  }
+});

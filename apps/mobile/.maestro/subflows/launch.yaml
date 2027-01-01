@@ -13,10 +13,11 @@ appId: com.edufelip.comradia.dev
 # catch it.
 # shortcut: a fixed 3 s pause; replace it if Maestro starts retrying that error.
 - runScript: ../scripts/settle.js
+# Cold iOS Metro builds can spend more than 20 seconds on the splash screen.
 - extendedWaitUntil:
     visible:
       id: 'welcome-cta-start|onboarding-progress|pilot-restricted|discover-screen'
-    timeout: 20000
+    timeout: 120000
 - runFlow:
     when:
       visible:

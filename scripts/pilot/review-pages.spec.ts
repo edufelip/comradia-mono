@@ -36,8 +36,13 @@ for (const width of [320, 1024]) {
       expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(
         true,
       );
-      await page.locator('nav a').first().click();
-      await expect(page.getByRole('heading', { level: 1 })).toHaveText('Como podemos ajudar?');
+      // Always change documents and let Firefox finish replacing the old frame.
+      const target = slug === 'support' ? 'delete-account' : 'support';
+      await page.locator('nav a[href="' + target + '.html"]').click();
+      await page.waitForURL(origin + '/' + target + '.html');
+      await expect(page.getByRole('heading', { level: 1 })).toHaveText(
+        target === 'support' ? 'Como podemos ajudar?' : 'Excluir minha conta',
+      );
     });
   }
 }

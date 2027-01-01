@@ -28,22 +28,42 @@ test('Metro fixture alias is opt-in and normal resolution stays unchanged', asyn
   const require = createRequire(import.meta.url);
   const appRoot = fileURLToPath(new URL('../../', import.meta.url));
   const source = readFileSync(join(appRoot, 'metro.config.js'), 'utf8');
-  for (const enabled of [false, true]) {
+  const load = (env) => {
     const module = { exports: {} };
     runInNewContext(source, {
       module,
       __dirname: appRoot,
-      process: { env: { COMRADIA_ATLAS: enabled ? '1' : '0' } },
+      process: { env },
       require: (id) =>
         id === 'expo/metro-config' ? { getDefaultConfig: () => ({ resolver: {} }) } : require(id),
     });
-    const resolver = module.exports.resolver.resolveRequest;
+    return module.exports;
+  };
+  assert.throws(() => load({ APP_VARIANT: 'prod', COMRADIA_ATLAS: '1' }), /COMRADIA_ATLAS/);
+  assert.equal(load({ APP_VARIANT: 'prod' }).resolver.resolveRequest, undefined);
+  assert.notEqual(load({}).cacheVersion, load({ COMRADIA_ATLAS: '1' }).cacheVersion);
+  const app = { EXPO_PUBLIC_FIREBASE_EMULATOR_HOST: '127.0.0.1' };
+  const wallet = { ...app, EXPO_PUBLIC_E2E_GAMIFICATION: 'true' };
+  assert.notEqual(load(app).cacheVersion, load(wallet).cacheVersion);
+  assert.notEqual(load(app).cacheVersion, load({}).cacheVersion);
+  assert.equal(
+    load(wallet).cacheVersion,
+    load({ EXPO_PUBLIC_E2E_GAMIFICATION: 'true', ...app, UNRELATED: '1' }).cacheVersion,
+  );
+  assert.doesNotMatch(load(wallet).cacheVersion, /127[.]0[.]0[.]1/);
+  for (const enabled of [false, true]) {
+    const resolver = load({ COMRADIA_ATLAS: enabled ? '1' : '0' }).resolver.resolveRequest;
     if (!enabled) assert.equal(resolver, undefined);
     else {
       assert.equal(
         resolver({}, '@/services/backend', 'web').filePath,
         join(appRoot, 'tests/atlas/backend.web.ts'),
       );
+      for (const platform of ['android', 'ios']) {
+        for (const name of ['@/services/backend', '@/features/profile/pick-photo']) {
+          assert.equal(resolver({ resolveRequest: () => 'native' }, name, platform), 'native');
+        }
+      }
       assert.equal(
         resolver({ resolveRequest: () => 'unchanged' }, 'ordinary-module', 'web'),
         'unchanged',

@@ -9,9 +9,10 @@ flows:
   - sign-in.yaml
   - onboarding.yaml
   - discover.yaml
+  - match-chat.yaml
 # Flows share one app session (see the sign-out note in each flow), so run them in order:
-# sign-in.yaml leaves a session on S2 that onboarding.yaml picks up, and discover.yaml ends
-# signed out, ready for the next run.
+# sign-in.yaml leaves a session on S2 that onboarding.yaml picks up, and discover.yaml signs
+# out the second member. match-chat.yaml returns as the first member and signs out.
 executionOrder:
   continueOnFailure: false
   flowsOrder:
@@ -19,3 +20,4 @@ executionOrder:
     - Sign in with a Brazilian phone number
     - Onboarding S2–S4
     - Discover deck
+    - Returning member match and chat

@@ -157,7 +157,7 @@ Screen gutter (`DsLayout.screenGutter`) is 22 on phones (the one value off the `
 
 - **Breakpoints**: `DsLayout.breakpointTablet` 768 and `breakpointDesktop` 1024. Bottom sheets become centered dialogs from 768 (`useDsModalSheetLayout`: max 560 wide, 85% tall).
 - **Safe areas**: `DsScreen` handles the top inset (`withTopInset`, default on); screens that dock a footer add `insets.bottom`. Never place a control under the home indicator or notch.
-- **Keyboard**: screens with text fields use `<DsScreen keyboardAware>` and `keyboardDismissMode="on-drag"`; sheets lift themselves with `useDsKeyboardOverlap`. Keep the primary action reachable while the keyboard is open.
+- **Keyboard**: screens with text fields use `<DsScreen keyboardAware>` and `keyboardDismissMode="on-drag"`. Native screens dismiss on drag. On web, `DsScreen` leaves focus with the browser so scrolling an input into view preserves typing. Sheets lift themselves with `useDsKeyboardOverlap`. Keep the primary action reachable while the keyboard is open.
 - **Small phones**: test at 320 × 568; nothing may clip or overlap, and long text wraps.
 
 ### Elevation

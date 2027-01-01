@@ -101,6 +101,11 @@ tags:
       id: starter-finish
 - tapOn:
     id: starter-finish
+# Wait for the committed profile and session change before scrolling the new screen.
+- extendedWaitUntil:
+    visible:
+      id: discover-screen
+    timeout: 75000
 
 # The deck comes from Firestore. The seed profiles share one createdAt, so they come in
 # document-id order: Lucas, Maya, Val.

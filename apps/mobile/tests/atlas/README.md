@@ -35,7 +35,7 @@ The default shell remains Comradia's existing bottom tabs at every width. The co
 
 ## Isolated backend
 
-Only the atlas server has `COMRADIA_ATLAS=1`. Its Metro resolver aliases the backend and photo picker to test-only adapters. Default Metro resolution stays unchanged and has a regression test. No production route/backend contains an atlas switch. The browser blocks non-local HTTP traffic; the fixture backend never connects to Firebase or sends SMS, push notifications or reports to real people.
+Only the atlas server uses `COMRADIA_ATLAS=1`. Its Metro resolver substitutes the backend and photo picker on development web builds only. Native requests keep normal resolution. Metro uses separate cache keys for Atlas and regular bundles and stops the build if `APP_VARIANT=prod` and `COMRADIA_ATLAS=1` are set together. Run `node --test scripts/atlas/artifacts.test.mjs` from `apps/mobile` to check those boundaries. No production route/backend contains an atlas switch. The browser blocks non-local HTTP traffic; the fixture backend never connects to Firebase or sends SMS, push notifications or reports to real people.
 
 `backend.web.ts` exports the typed Backend interface and a fixture controller on this isolated build. It reuses the existing in-memory component backend. Holds, one-shot errors, live messages, navigation covers and session switches drive **real production components**. Some component-only states (such as a ready session temporarily missing its profile) are forced explicitly for rendering coverage. They are not claims about live reachability or server security.
 

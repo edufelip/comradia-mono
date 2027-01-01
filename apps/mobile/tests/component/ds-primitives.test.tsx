@@ -1,5 +1,5 @@
 import { fireEvent, render, screen, waitFor } from '@testing-library/react-native';
-import { AccessibilityInfo, Text } from 'react-native';
+import { AccessibilityInfo, Platform, Text } from 'react-native';
 import { DsBackButton } from '@/components/ds/primitives/DsBackButton';
 import { DsBlobBackground } from '@/components/ds/primitives/DsBlobBackground';
 import { DsCard } from '@/components/ds/primitives/DsCard';
@@ -119,6 +119,27 @@ describe('DsCard', () => {
 });
 
 describe('DsScreen', () => {
+  it.each(['ios', 'android', 'web'] as const)(
+    'handles drag dismissal without blurring browser inputs on %s',
+    async (platform) => {
+      const os = Platform.OS;
+      try {
+        Platform.OS = platform;
+        await render(
+          <DsScreen keyboardAware keyboardDismissMode="on-drag" scheme="light" testID="form">
+            <Text>Form</Text>
+          </DsScreen>,
+        );
+        expect(screen.getByTestId('form')).toHaveProp(
+          'keyboardDismissMode',
+          platform === 'web' ? 'none' : 'on-drag',
+        );
+      } finally {
+        Platform.OS = os;
+      }
+    },
+  );
+
   it('renders scrollable content', async () => {
     await render(
       <DsScreen scheme="light" testID="screen">

@@ -1,7 +1,7 @@
 import { expect, type Page, test } from '@playwright/test';
 import { expectPathname } from './support/app';
 import { signUpWithPhone, uniquePhone } from './support/firebase';
-import { completeOnboarding, onboardingStep } from './support/onboarding';
+import { completeOnboarding, fillBasics, onboardingStep } from './support/onboarding';
 
 // Same project and emulator as apps/firebase/firebase.json and services/backend/config.ts.
 const FIRESTORE = 'http://127.0.0.1:8089';
@@ -71,12 +71,6 @@ function continueButton(page: Page, step: 'vibe' | 'values' | 'starter' = 'vibe'
   return onboardingStep(page, step).getByTestId('onboarding-continue');
 }
 
-async function fillBasics(page: Page, name = 'Rosa', birthday = '14/03/1994') {
-  const vibe = onboardingStep(page, 'vibe');
-  await vibe.getByTestId('onboarding-name').fill(name);
-  await vibe.getByTestId('onboarding-birthday').fill(birthday);
-}
-
 test.describe('onboarding S2–S4', () => {
   test('a new account finishes onboarding and lands on the Discover deck', async ({ page }) => {
     await signUp(page);
@@ -97,6 +91,28 @@ test.describe('onboarding S2–S4', () => {
     await expectPathname(page, '/discover');
     await expect(page.getByTestId('discover-like')).toBeVisible();
     await expect(page.getByTestId('onboarding-name')).toHaveCount(0);
+  });
+
+  test('scrolling a focused birthday into view keeps the last two digits', async ({ page }) => {
+    await signUp(page);
+    const vibe = onboardingStep(page, 'vibe');
+    const birthday = vibe.getByTestId('onboarding-birthday');
+    await birthday.click();
+    await birthday.pressSequentially('140319');
+    await expect(birthday).toHaveValue('14/03/19');
+    await vibe.evaluate(
+      (screen) =>
+        new Promise<void>((resolve) => {
+          screen.addEventListener('scroll', () => requestAnimationFrame(() => resolve()), {
+            once: true,
+          });
+          screen.scrollBy(0, 40);
+        }),
+    );
+    // Send to the actual active element. A locator action would refocus it.
+    await expect(birthday).toBeFocused();
+    await page.keyboard.type('94');
+    await expect(birthday).toHaveValue('14/03/1994');
   });
 
   test('an under-18 birthday blocks Continue and says why', async ({ page }) => {

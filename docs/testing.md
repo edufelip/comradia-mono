@@ -7,7 +7,7 @@ Five test layers, fastest first. Run the cheapest layer that proves your change,
 | Unit | Pure logic: stores, theme tokens and contrast, translations, locale resolution, backend helpers (`services/backend`) | `node:test` via `tsx` | next to the source: `constants/`, `features/`, `localization/`, `services/` `**/*.test.ts` | `yarn test` | ~1 s |
 | Component | Screens and components render and react to taps; routing redirects | Jest + `jest-expo` + React Native Testing Library + `expo-router/testing-library` | `apps/mobile/tests/component/*.test.tsx` | `yarn test:component` (`:coverage` to enforce thresholds) | ~2 s warm, ~10 s cold |
 | E2E web | Real user journeys in real browsers (Chromium + WebKit, 390×844 and 320×568, dark mode, pt-BR / es-ES, accessibility tree) | Playwright, against `expo start --web` and the Firebase emulators | `apps/mobile/tests/e2e/*.spec.ts` | `yarn test:e2e` (`:ui` to debug) | ~16 s |
-| E2E native | The same journeys on iOS / Android | Maestro | `apps/mobile/.maestro/*.yaml` | `maestro --device <simulator or emulator id> test .maestro` from `apps/mobile`, against a dev build (see "E2E native on iOS" and "E2E native on Android" below) | ~4 min iOS, ~6 min Android |
+| E2E native | The same journeys on iOS / Android | Maestro | `apps/mobile/.maestro/*.yaml` | `maestro --device <simulator or emulator id> test .maestro` from `apps/mobile`, against a dev build (see "E2E native on iOS" and "E2E native on Android" below) | ~6–10 min, plus any cold bundle build |
 | Firebase rules | Every allow and deny in `firestore.rules` and `storage.rules`, plus parity between the rules' option lists and `features/profile/profile-schema.ts` | `node:test` via `tsx` + `@firebase/rules-unit-testing` against the Firestore and Storage emulators | `apps/firebase/tests/*.test.ts` | `yarn test` (starts its own emulators; with them already on `:8089` and `:9199`, run `FIRESTORE_EMULATOR_HOST=127.0.0.1:8089 node --import tsx --test tests/*.test.ts`) | ~1 s |
 
 `yarn test:all` in `apps/mobile` runs typecheck, lint, unit, component (with coverage) and E2E web in that order.
@@ -15,6 +15,10 @@ Five test layers, fastest first. Run the cheapest layer that proves your change,
 Run `node --test apps/website/index.test.mjs` from the repo root to check the static landing page.
 
 ## Invitation checks
+
+Run the [local website intake and account cleanup smoke test](../scripts/pilot/README.md#invitation-intake-and-auth-deletion-trigger) with the Node 22 toolchain. The standard Functions test command runs files sequentially because unrelated test processes can exhaust Firestore emulator transaction locks. The tests for simultaneous deliveries and purchases still race their requests within each file.
+
+The photo journey in `tests/e2e/photos.spec.ts` revokes the viewer's invitation while a chat portrait and draft are open. It checks that the browser releases the portrait URL **before** a reload, then checks readmission and a fresh deep link. That does not invalidate historical Firebase download tokens.
 
 Run the rules and Functions suites with `yarn test` in `apps/firebase`. Existing member fixtures seed explicit grants. The pilot tests keep the same signed-in client while a trusted fixture changes the grant. The browser tests use only emulated Auth and Firestore. No application-side shortcut grants access.
 
@@ -105,19 +109,42 @@ npx expo prebuild --platform ios           # once, and after any native config c
 npx expo run:ios --device <udid> --no-bundler
 ```
 
-Metro must run with the emulator host so the bundle talks to `127.0.0.1:9099` / `:8089`. Reset
-the emulators, then run the flows against the same simulator:
+Use separate terminals in `apps/mobile`. Start fresh, disposable Firebase emulators first.
+Each concurrent Firebase CLI session needs separate ports and its own temporary directory
+because Storage uses a shared directory under `TMPDIR`.
 
 ```bash
-EXPO_PUBLIC_FIREBASE_EMULATOR_HOST=127.0.0.1 npx expo start --dev-client --port 8085
-GCLOUD_PROJECT=comradia-dev node ../firebase/scripts/seed.mjs --clear
-curl -X DELETE -H 'Authorization: Bearer owner' \
-  http://127.0.0.1:9099/emulator/v1/projects/demo-comradia/accounts
+# Terminal 1
+TMPDIR="$(mktemp -d)" yarn --cwd ../firebase emulators
+
+# Terminal 2
+node scripts/testing/ios-firestore.mjs
+
+# Terminal 3
+EXPO_PUBLIC_FIREBASE_EMULATOR_HOST=127.0.0.1 EXPO_PUBLIC_IOS_FIRESTORE_RELAY=1 \
+  npx expo start --dev-client --port 8085
+
+# Terminal 4, after the servers are ready
+GCLOUD_PROJECT=comradia-dev node ../firebase/scripts/seed.mjs
 maestro --device <udid> test .maestro
 ```
 
-`config.yaml` runs the flows in a fixed order (welcome, sign-in, onboarding, discover): they
-share one app session, and the last flow ends signed out, ready for the next run.
+Stop the three servers after testing. With the direct iOS simulator connection, the initial
+profile write sometimes stalled while the invitation listener was open. The opt-in relay
+forwards each Firestore RPC over its own HTTP/2 connection from `127.0.0.1:18090` to
+`127.0.0.1:8089`. It forwards the SDK credentials and database response without adding
+privileges. The fixture scripts still use Firestore directly. Check the relay with
+`node --test scripts/testing/ios-firestore.test.mjs`. Omit the flag and relay to test the
+direct transport. Android and web always use 8089.
+
+Run the entire `.maestro` directory in order with fresh Auth and Firestore emulators.
+The five flows share fixture accounts and end signed out.
+
+1. Open Welcome.
+2. Reject an incorrect verification code, sign in and admit the first fixture member.
+3. Finish onboarding, including Back and the saved answers.
+4. Register a second member and check an unreciprocated like, an empty Matches list, the end of the deck and sign-out.
+5. Sign back in as the first member. The host script `scripts/peer.js` adds an incoming like from seeded Lucas on loopback only. The app must create the mutual match and persist the outgoing message before the fixture supplies a reply. Restart the app, reopen Matches and check both messages.
 
 Each fresh phone sign-in must show `pilot-restricted` before onboarding. Maestro runs
 `scripts/grant-pilot.js` on the Mac. It looks up the exact fixture phone in Auth
@@ -152,7 +179,7 @@ Native gotchas:
 - **The first screen read after a launch can abort the flow.** While the dev client swaps its
   loading view for the app, iOS fails the snapshot (`kAXErrorInvalidUIElement`), and Maestro
   stops the flow even inside `retry` or with `optional`. `subflows/launch.yaml` waits 3 s
-  (`scripts/settle.js`) before its first check.
+  (`scripts/settle.js`) before its first check. It allows up to two minutes for a cold Metro build.
 - **Some fields have no Done key.** The birthday number pad and the multiline answer can't be
   closed with `hideKeyboard`; the onboarding screens close the keyboard on drag, so the flows
   swipe a little instead.
@@ -195,7 +222,7 @@ adb shell "run-as com.edufelip.comradia.dev sh -c 'mkdir -p shared_prefs; echo \
 adb shell monkey -p com.edufelip.comradia.dev 1     # or agent-device: open com.edufelip.comradia.dev --relaunch
 ```
 
-Then reset the data and run (same reset commands as iOS):
+Then run against fresh, disposable emulators:
 
 ```bash
 adb shell cmd locale set-app-locales com.edufelip.comradia.dev --locales en-US
@@ -318,9 +345,9 @@ From `docs/architecture.md` "Deferred" and "Costs":
 - **Voice intros.** Photos run on the emulator in tests; `comradia-dev` has a real bucket since 2026-11-12.
 - **Age recompute, ranking by shared passions and distance:** a Cloud Function.
 - **App Check.** Account deletion, blocking and reporting are implemented in `apps/mobile` (S12 and S11).
-- **Website early access.** The landing page displays a coming-soon message until a signup service is available.
+- **Website early access.** The public package keeps enrollment closed. The local emulator smoke test covers the invitation request endpoint. Live intake, the withdrawal mailbox and scheduled expiry still need separate validation.
 
 ### Browser handoff and native coverage
 
 - `sign-in.spec.ts` › Google popup (Chromium projects). The widget posts the result to an iframe on the opener. Wait for the Auth emulator iframe to establish its message channel, then submit and wait for the restricted account before granting access. The channel check reads the emulator widget’s parentContainer variable. Recheck this name when updating firebase-tools. No test-level retries are configured. The phone signup case also covers granting access before the first invitation notice and revoking it as soon as onboarding opens.
-- **Native E2E** passed 4/4 on each platform on 2026-11-12. That run predates the invitation controls. The flows do not cover Like → match → chat (S8–S10): the seed has no likes back.
+- **Native E2E** uses an emulator peer for the incoming like and reply. Simultaneous sessions on two physical devices and notification delivery remain separate checks.
