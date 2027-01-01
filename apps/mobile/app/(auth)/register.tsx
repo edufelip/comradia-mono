@@ -4,18 +4,19 @@ import {
   AppleAuthenticationButtonType,
 } from 'expo-apple-authentication';
 import { useLocalSearchParams, useRouter } from 'expo-router';
-import { useEffect, useLayoutEffect, useRef, useState } from 'react';
-import { ActivityIndicator, ScrollView, StyleSheet, Text, View } from 'react-native';
+import { useEffect, useState } from 'react';
+import { ActivityIndicator, StyleSheet, Text, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { DsMotionPressable } from '@/components/ds/motion/DsMotionPressable';
-import { DsMotionView } from '@/components/ds/motion/DsMotionView';
+import { DsStateFade } from '@/components/ds/motion/DsStateFade';
 import { DsBackButton } from '@/components/ds/primitives/DsBackButton';
 import { DsPillButton } from '@/components/ds/primitives/DsPillButton';
-import { ExternalLink } from '@/components/external-link';
+import { DsScreen } from '@/components/ds/primitives/DsScreen';
+import { useDsKeyboardTarget } from '@/components/ds/primitives/useDsKeyboard';
 import { DsLayout, DsRadius, DsSpace, DsTypography, getDsTheme } from '@/constants/design-system';
 import { LEGAL_URLS } from '@/constants/legal';
 import { AuthError, type AuthErrorCode } from '@/features/auth/components/auth-error';
-import { LegalDrafts } from '@/features/auth/components/LegalDrafts';
+import { LegalLinks } from '@/features/auth/components/LegalLinks';
 import { PhoneField } from '@/features/auth/components/phone-field';
 import { formatBR, toE164BR } from '@/features/auth/phone';
 import { useColorScheme } from '@/hooks/use-color-scheme';
@@ -37,6 +38,7 @@ export default function RegisterScreen() {
   const { t } = useTranslation();
   const insets = useSafeAreaInsets();
   const router = useRouter();
+  const formTarget = useDsKeyboardTarget();
   const params = useLocalSearchParams<{ mode?: string | string[] }>();
   const mode = Array.isArray(params.mode) ? params.mode[0] : params.mode;
   const isLogin = mode === 'login';
@@ -45,9 +47,6 @@ export default function RegisterScreen() {
   const [busy, setBusy] = useState<BusyAction | null>(null);
   const [errorCode, setErrorCode] = useState<AuthErrorCode | null>(null);
   const [appleAvailable, setAppleAvailable] = useState(false);
-  const previousMode = useRef(isLogin);
-  const [modeChanged, setModeChanged] = useState(false);
-
   const e164 = toE164BR(phone);
 
   useEffect(() => {
@@ -64,12 +63,6 @@ export default function RegisterScreen() {
       active = false;
     };
   }, []);
-
-  useLayoutEffect(() => {
-    if (previousMode.current === isLogin) return;
-    previousMode.current = isLogin;
-    setModeChanged(true);
-  }, [isLogin]);
 
   const handleBack = () => {
     if (router.canGoBack()) {
@@ -149,86 +142,86 @@ export default function RegisterScreen() {
   );
 
   return (
-    <View style={[styles.screen, { backgroundColor: ds.color.canvas }]}>
-      <ScrollView
-        contentContainerStyle={[
-          styles.content,
-          { paddingBottom: insets.bottom + DsSpace.xl, paddingTop: insets.top + DsSpace.sm },
-        ]}
-        keyboardShouldPersistTaps="handled"
-        showsVerticalScrollIndicator={false}
-      >
-        <View>
-          <DsBackButton
-            accessibilityLabel={t('auth.back')}
-            onPress={handleBack}
-            scheme={scheme}
-            testID="register-back"
-          />
+    <DsScreen
+      scheme={scheme}
+      contentWidth="form"
+      withTopInset={false}
+      keyboardAware
+      keyboardDismissMode="on-drag"
+      testID="register-screen"
+      contentContainerStyle={[
+        styles.content,
+        { paddingBottom: insets.bottom + DsSpace.xl, paddingTop: insets.top + DsSpace.sm },
+      ]}
+      keyboardShouldPersistTaps="handled"
+      showsVerticalScrollIndicator={false}
+    >
+      <View>
+        <DsBackButton
+          accessibilityLabel={t('auth.back')}
+          onPress={handleBack}
+          scheme={scheme}
+          testID="register-back"
+        />
 
-          {modeChanged ? (
-            <DsMotionView
-              key={isLogin ? 'login' : 'signup'}
-              testID="register-heading-motion"
-              variant="slide"
-            >
-              {heading}
-            </DsMotionView>
-          ) : (
-            heading
-          )}
+        <DsStateFade stateKey={isLogin} testID="register-heading-motion">
+          {heading}
+        </DsStateFade>
+      </View>
+
+      <View style={styles.form}>
+        {appleAvailable ? (
+          <DsStateFade enter stateKey={busy === 'apple'} style={styles.appleWrap}>
+            <AppleAuthenticationButton
+              buttonStyle={
+                scheme === 'dark'
+                  ? AppleAuthenticationButtonStyle.WHITE
+                  : AppleAuthenticationButtonStyle.BLACK
+              }
+              buttonType={
+                isLogin
+                  ? AppleAuthenticationButtonType.CONTINUE
+                  : AppleAuthenticationButtonType.SIGN_IN
+              }
+              cornerRadius={DsLayout.controlHeight / 2}
+              onPress={() => void runProvider('apple')}
+              style={styles.appleButton}
+              testID="register-apple"
+            />
+            {busy === 'apple' ? (
+              <View
+                pointerEvents="none"
+                style={[styles.appleLoading, { backgroundColor: ds.color.overlayNeutral }]}
+                testID="register-apple-loading"
+              >
+                <ActivityIndicator color={ds.color.onAccent} size="small" />
+              </View>
+            ) : null}
+          </DsStateFade>
+        ) : null}
+
+        <DsPillButton
+          disabled={busy !== null && busy !== 'google'}
+          label={t('auth.google')}
+          loading={busy === 'google'}
+          onPress={() => void runProvider('google')}
+          scheme={scheme}
+          style={styles.googleButton}
+          testID="register-google"
+          variant="outline"
+        />
+
+        <View style={styles.divider}>
+          <View style={[styles.dividerLine, { backgroundColor: ds.color.border }]} />
+          <Text
+            style={[DsTypography.eyebrow, styles.dividerLabel, { color: ds.color.textSecondary }]}
+          >
+            {t('auth.or_phone')}
+          </Text>
+          <View style={[styles.dividerLine, { backgroundColor: ds.color.border }]} />
         </View>
 
-        <View style={styles.form}>
-          {appleAvailable ? (
-            <View style={styles.appleWrap}>
-              <AppleAuthenticationButton
-                buttonStyle={
-                  scheme === 'dark'
-                    ? AppleAuthenticationButtonStyle.WHITE
-                    : AppleAuthenticationButtonStyle.BLACK
-                }
-                buttonType={
-                  isLogin
-                    ? AppleAuthenticationButtonType.CONTINUE
-                    : AppleAuthenticationButtonType.SIGN_IN
-                }
-                cornerRadius={DsLayout.controlHeight / 2}
-                onPress={() => void runProvider('apple')}
-                style={styles.appleButton}
-                testID="register-apple"
-              />
-              {busy === 'apple' ? (
-                <View
-                  pointerEvents="none"
-                  style={[styles.appleLoading, { backgroundColor: ds.color.overlayNeutral }]}
-                  testID="register-apple-loading"
-                >
-                  <ActivityIndicator color={ds.color.onAccent} size="small" />
-                </View>
-              ) : null}
-            </View>
-          ) : null}
-
-          <DsPillButton
-            disabled={busy !== null && busy !== 'google'}
-            label={t('auth.google')}
-            loading={busy === 'google'}
-            onPress={() => void runProvider('google')}
-            scheme={scheme}
-            style={styles.googleButton}
-            testID="register-google"
-            variant="outline"
-          />
-
-          <View style={styles.divider}>
-            <View style={[styles.dividerLine, { backgroundColor: ds.color.border }]} />
-            <Text style={[DsTypography.eyebrow, { color: ds.color.textTertiary }]}>
-              {t('auth.or_phone')}
-            </Text>
-            <View style={[styles.dividerLine, { backgroundColor: ds.color.border }]} />
-          </View>
-
+        <View ref={formTarget} collapsable={false} style={styles.phoneGroup}>
           <PhoneField
             countryLabel={t('auth.country_code_label', { code: '+55' })}
             onChangeText={(next) => {
@@ -242,80 +235,59 @@ export default function RegisterScreen() {
             value={phone}
           />
 
-          {e164 ? (
-            <DsMotionView testID="register-send-code-motion" variant="scale">
-              {sendCodeButton}
-            </DsMotionView>
-          ) : (
-            sendCodeButton
-          )}
+          {phone && !e164 ? (
+            <DsStateFade enter>
+              <Text
+                accessibilityLiveRegion="polite"
+                style={[DsTypography.caption, { color: ds.color.textSecondary }]}
+              >
+                {t('auth.phone_hint')}
+              </Text>
+            </DsStateFade>
+          ) : null}
+
+          <DsStateFade stateKey={Boolean(e164)} testID="register-send-code-motion">
+            {sendCodeButton}
+          </DsStateFade>
 
           {errorCode ? (
-            <DsMotionView key={errorCode} testID="register-error-motion" variant="reveal">
+            <DsStateFade enter stateKey={errorCode} testID="register-error-motion">
               <AuthError code={errorCode} scheme={scheme} testID="register-error" />
-            </DsMotionView>
+            </DsStateFade>
           ) : null}
         </View>
-
-        <View style={styles.footer}>
-          <Text style={[DsTypography.caption, { color: ds.color.textSecondary }]}>
-            {t('auth.privacy')}
-          </Text>
-          {LEGAL_URLS ? (
-            <>
-              <Text style={[DsTypography.caption, { color: ds.color.textSecondary }]}>
-                {t('auth.terms')}
-              </Text>
-              <View style={styles.links}>
-                <ExternalLink
-                  testID="register-terms"
-                  style={[DsTypography.body, { color: ds.color.accentText }]}
-                  href={LEGAL_URLS.terms}
-                >
-                  {t('auth.terms_link')}
-                </ExternalLink>
-                <ExternalLink
-                  testID="register-privacy"
-                  style={[DsTypography.body, { color: ds.color.accentText }]}
-                  href={LEGAL_URLS.privacy}
-                >
-                  {t('onboarding.consent.privacy_link')}
-                </ExternalLink>
-                <ExternalLink
-                  testID="register-support"
-                  style={[DsTypography.body, { color: ds.color.accentText }]}
-                  href={LEGAL_URLS.support}
-                >
-                  {t('auth.support_link')}
-                </ExternalLink>
-              </View>
-            </>
-          ) : (
-            <LegalDrafts scheme={scheme} />
-          )}
-          <DsMotionPressable
-            accessibilityRole="link"
-            feedbackScale={0.985}
-            onPress={handleSwitchMode}
-            style={styles.switchMode}
-            testID="register-switch-mode"
-          >
+        <DsMotionPressable
+          accessibilityRole="link"
+          feedbackScale={0.985}
+          onPress={handleSwitchMode}
+          style={styles.switchMode}
+          testID="register-switch-mode"
+        >
+          <DsStateFade stateKey={isLogin}>
             <Text style={[DsTypography.button, { color: ds.color.accentText }]}>
               {isLogin ? t('auth.switch_to_signup') : t('auth.switch_to_login')}
             </Text>
-          </DsMotionPressable>
-        </View>
-      </ScrollView>
-    </View>
+          </DsStateFade>
+        </DsMotionPressable>
+      </View>
+
+      <View style={styles.footer}>
+        <Text style={[DsTypography.caption, { color: ds.color.textSecondary }]}>
+          {t('auth.privacy')}
+        </Text>
+        {LEGAL_URLS && (
+          <Text style={[DsTypography.caption, { color: ds.color.textSecondary }]}>
+            {t('auth.terms')}
+          </Text>
+        )}
+        <LegalLinks scheme={scheme} screen="register" />
+      </View>
+    </DsScreen>
   );
 }
 
 const styles = StyleSheet.create({
-  screen: {
-    flex: 1,
-  },
   content: {
-    flexGrow: 1,
     paddingHorizontal: DsLayout.screenGutter,
   },
   step: {
@@ -331,6 +303,7 @@ const styles = StyleSheet.create({
     gap: DsSpace.sm,
     marginTop: DsSpace.xl,
   },
+  phoneGroup: { gap: DsSpace.sm },
   appleWrap: {
     height: DsLayout.controlHeight,
     position: 'relative',
@@ -358,6 +331,7 @@ const styles = StyleSheet.create({
     gap: DsSpace.sm,
     marginVertical: DsSpace.xxs,
   },
+  dividerLabel: { flexShrink: 1, textAlign: 'center' },
   dividerLine: {
     flex: 1,
     height: StyleSheet.hairlineWidth,
@@ -370,11 +344,6 @@ const styles = StyleSheet.create({
     gap: DsSpace.xs,
     marginTop: 'auto',
     paddingTop: DsSpace.xl,
-  },
-  links: {
-    flexDirection: 'row',
-    flexWrap: 'wrap',
-    gap: DsSpace.md,
   },
   switchMode: {
     alignSelf: 'flex-start',

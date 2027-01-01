@@ -164,7 +164,17 @@ export function loadNotificationNativeHarness(platform: 'ios' | 'android' | 'web
   jest.doMock('@react-native-firebase/auth', () => ({ getAuth: jest.fn(() => auth) }));
   jest.doMock('@react-native-firebase/messaging', () => ({
     __esModule: true,
-    default: jest.fn(() => messagingClient),
+    getMessaging: () => messagingClient,
+    getToken: (client: typeof messagingClient) => client.getToken(),
+    onMessage: (client: typeof messagingClient, listener: (message: Message) => void) =>
+      client.onMessage(listener),
+    onNotificationOpenedApp: (
+      client: typeof messagingClient,
+      listener: (message: Message) => void,
+    ) => client.onNotificationOpenedApp(listener),
+    getInitialNotification: (client: typeof messagingClient) => client.getInitialNotification(),
+    onTokenRefresh: (client: typeof messagingClient, listener: (token: string) => void) =>
+      client.onTokenRefresh(listener),
   }));
   jest.doMock('@react-native-firebase/firestore', () => firestore);
   jest.doMock('expo-crypto', () => ({

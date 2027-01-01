@@ -173,6 +173,7 @@ export const deDE: Record<TranslationKey, string> = {
   'auth.google': 'Mit Google fortfahren',
   'auth.or_phone': 'oder Telefonnummer verwenden',
   'auth.phone_label': 'Telefonnummer',
+  'auth.phone_hint': 'Gib 10 oder 11 Ziffern einschließlich der Ortsvorwahl ein.',
   'auth.phone_placeholder': '(11) 98765-4321',
   'auth.country_code_label': 'Ländervorwahl {code}',
   'auth.send_code': 'Code per SMS senden',
@@ -245,6 +246,7 @@ export const deDE: Record<TranslationKey, string> = {
   'onboarding.union.app_workers': 'App-Arbeiter:innen',
   'onboarding.values.title': 'Werte & Leidenschaften.',
   'onboarding.values.lede': 'Wähle 3 bis 5. Wir heben eure gemeinsamen Werte hervor.',
+  'onboarding.values.limit': 'Wähle zuerst einen Wert ab, um einen anderen auszuwählen.',
   'onboarding.values.count': '{count}/5',
   'onboarding.values.climate_outdoors': 'Klima & Natur',
   'onboarding.values.public_transit': 'Öffentlicher Nahverkehr',
@@ -278,6 +280,10 @@ export const deDE: Record<TranslationKey, string> = {
   'onboarding.consent.toggle':
     'Ich stimme zu, dass Comradia meine politischen Werte, meine Gewerkschaftsmitgliedschaft und meine Partnerwünsche für das Matching verarbeitet.',
   'onboarding.consent.privacy_link': 'Datenschutzerklärung lesen',
+  'pilot.title': 'Einladung erforderlich',
+  'pilot.body':
+    'Du brauchst eine gültige Einladung für das Konto, mit dem du angemeldet bist. Dein Zugang wird automatisch aktualisiert.',
+  'pilot.switch': 'Melde dich zuerst ab, um das Konto zu wechseln.',
   'session.error.title': 'Dein Profil konnte nicht geladen werden.',
   'session.error.body': 'Prüfe deine Verbindung und versuch es erneut.',
   'session.error.retry': 'Erneut versuchen',
@@ -313,15 +319,17 @@ export const deDE: Record<TranslationKey, string> = {
   'profile.delete_account': 'Mein Konto löschen',
   'profile.delete.title': 'Dein Konto löschen?',
   'profile.delete.body':
-    'Dein Profil, deine Matches und Nachrichten werden gelöscht. Das lässt sich nicht rückgängig machen.',
-  'profile.delete.confirm': 'Alles löschen',
+    'Dein Profil, deine Matches und Nachrichten werden gelöscht. Das lässt sich nicht rückgängig machen. Meldungen können gespeichert bleiben.',
+  'profile.delete.confirm': 'Mein Konto löschen',
   'profile.delete.cancel': 'Konto behalten',
-  'profile.delete.error': 'Dein Konto konnte nicht gelöscht werden. Versuch es erneut.',
+  'profile.delete.error':
+    'Das Konto konnte nicht vollständig gelöscht werden. Einige Daten wurden möglicherweise schon gelöscht. Versuch es erneut.',
   'profile.delete.reauth':
     'Melde dich zu deiner Sicherheit ab und wieder an, bevor du dein Konto löschst.',
   'discover.values_label': 'WERTE & LEIDENSCHAFTEN',
   'discover.loading': 'Personen in deiner Nähe werden gesucht…',
   'discover.error': 'Profile konnten nicht geladen werden. Prüfe deine Verbindung.',
+  'discover.choice_error': 'Deine Auswahl wurde nicht gespeichert. Versuche es erneut.',
   'discover.retry': 'Erneut versuchen',
   'discover.empty.refresh': 'Aktualisieren',
   'onboarding.basics.section': 'Über dich',
@@ -336,7 +344,7 @@ export const deDE: Record<TranslationKey, string> = {
     'Blockierte Personen können dich nicht kontaktieren und verschwinden aus Entdecken und deinen Matches.',
   'safety.block.action': '{name} blockieren',
   'safety.block.confirm_text':
-    '{name} blockieren? Rückgängig machen kannst du das nur, indem du von vorn beginnst.',
+    '{name} blockieren? Unter Profil → Blockierte Personen kannst du die Person wieder entblocken.',
   'safety.block.confirm': 'Ja, blockieren',
   'safety.block.cancel': 'Abbrechen',
   'safety.report.title': 'Melden',

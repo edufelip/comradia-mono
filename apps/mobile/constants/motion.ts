@@ -10,6 +10,8 @@ export const DS_MOTION = {
     celebrate: 900,
   },
   easing: {
+    // Full-width tab changes need a gentler first frame than small controls.
+    slide: [0.32, 0, 0.2, 1],
     easeOut: [0.16, 1, 0.3, 1],
   },
 } as const;

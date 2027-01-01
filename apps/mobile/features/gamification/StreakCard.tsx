@@ -1,4 +1,5 @@
 import { Text, View } from 'react-native';
+import { DsStateFade } from '@/components/ds/motion/DsStateFade';
 import { DsCard } from '@/components/ds/primitives/DsCard';
 import { DsProgressRing } from '@/components/ds/primitives/DsProgressRing';
 import { DsSpace, DsTypography, getDsTheme, type DsColorScheme } from '@/constants/design-system';
@@ -15,7 +16,10 @@ export function StreakCard({ scheme, streak }: { scheme: DsColorScheme; streak: 
       : 'gam.rested';
   return (
     <DsCard scheme={scheme} testID="gam-streak-card">
-      <View style={{ flexDirection: 'row', alignItems: 'center', gap: DsSpace.md }}>
+      <DsStateFade
+        stateKey={progress + streak.currentWeeks}
+        style={{ flexDirection: 'row', alignItems: 'center', gap: DsSpace.md }}
+      >
         <DsProgressRing
           scheme={scheme}
           progress={streak.qualifiedThisWeek ? 1 : 0}
@@ -29,7 +33,7 @@ export function StreakCard({ scheme, streak }: { scheme: DsColorScheme; streak: 
             {t(progress)}
           </Text>
         </View>
-      </View>
+      </DsStateFade>
     </DsCard>
   );
 }

@@ -70,6 +70,14 @@ afterEach(() => {
 });
 
 describe('VerifyPhoneScreen', () => {
+  it('shows the code length and allows drag dismissal', async () => {
+    await renderVerify();
+    expect(
+      screen.getByText(enUS['verify.code_label'], { includeHiddenElements: true }),
+    ).toBeOnTheScreen();
+    expect(screen.getByTestId('verify-phone-screen')).toHaveProp('keyboardDismissMode', 'on-drag');
+  });
+
   it('shows the step, title and the number the code went to', async () => {
     await renderVerify();
 
@@ -160,15 +168,17 @@ describe('VerifyPhoneScreen', () => {
 
     await renderVerify();
 
+    const resend = screen.getByTestId('verify-resend-motion');
     expect(screen.getByTestId('verify-resend-countdown')).toHaveTextContent(countdown(30));
     expect(screen.queryByTestId('verify-resend')).not.toBeOnTheScreen();
 
     await advance(10_000);
-    expect(screen.getByTestId('verify-resend-countdown')).toHaveTextContent(countdown(20));
+    expect(resend).toHaveTextContent(countdown(20));
 
     await advance(20_000);
     expect(screen.queryByTestId('verify-resend-countdown')).not.toBeOnTheScreen();
-    expect(screen.getByTestId('verify-resend')).toHaveTextContent(enUS['verify.resend']);
+    expect(resend).toHaveTextContent(enUS['verify.resend']);
+    expect(screen.getByTestId('verify-resend')).toBeEnabled();
   });
 
   it('resends the code and restarts the countdown', async () => {

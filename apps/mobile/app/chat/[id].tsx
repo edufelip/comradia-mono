@@ -4,6 +4,7 @@ import { useLayoutEffect, useRef, useState } from 'react';
 import { ScrollView, StyleSheet, Text, TextInput, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { DsMotionView } from '@/components/ds/motion/DsMotionView';
+import { DsStateFade } from '@/components/ds/motion/DsStateFade';
 import { DsBackButton } from '@/components/ds/primitives/DsBackButton';
 import { DsCard } from '@/components/ds/primitives/DsCard';
 import { DsPillButton } from '@/components/ds/primitives/DsPillButton';
@@ -23,21 +24,26 @@ import { MESSAGE_MAX } from '@/services/backend/shared';
 import type { ChatMessage } from '@/services/backend/types';
 
 /**
- * S10. One conversation: the shared values pinned at the top, every message live from
+ * S10. One conversation: shared values at the start of history, every message live from
  * Firestore (mine on the right), and a text composer capped at the rules' 1000 characters.
  */
 export default function ChatScreen() {
   const { id } = useLocalSearchParams<{ id: string }>();
+  const uid = useSessionStore((state) => state.user?.uid);
+  // Discard drafts, pending writes, pagination and scroll state together on a route/account change.
+  return <Conversation key={JSON.stringify([uid, id])} id={id} uid={uid} />;
+}
+
+function Conversation({ id, uid }: { id: string; uid: string | undefined }) {
   const colorScheme = useColorScheme();
   const scheme = colorScheme === 'dark' ? 'dark' : 'light';
   const ds = getDsTheme(scheme);
   const { t } = useTranslation();
   const router = useRouter();
   const isFocused = useIsFocused();
-  const uid = useSessionStore((state) => state.user?.uid);
   const myProfile = useSessionStore((state) => state.profile);
   const {
-    status,
+    status: chatStatus,
     match,
     messages,
     canLoadEarlier,
@@ -46,8 +52,10 @@ export default function ChatScreen() {
     loadEarlier,
     retry,
   } = useChat(backend, uid, id);
-  const { blockedUids } = useBlockedUids(backend, uid);
+  const { blockedUids, blockStatus, refresh } = useBlockedUids(backend, uid, retry);
+  const status = blockStatus === 'ready' ? chatStatus : blockStatus;
   const [draft, setDraft] = useState('');
+  const sendingRef = useRef(false);
   const [sending, setSending] = useState(false);
   const [sendFailed, setSendFailed] = useState(false);
   const [animatedMessageIds, setAnimatedMessageIds] = useState<Set<string>>(() => new Set());
@@ -72,12 +80,22 @@ export default function ChatScreen() {
   const other = match?.other;
   // Their card is unreadable when they blocked me: show the conversation closed, without
   // a name, portrait or values — only the uid the match id already carries.
-  const otherCard = other && 'displayName' in other ? other : null;
+  const otherCard =
+    status === 'ready' && other && 'displayName' in other && !blockedUids.includes(other.id)
+      ? other
+      : null;
   const shared = sharedValues(myProfile?.values, otherCard?.values ?? []);
   const canSend = draft.trim().length > 0 && !sending;
   // A block on either side closes the conversation: the messages stay readable, the
   // composer goes away.
-  const closed = other ? !otherCard || blockedUids.includes(other.id) : false;
+  const closed = status === 'ready' && !!other && !otherCard;
+
+  useLayoutEffect(() => {
+    if (closed) {
+      setDraft('');
+      setSendFailed(false);
+    }
+  }, [closed]);
 
   useLayoutEffect(() => {
     if (!isFocused || status !== 'ready') {
@@ -133,16 +151,18 @@ export default function ChatScreen() {
   }, [latestMessageId]);
 
   const send = async () => {
-    if (!uid || !canSend) return;
+    if (!uid || !canSend || closed || sendingRef.current) return;
+    sendingRef.current = true;
     setSending(true);
     setSendFailed(false);
     try {
       await backend.sendMessage(uid, id, draft.trim());
-      setDraft('');
+      setDraft((current) => (current === draft ? '' : current));
     } catch {
       // Keep the text so Retry (another press) does not lose it.
       setSendFailed(true);
     } finally {
+      sendingRef.current = false;
       setSending(false);
     }
   };
@@ -151,6 +171,7 @@ export default function ChatScreen() {
 
   return (
     <DsScreen
+      transitionKey={status === 'ready' ? (closed ? 'closed' : 'open') : status}
       contentContainerStyle={styles.container}
       scheme={scheme}
       scrollable={false}
@@ -160,7 +181,9 @@ export default function ChatScreen() {
         <View style={styles.header}>
           <DsBackButton
             accessibilityLabel={t('chat.back')}
-            onPress={() => router.back()}
+            onPress={() =>
+              router.canGoBack?.() === false ? router.replace('/matches') : router.back()
+            }
             scheme={scheme}
             testID="chat-back"
           />
@@ -200,23 +223,6 @@ export default function ChatScreen() {
             />
           ) : null}
         </View>
-
-        {shared.length > 0 ? (
-          <DsCard scheme={scheme} style={styles.banner} variant="muted">
-            <Text style={[DsTypography.micro, { color: ds.color.accentText }]}>
-              {t('chat.shared_label')}
-            </Text>
-            <View style={styles.valuesRow}>
-              {shared.map((value) => (
-                <View key={value} style={[styles.valueChip, { backgroundColor: ds.color.surface }]}>
-                  <Text style={[DsTypography.caption, { color: ds.color.textSecondary }]}>
-                    {t(`onboarding.values.${value}`)}
-                  </Text>
-                </View>
-              ))}
-            </View>
-          </DsCard>
-        ) : null}
 
         <ScrollView
           contentContainerStyle={styles.messages}
@@ -268,7 +274,10 @@ export default function ChatScreen() {
               </Text>
               <DsPillButton
                 label={t('chat.retry')}
-                onPress={retry}
+                onPress={() => {
+                  if (blockStatus === 'error') void refresh();
+                  retry();
+                }}
                 scheme={scheme}
                 testID="chat-retry"
                 variant="primary"
@@ -276,6 +285,26 @@ export default function ChatScreen() {
             </DsCard>
           ) : (
             <>
+              {shared.length > 0 ? (
+                <DsCard scheme={scheme} style={styles.banner} variant="muted">
+                  <Text style={[DsTypography.micro, { color: ds.color.accentText }]}>
+                    {t('chat.shared_label')}
+                  </Text>
+                  <View style={styles.valuesRow}>
+                    {shared.map((value) => (
+                      <View
+                        key={value}
+                        style={[styles.valueChip, { backgroundColor: ds.color.surface }]}
+                      >
+                        <Text style={[DsTypography.caption, { color: ds.color.textSecondary }]}>
+                          {t(`onboarding.values.${value}`)}
+                        </Text>
+                      </View>
+                    ))}
+                  </View>
+                </DsCard>
+              ) : null}
+
               {canLoadEarlier ? (
                 <DsPillButton
                   accessibilityLabel={t('chat.load_earlier')}
@@ -292,13 +321,15 @@ export default function ChatScreen() {
                 />
               ) : null}
               {earlierFailed ? (
-                <Text
-                  accessibilityRole="alert"
-                  style={[DsTypography.caption, { color: ds.color.danger }]}
-                  testID="chat-earlier-error"
-                >
-                  {t('chat.load_error')}
-                </Text>
+                <DsStateFade enter>
+                  <Text
+                    accessibilityRole="alert"
+                    style={[DsTypography.caption, { color: ds.color.danger }]}
+                    testID="chat-earlier-error"
+                  >
+                    {t('chat.load_error')}
+                  </Text>
+                </DsStateFade>
               ) : null}
               {messages.map((message) => {
                 const mine = message.from === uid;
@@ -328,7 +359,7 @@ export default function ChatScreen() {
                 return isFocused && animatedMessageIds.has(message.id) ? (
                   <DsMotionView
                     key={message.id}
-                    variant="slide"
+                    variant="fade"
                     testID={`chat-message-motion-${message.id}`}
                   >
                     {bubble}
@@ -361,20 +392,25 @@ export default function ChatScreen() {
             ) : (
               <>
                 {sendFailed ? (
-                  <Text
-                    accessibilityRole="alert"
-                    style={[DsTypography.caption, { color: ds.color.danger }]}
-                    testID="chat-error"
-                  >
-                    {t('chat.error')}
-                  </Text>
+                  <DsStateFade enter>
+                    <Text
+                      accessibilityRole="alert"
+                      style={[DsTypography.caption, { color: ds.color.danger }]}
+                      testID="chat-error"
+                    >
+                      {t('chat.error')}
+                    </Text>
+                  </DsStateFade>
                 ) : null}
 
                 <View style={styles.composer}>
                   <TextInput
                     accessibilityLabel={t('chat.input_label')}
                     maxLength={MESSAGE_MAX}
-                    onChangeText={setDraft}
+                    onChangeText={(value) => {
+                      setSendFailed(false);
+                      setDraft(value);
+                    }}
                     placeholder={t('chat.placeholder')}
                     placeholderTextColor={ds.color.textTertiary}
                     style={[
@@ -482,6 +518,8 @@ const styles = StyleSheet.create({
     borderWidth: 1,
     ...DsTypography.input,
     flex: 1,
+    // WebKit otherwise reserves the text field's intrinsic width and clips Send.
+    minWidth: 0,
     minHeight: 46,
     paddingHorizontal: DsSpace.md,
   },

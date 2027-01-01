@@ -1,4 +1,5 @@
 import { act, fireEvent, render, screen, within } from '@testing-library/react-native';
+import * as Reanimated from 'react-native-reanimated';
 import MatchesScreen from '@/app/(tabs)/matches';
 import { useSessionStore } from '@/features/auth/session-store';
 import { enUS } from '@/localization/en-US';
@@ -21,7 +22,7 @@ jest.mock('expo-router', () => {
     // Stand-in for `useFocusEffect`: runs on mount and whenever the callback changes,
     // which is what the real hook does when the screen regains focus.
     useFocusEffect: (callback: () => void) => {
-      mockFocusEffects.push(callback);
+      if (!mockFocusEffects.includes(callback)) mockFocusEffects.push(callback);
       useEffect(callback, [callback]);
     },
     useRouter: () => ({
@@ -117,6 +118,7 @@ describe('MatchesScreen', () => {
     const row = await screen.findByTestId(`match-row-${matchId}`);
     expect(screen.queryByTestId(`match-row-motion-${matchId}`)).not.toBeOnTheScreen();
     expect(row).toHaveAccessibleName('Open chat with Maya');
+    expect(row).toHaveProp('accessibilityHint', 'You both care about Bookshops & coffee');
     expect(screen.getByText('Maya, 28')).toBeOnTheScreen();
     expect(screen.getByText('Outdoorsy')).toBeOnTheScreen();
     expect(screen.getByText('You both care about Bookshops & coffee')).toBeOnTheScreen();
@@ -306,6 +308,27 @@ describe('MatchesScreen', () => {
     await act(() => spill?.([]));
   });
 
+  it('fades a live removal once while keeping the remaining row mounted', async () => {
+    signIn();
+    seedProfiles(MAYA, VAL);
+    for (const person of [MAYA, VAL]) {
+      fakeBackend.likeFrom(person.id, TEST_USER.uid);
+      fakeBackend.likeFrom(TEST_USER.uid, person.id);
+    }
+    await render(<MatchesScreen />);
+    const id = (peer: string) => 'match-row-' + matchIdFor(TEST_USER.uid, peer);
+    const remaining = await screen.findByTestId(id(VAL.id));
+    expect(screen.getByTestId(id(MAYA.id))).toBeOnTheScreen();
+    const timing = jest.spyOn(Reanimated, 'withTiming');
+    fakeBackend.state.blocked.add(MAYA.id);
+    await act(() => fakeBackend.notifyBlocks());
+    expect(screen.queryByTestId(id(MAYA.id))).toBeNull();
+    expect(screen.getByTestId(id(VAL.id))).toBe(remaining);
+    await act(() => fakeBackend.notifyBlocks());
+    expect(timing).toHaveBeenCalledTimes(1);
+    timing.mockRestore();
+  });
+
   it('hides the matches of people I blocked or who blocked me', async () => {
     signIn();
     seedProfiles(MAYA, VAL);
@@ -326,6 +349,19 @@ describe('MatchesScreen', () => {
     expect(fakeBackend.callsTo('listBlockedUids')).toEqual([
       { method: 'listBlockedUids', args: [TEST_USER.uid] },
     ]);
+  });
+
+  it('hides cards until the blocked list is verified and can retry a failed read', async () => {
+    signIn();
+    seedProfiles(MAYA);
+    const id = matchIdFor(TEST_USER.uid, MAYA.id);
+    fakeBackend.state.matches.set(id, 1);
+    fakeBackend.state.failNext.set('listBlockedUids', 'network');
+    await render(<MatchesScreen />);
+    await screen.findByTestId('matches-error');
+    expect(screen.queryByTestId(`match-row-${id}`)).toBeNull();
+    await fireEvent.press(screen.getByTestId('matches-retry'));
+    expect(await screen.findByTestId(`match-row-${id}`)).toBeOnTheScreen();
   });
 
   it('shows the empty state when my only match is blocked', async () => {
@@ -360,30 +396,34 @@ describe('MatchesScreen', () => {
     expect(fakeBackend.callsTo('listBlockedUids')).toHaveLength(2);
   });
 
-  it('recovers a match hidden by their block when they unblock me', async () => {
-    signIn();
-    seedProfiles(MAYA);
-    fakeBackend.likeFrom(MAYA.id, TEST_USER.uid);
-    fakeBackend.likeFrom(TEST_USER.uid, MAYA.id);
-    const maya = matchIdFor(TEST_USER.uid, MAYA.id);
-    // Maya blocked me before the tab was ever opened: her card is denied, so the row is
-    // hidden without the denial being memoized as a missing profile.
-    fakeBackend.state.profileDenied.add(MAYA.id);
-    fakeBackend.state.blocked.add(MAYA.id);
+  it.each(['live', 'focus'])(
+    'recovers a match hidden by their block on %s refresh',
+    async (mode) => {
+      signIn();
+      seedProfiles(MAYA);
+      fakeBackend.likeFrom(MAYA.id, TEST_USER.uid);
+      fakeBackend.likeFrom(TEST_USER.uid, MAYA.id);
+      const maya = matchIdFor(TEST_USER.uid, MAYA.id);
+      // Maya blocked me before the tab was ever opened: her card is denied, so the row is
+      // hidden without the denial being memoized as a missing profile.
+      fakeBackend.state.profileDenied.add(MAYA.id);
+      fakeBackend.state.blocked.add(MAYA.id);
 
-    await render(<MatchesScreen />);
+      await render(<MatchesScreen />);
 
-    expect(await screen.findByTestId('matches-empty')).toBeOnTheScreen();
-    expect(screen.queryByTestId(`match-row-${maya}`)).not.toBeOnTheScreen();
+      expect(await screen.findByTestId('matches-empty')).toBeOnTheScreen();
+      expect(screen.queryByTestId(`match-row-${maya}`)).not.toBeOnTheScreen();
 
-    // They unblock; regaining focus re-reads the card and the row comes back.
-    fakeBackend.state.profileDenied.delete(MAYA.id);
-    fakeBackend.state.blocked.delete(MAYA.id);
-    await act(async () => {
-      mockFocusEffects.forEach((effect) => effect());
-    });
+      // They unblock; regaining focus re-reads the card and the row comes back.
+      fakeBackend.state.profileDenied.delete(MAYA.id);
+      fakeBackend.state.blocked.delete(MAYA.id);
+      await act(async () => {
+        if (mode === 'live') fakeBackend.notifyBlocks();
+        else mockFocusEffects.forEach((effect) => effect());
+      });
 
-    expect(await screen.findByTestId(`match-row-${maya}`)).toBeOnTheScreen();
-    expect(screen.getByText('Maya, 28')).toBeOnTheScreen();
-  });
+      expect(await screen.findByTestId(`match-row-${maya}`)).toBeOnTheScreen();
+      expect(screen.getByText('Maya, 28')).toBeOnTheScreen();
+    },
+  );
 });

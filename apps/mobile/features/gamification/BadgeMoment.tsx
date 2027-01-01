@@ -1,5 +1,4 @@
 import { Text, View } from 'react-native';
-import { DsMotionView } from '@/components/ds/motion/DsMotionView';
 import { DsConfetti } from '@/components/ds/primitives/DsConfetti';
 import { DsMedal } from '@/components/ds/primitives/DsMedal';
 import { DsPillButton } from '@/components/ds/primitives/DsPillButton';
@@ -22,22 +21,22 @@ export function BadgeMoment({
   const { achievementId, achievementTier, levelId } = celebration;
   const name = achievementId ? BADGE_NAMES[achievementId] : levelId ? LEVEL_NAMES[levelId] : '';
   return (
-    <View style={{ flex: 1, justifyContent: 'center', alignItems: 'center', gap: DsSpace.lg }}>
+    <View style={{ flexGrow: 1, justifyContent: 'center', alignItems: 'center', gap: DsSpace.lg }}>
       <DsConfetti scheme={scheme} />
-      <DsMotionView variant="reveal">
-        <DsMedal
-          scheme={scheme}
-          tier={medalTier(achievementTier ?? 2)}
-          icon="local-florist"
-          size={112}
-        />
-      </DsMotionView>
+
+      <DsMedal
+        scheme={scheme}
+        tier={medalTier(achievementTier ?? 2)}
+        icon="local-florist"
+        size={112}
+      />
+
       <Text style={[DsTypography.caption, { color: theme.color.accentText }]}>
         {t(achievementId ? 'gam.unlock' : 'gam.level_up')}
       </Text>
       <Text
         accessibilityRole="header"
-        style={[DsTypography.heading, { color: theme.color.textPrimary }]}
+        style={[DsTypography.heading, { color: theme.color.textPrimary, textAlign: 'center' }]}
       >
         {name}
       </Text>

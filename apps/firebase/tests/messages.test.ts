@@ -18,7 +18,7 @@ import {
   Timestamp,
   updateDoc,
 } from 'firebase/firestore';
-import { block, db, message, match, testEnvironment, without } from './helpers';
+import { block, db, message, match, seedPilots, testEnvironment, without } from './helpers';
 
 let env: RulesTestEnvironment;
 let alice: ReturnType<RulesTestEnvironment['authenticatedContext']>;
@@ -40,6 +40,7 @@ after(async () => {
 
 beforeEach(async () => {
   await env.clearFirestore();
+  await seedPilots(env, 'alice', 'bob', 'carol');
   await env.withSecurityRulesDisabled(async (context) => {
     await setDoc(doc(db(context), 'matches/alice_bob'), match('alice', 'bob'));
   });

@@ -1,6 +1,6 @@
 import { useIsFocused } from '@react-navigation/native';
 import { useRouter } from 'expo-router';
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { StyleSheet, Text, useWindowDimensions, View } from 'react-native';
 import Animated, {
   cancelAnimation,
@@ -15,7 +15,8 @@ import { DsCard } from '@/components/ds/primitives/DsCard';
 import { DsEmptyState } from '@/components/ds/primitives/DsEmptyState';
 import { DsPillButton } from '@/components/ds/primitives/DsPillButton';
 import { DsScreen } from '@/components/ds/primitives/DsScreen';
-import { DsRadius, DsSpace, DsTypography, getDsTheme } from '@/constants/design-system';
+import { DsLayout, DsRadius, DsSpace, DsTypography, getDsTheme } from '@/constants/design-system';
+import { DS_MOTION } from '@/constants/motion';
 import { useSessionStore } from '@/features/auth/session-store';
 import {
   DEFAULT_DISCOVERY_FILTERS,
@@ -25,6 +26,7 @@ import {
 import { useDiscoveryStore } from '@/features/discovery/discovery-store';
 import { DiscoveryFilterPanel } from '@/features/discovery/DiscoveryFilterPanel';
 import { ProfilePhoto } from '@/features/profile/ProfilePhoto';
+import { useBlockedUids } from '@/features/safety/use-blocked-uids';
 import { useColorScheme } from '@/hooks/use-color-scheme';
 import { useTranslation } from '@/localization';
 import { backend } from '@/services/backend';
@@ -50,23 +52,22 @@ export default function DiscoverScreen() {
   }>({ uid, filters: { ...DEFAULT_DISCOVERY_FILTERS } });
   const [filtersOpen, setFiltersOpen] = useState(false);
   const filters = filterState.uid === uid ? filterState.filters : DEFAULT_DISCOVERY_FILTERS;
-  const status = useDiscoveryStore((state) => state.status);
+  const deckStatus = useDiscoveryStore((state) => state.status);
+  const { blockedUids, blockStatus, refresh } = useBlockedUids(backend, uid);
+  const status = blockStatus === 'ready' ? deckStatus : blockStatus;
   const candidates = useDiscoveryStore((state) => state.candidates);
   const load = useDiscoveryStore((state) => state.load);
   const like = useDiscoveryStore((state) => state.like);
   const pass = useDiscoveryStore((state) => state.pass);
   const [heldCandidate, setHeldCandidate] = useState<DiscoveryProfile | null>(null);
   const [actionPending, setActionPending] = useState(false);
+  const [failedId, setFailedId] = useState<string | null>(null);
   const focusedRef = useRef(isFocused);
   const actionEpoch = useRef(0);
   const actionInFlight = useRef(false);
   const cardProgress = useSharedValue(1);
   const cardMotionStyle = useAnimatedStyle(() => ({
     opacity: cardProgress.value,
-    transform: [
-      { translateY: (1 - cardProgress.value) * 8 },
-      { scale: 0.98 + cardProgress.value * 0.02 },
-    ],
   }));
 
   useEffect(() => {
@@ -93,6 +94,7 @@ export default function DiscoverScreen() {
     setActionPending(false);
     cancelAnimation(cardProgress);
     cardProgress.value = 1;
+    setFailedId(null);
     setFilterState({ uid, filters: { ...DEFAULT_DISCOVERY_FILTERS } });
     setFiltersOpen(false);
   }, [cardProgress, uid]);
@@ -102,6 +104,7 @@ export default function DiscoverScreen() {
   }, [uid, load]);
 
   const reload = () => {
+    if (blockStatus === 'error') refresh();
     if (uid) void load(backend, uid);
   };
 
@@ -114,10 +117,10 @@ export default function DiscoverScreen() {
       cardProgress.value = 1;
       return;
     }
-    cardProgress.value = 0;
+    cardProgress.value = 0.48;
     cardProgress.value = withTiming(1, {
-      duration: 220,
-      easing: Easing.out(Easing.cubic),
+      duration: DS_MOTION.duration.standard,
+      easing: Easing.bezier(...DS_MOTION.easing.easeOut),
     });
   };
 
@@ -136,11 +139,13 @@ export default function DiscoverScreen() {
     if (!uid || actionInFlight.current) return;
     actionInFlight.current = true;
     const epoch = ++actionEpoch.current;
+    setFailedId(null);
     setActionPending(true);
     setHeldCandidate(candidate);
     const result = await like(backend, uid, candidate.id);
     if (!isCurrentAction(epoch, uid)) return;
     if (!result) {
+      setFailedId(candidate.id);
       restoreUnconfirmedSwipe();
       return;
     }
@@ -156,6 +161,7 @@ export default function DiscoverScreen() {
     if (!uid || actionInFlight.current) return;
     actionInFlight.current = true;
     const epoch = ++actionEpoch.current;
+    setFailedId(null);
     setActionPending(true);
     setHeldCandidate(candidate);
     await pass(backend, uid, candidate.id);
@@ -163,29 +169,62 @@ export default function DiscoverScreen() {
     // The store restores a failed pass before its promise settles. Keep the visible card in
     // place on failure; only confirm the transition after it is absent from the deck.
     if (useDiscoveryStore.getState().candidates.some((person) => person.id === candidate.id)) {
+      setFailedId(candidate.id);
       restoreUnconfirmedSwipe();
       return;
     }
     finishConfirmedSwipe();
   };
 
-  const filteredCandidates = candidates.filter((person) =>
+  const visibleCandidates = candidates.filter((person) => !blockedUids.includes(person.id));
+  const filteredCandidates = visibleCandidates.filter((person) =>
     matchesDiscoveryFilters(person, filters),
   );
   const applyFilters = (next: DiscoveryFilters) => {
     if (actionInFlight.current) return;
     cancelAnimation(cardProgress);
     cardProgress.value = 1;
+    setFailedId(null);
     setFilterState({ uid, filters: next });
     setFiltersOpen(false);
   };
   const activeCandidate = status === 'ready' ? filteredCandidates[0] : undefined;
-  const hasFilteredEmpty = candidates.length > 0 && filteredCandidates.length === 0;
-  const displayedCandidate = heldCandidate ?? activeCandidate;
+  const hasFilteredEmpty = visibleCandidates.length > 0 && filteredCandidates.length === 0;
+  const displayedCandidate =
+    heldCandidate && !blockedUids.includes(heldCandidate.id) ? heldCandidate : activeCandidate;
   const isLoading = status === 'idle' || status === 'loading';
+  const visibleId =
+    isFocused && !filtersOpen && status === 'ready' ? displayedCandidate?.id : undefined;
+  const previousId = useRef(visibleId);
+  useLayoutEffect(() => {
+    const prior = previousId.current;
+    previousId.current = visibleId;
+    // A remote block can replace the top card without any local swipe. Never keep the old card.
+    if (reduceMotion || !prior || !visibleId || prior === visibleId || !blockedUids.includes(prior))
+      return;
+    cardProgress.value = 0.62;
+    cardProgress.value = withTiming(1, {
+      duration: DS_MOTION.duration.fast,
+      easing: Easing.bezier(...DS_MOTION.easing.easeOut),
+    });
+  }, [blockedUids, cardProgress, reduceMotion, visibleId]);
 
   return (
     <DsScreen
+      scrollResetKey={filtersOpen ? 'filters' : displayedCandidate?.id}
+      transitionKey={
+        filtersOpen
+          ? 'filters'
+          : isLoading
+            ? 'loading'
+            : status === 'error'
+              ? 'error'
+              : !displayedCandidate
+                ? 'empty'
+                : failedId
+                  ? 'failed'
+                  : 'deck'
+      }
       keyboardAware={filtersOpen}
       keyboardDismissMode="on-drag"
       contentContainerStyle={styles.container}
@@ -204,14 +243,16 @@ export default function DiscoverScreen() {
         </Text>
       </View>
 
-      <DsPillButton
-        disabled={actionPending}
-        label={t('discover.filters.title')}
-        onPress={() => setFiltersOpen((open) => !open)}
-        scheme={scheme}
-        testID="discover-filters-open"
-        variant="outline"
-      />
+      {!filtersOpen && (
+        <DsPillButton
+          disabled={actionPending}
+          label={t('discover.filters.title')}
+          onPress={() => setFiltersOpen(true)}
+          scheme={scheme}
+          testID="discover-filters-open"
+          variant="outline"
+        />
+      )}
       {filtersOpen ? (
         <DiscoveryFilterPanel
           key={uid}
@@ -224,7 +265,7 @@ export default function DiscoverScreen() {
         />
       ) : null}
 
-      {isLoading ? (
+      {filtersOpen ? null : isLoading ? (
         <DsCard scheme={scheme} style={styles.card}>
           <Text style={[DsTypography.body, { color: ds.color.textSecondary }]}>
             {t('discover.loading')}
@@ -320,6 +361,15 @@ export default function DiscoverScreen() {
               </Text>
             </View>
 
+            {failedId === displayedCandidate.id ? (
+              <Text
+                accessibilityRole="alert"
+                accessibilityLiveRegion="polite"
+                style={[DsTypography.body, { color: ds.color.danger }]}
+              >
+                {t('discover.choice_error')}
+              </Text>
+            ) : null}
             <View style={styles.actionsRow}>
               <View style={styles.actionItem}>
                 <DsPillButton
@@ -425,6 +475,8 @@ const styles = StyleSheet.create({
   },
   reportLink: {
     alignSelf: 'center',
+    minHeight: DsLayout.minTouchTarget,
+    justifyContent: 'center',
     paddingVertical: DsSpace.xxs,
   },
 });

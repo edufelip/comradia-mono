@@ -53,6 +53,7 @@ async function fixture() {
 
   await Promise.all(
     users.flatMap((uid) => [
+      firestore.doc(`pilotAccess/${uid}`).set({ active: true, expiresAt: Timestamp.fromMillis(Date.now() + 60_000) }),
       firestore.doc(`users/${uid}`).set(accountData),
       firestore.doc(`profiles/${uid}`).set(profileData),
     ]),
@@ -458,3 +459,18 @@ it('never sends twice to a token whose locale changes between locale groups', as
   assert.equal(sender.messages.flatMap((message) => message.tokens).filter((token) => token === moving).length, 1);
   assert.equal(sender.messages.flatMap((message) => message.tokens).filter((token) => token === fixed).length, 1);
 });
+
+for (const type of ['match', 'message'] as const) {
+  for (const index of [0, 1]) {
+    it(`rechecks participant ${index} at claim and before sending a ${type} push`, async () => {
+      const { users, matchId } = await fixture();
+      const store = new FirestoreNotificationStore(firestore);
+      const claim = { users, matchId, type, eventId: randomUUID(), senderUid: users[0], recipientUid: users[1] };
+      assert.equal(await store.claimDispatch(claim), 'claimed');
+      const grant = firestore.doc(`pilotAccess/${users[index]}`);
+      await grant.update(index === 0 ? { active: false } : { expiresAt: Timestamp.fromMillis(0) });
+      assert.equal(await store.isDispatchAllowed(claim), false);
+      assert.equal(await store.claimDispatch({ ...claim, eventId: randomUUID() }), 'suppressed');
+    });
+  }
+}

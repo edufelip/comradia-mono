@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { render } from '@testing-library/react-native';
+import { render, within } from '@testing-library/react-native';
 import { act, fireEvent, renderRouter, screen, waitFor } from 'expo-router/testing-library';
 import * as Reanimated from 'react-native-reanimated';
 import { StyleSheet, View } from 'react-native';
@@ -71,7 +71,9 @@ describe('auth and onboarding motion', () => {
     const router = renderRouter({ '(auth)/register': RegisterScreen }, { initialUrl: '/register' });
     await router;
 
-    expect(screen.queryByTestId('register-heading-motion')).not.toBeOnTheScreen();
+    const heading = screen.getByTestId('register-heading-motion');
+    const input = screen.getByTestId('register-phone-input');
+    expect(within(heading).getByRole('header')).toHaveTextContent(enUS['auth.title']);
     expect(
       StyleSheet.flatten(screen.getByTestId('register-phone-input.motion').props.style),
     ).toMatchObject({ transform: [{ scale: 1 }] });
@@ -82,7 +84,8 @@ describe('auth and onboarding motion', () => {
     await waitFor(() =>
       expect(screen.getByRole('header')).toHaveTextContent(enUS['auth.title_login']),
     );
-    expect(screen.getByTestId('register-heading-motion')).toBeOnTheScreen();
+    expect(within(heading).getByRole('header')).toHaveTextContent(enUS['auth.title_login']);
+    expect(input).toBeOnTheScreen();
     expect(screen.getByTestId('register-phone-input')).toHaveDisplayValue('(11) 98765-4321');
     expect(screen.getByTestId('register-send-code')).toBeEnabled();
   });
@@ -146,12 +149,16 @@ describe('auth and onboarding motion', () => {
     expect(
       StyleSheet.flatten(screen.getByTestId('onboarding-progress-motion', HIDDEN).props.style),
     ).toMatchObject({ transform: [{ scaleX: 1 }], transformOrigin: 'left center' });
+    const counter = screen.getByTestId('values-count-motion');
     await press('value-bookshops_coffee');
     await press('value-tenant_rights');
     await press('value-cycling');
 
     expect(screen.getByTestId('value-cycling-selected-motion')).toBeOnTheScreen();
-    expect(screen.getByTestId('values-count')).toHaveTextContent('3/5');
+    expect(counter).toHaveTextContent('3/5');
+    await press('value-cycling');
+    expect(counter).toHaveTextContent('2/5');
+    await press('value-cycling');
     expect(screen.getByTestId('onboarding-continue')).toBeEnabled();
   });
 

@@ -156,3 +156,17 @@ export function without(data: Record<string, unknown>, ...keys: string[]): Recor
   for (const key of keys) delete copy[key];
   return copy;
 }
+
+export function seedPilots(env: RulesTestEnvironment, ...uids: string[]) {
+  return env.withSecurityRulesDisabled(async (context) => {
+    const store = context.firestore();
+    const batch = store.batch();
+    for (const uid of uids) {
+      batch.set(store.doc(`pilotAccess/${uid}`), {
+        active: true,
+        expiresAt: new Date(Date.now() + 3600_000),
+      });
+    }
+    await batch.commit();
+  });
+}

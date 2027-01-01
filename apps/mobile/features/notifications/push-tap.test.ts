@@ -68,6 +68,24 @@ describe('push notification taps', () => {
     ]);
   });
 
+  for (const session of [
+    { status: 'ready', uid: 'bob' },
+    { status: 'signedOut', uid: null },
+  ]) {
+    void it(`discards a cold-start tap permanently after restoring ${session.uid ?? 'no account'}`, async () => {
+      const harness = createHarness();
+      const { router, calls, matchId } = harness;
+      await router.handle({ type: 'message', matchId, recipientUid: 'alice' });
+
+      harness.setSession(session);
+      await router.onSessionReady();
+      harness.setSession({ status: 'ready', uid: 'alice' });
+      await router.onSessionReady();
+
+      assert.deepEqual(calls, []);
+    });
+  }
+
   it('rejects a payload for a previous account before reading any match data', async () => {
     const { router, calls, matchId, setSession } = createHarness();
     setSession({ status: 'ready', uid: 'bob' });

@@ -104,7 +104,6 @@ export function DsNotice({
   const completeExit = useCallback(() => exitComplete.current?.(), []);
   const exitStyle = useAnimatedStyle(() => ({
     opacity: exit.value,
-    transform: [{ translateY: -DsSpace.xs * (1 - exit.value) }],
   }));
   const hasActions = actions !== undefined && actions !== null && actions !== false;
 
@@ -154,7 +153,7 @@ export function DsNotice({
       pointerEvents={exiting ? 'none' : 'auto'}
       style={exitStyle}
     >
-      <DsMotionView testID={testID ? `${testID}-motion` : undefined} variant="reveal">
+      <DsMotionView testID={testID ? `${testID}-motion` : undefined} variant="fade">
         <DsCard
           scheme={scheme}
           style={[styles.card, overlay ? DsShadow.floating : null, style]}

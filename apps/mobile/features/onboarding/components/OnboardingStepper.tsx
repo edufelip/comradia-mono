@@ -114,7 +114,7 @@ export function OnboardingStepper({
           testID="weight-value"
         >
           {valueHasChanged ? (
-            <DsMotionView key={value} testID="weight-value-motion" variant="scale">
+            <DsMotionView key={value} testID="weight-value-motion" variant="fade">
               {valueLabel}
             </DsMotionView>
           ) : (

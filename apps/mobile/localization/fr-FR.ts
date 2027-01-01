@@ -175,6 +175,7 @@ export const frFR: Record<TranslationKey, string> = {
   'auth.google': 'Continuer avec Google',
   'auth.or_phone': 'ou utilisez votre numéro de téléphone',
   'auth.phone_label': 'Numéro de téléphone',
+  'auth.phone_hint': 'Saisissez 10 ou 11 chiffres, indicatif régional compris.',
   'auth.phone_placeholder': '(11) 98765-4321',
   'auth.country_code_label': 'Indicatif téléphonique {code}',
   'auth.send_code': 'Envoyer un code par SMS',
@@ -247,6 +248,7 @@ export const frFR: Record<TranslationKey, string> = {
   'onboarding.union.app_workers': 'Travail via des plateformes',
   'onboarding.values.title': 'Valeurs et passions.',
   'onboarding.values.lede': 'Choisissez-en 3 à 5. Nous mettrons en avant vos points communs.',
+  'onboarding.values.limit': 'Pour choisir une autre valeur, désélectionnez-en une.',
   'onboarding.values.count': '{count}/5',
   'onboarding.values.climate_outdoors': 'Climat et nature',
   'onboarding.values.public_transit': 'Transports en commun',
@@ -280,6 +282,10 @@ export const frFR: Record<TranslationKey, string> = {
   'onboarding.consent.toggle':
     "J'accepte que Comradia traite mes valeurs politiques, mon appartenance syndicale et mes préférences de rencontre pour la mise en relation.",
   'onboarding.consent.privacy_link': 'Lire la politique de confidentialité',
+  'pilot.title': 'Invitation requise',
+  'pilot.body':
+    'Il vous faut une invitation valide pour le compte utilisé actuellement. L’accès se met à jour automatiquement.',
+  'pilot.switch': 'Pour changer de compte, déconnectez-vous d’abord.',
   'session.error.title': 'Impossible de charger votre profil.',
   'session.error.body': 'Vérifiez votre connexion et réessayez.',
   'session.error.retry': 'Réessayer',
@@ -314,15 +320,17 @@ export const frFR: Record<TranslationKey, string> = {
   'profile.delete_account': 'Supprimer mon compte',
   'profile.delete.title': 'Supprimer votre compte ?',
   'profile.delete.body':
-    'Votre profil, vos connexions et vos messages seront supprimés. Cette action est irréversible.',
-  'profile.delete.confirm': 'Tout supprimer',
+    'Votre profil, vos connexions et vos messages seront supprimés. Cette action est irréversible. Les signalements peuvent être conservés.',
+  'profile.delete.confirm': 'Supprimer mon compte',
   'profile.delete.cancel': 'Conserver mon compte',
-  'profile.delete.error': 'Impossible de supprimer votre compte. Réessayez.',
+  'profile.delete.error':
+    'La suppression du compte a échoué. Certaines données ont peut-être déjà été supprimées. Réessayez.',
   'profile.delete.reauth':
     'Pour votre sécurité, déconnectez-vous puis reconnectez-vous avant de supprimer votre compte.',
   'discover.values_label': 'VALEURS ET PASSIONS',
   'discover.loading': 'Recherche de personnes à proximité…',
   'discover.error': 'Impossible de charger les profils. Vérifiez votre connexion.',
+  'discover.choice_error': 'Ton choix n’a pas été enregistré. Réessaie.',
   'discover.retry': 'Réessayer',
   'discover.empty.refresh': 'Actualiser',
   'onboarding.basics.section': 'À propos de vous',
@@ -337,7 +345,8 @@ export const frFR: Record<TranslationKey, string> = {
   'safety.block.body':
     'Les personnes bloquées ne peuvent plus vous contacter et disparaissent de Découvrir et de vos connexions.',
   'safety.block.action': 'Bloquer {name}',
-  'safety.block.confirm_text': 'Bloquer {name} ? Pour annuler, il faudra tout recommencer.',
+  'safety.block.confirm_text':
+    'Bloquer {name} ? Vous pouvez débloquer cette personne dans Profil → Personnes bloquées.',
   'safety.block.confirm': 'Oui, bloquer',
   'safety.block.cancel': 'Annuler',
   'safety.report.title': 'Signaler',

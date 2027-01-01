@@ -26,6 +26,12 @@ elastic bounce for these controls. The Cravos celebration moments (count-up,
 medal entrance) use `Easing.out(Easing.cubic)`, the same curve as the heart in
 `MatchCelebration`, per the gamification spec.
 
+## Navigation and state
+
+See the [action inventory](qa/transition-map.md). Stacks own horizontal navigation and vertical modal presentation. Web clips the incoming scene and animates its transform over 220 ms. Stack depth identifies Back and the route order resolves same-depth Back replacements. A modal return reveals the receiving page from above on web. Native uses the platform stack and its completion event. Tabs slide one viewport width over 220 ms using the slide curve. Adjacent pages stay opaque to avoid overlapping text. The tab bar stays fixed. Do not animate initial redirects or tab reselection.
+
+Use `DsStateFade stateKey={status}` for in-place changes or `DsScreen transitionKey={status}` for screen branches. The new content starts at 62% opacity and settles in 120 ms. There is no outgoing copy, interaction delay or remount. Optional `enter` fades conditional content on insertion. Identical keys, typing and hidden updates stay still. Focus changes and interruptions cancel prior timing. Avoid keys based on text input or countdown ticks. Discover confirms a swipe before its card fade. Celebration effects start after presentation.
+
 ## `DsMotionView`
 
 Import `DsMotionView` from `@/components/ds/motion/DsMotionView`:
@@ -39,7 +45,7 @@ Import `DsMotionView` from `@/components/ds/motion/DsMotionView`:
 | Prop       | Default  | Behavior                                                                                |
 | ---------- | -------- | --------------------------------------------------------------------------------------- |
 | `children` | Required | Rendered immediately, including before and during entrance motion                       |
-| `variant`  | `reveal` | `reveal`: gentle vertical drift; `scale`: slight scale; `slide`: short horizontal drift |
+| `variant`  | `reveal` | `fade`: opacity only, `reveal`: gentle vertical drift, `scale`: slight scale; `slide`: short horizontal drift |
 | `delay`    | `0`      | Optional stagger offset in milliseconds                                                 |
 | `style`    | —        | Style for the animated wrapper                                                          |
 | `testID`   | —        | ID on the wrapper                                                                       |
@@ -79,7 +85,7 @@ under Reduce Motion.
 | Streak progress (`DsProgressRing`) | Ring arc fills from the top | `slow` 360 | Closed ring at once |
 | Level progress (`DsProgressBar`) | Fill scales from the left edge | `slow` 360 | Final width at once |
 | Balance count (`DsCountUp`) | Number eases from the last seen value | `countUp` 600, `Easing.out(cubic)` | Final value at once; the spoken label is always final |
-| Achievement unlock (`DsMedal`, `DsConfetti`) | Medal settles like the `MatchCelebration` heart (scale 0.62 → 1, y −10 → 0); 40 confetti pieces rise and fade | 360 medal · `celebrate` 900 confetti | Static medal, no confetti |
+| Achievement unlock (`DsMedal`, `DsConfetti`) | Static medal on the sliding page, 40 confetti pieces rise and fade | `celebrate` 900 confetti | Static medal, no confetti |
 
 The toast never takes focus from the composer: it has no action buttons, it
 auto-dismisses after 5 s, and its close button plays the same 120 ms exit.
@@ -90,24 +96,21 @@ Reduce Motion.
 
 | Surface                                                     | Motion behavior                                             | Reduced motion / lifecycle                                                                                 |
 | ----------------------------------------------------------- | ----------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------- |
-| `DsMotionView`                                              | Short reveal, scale, or slide entrance; optional item delay | Content stays visible; entrance is skipped; active timing is cancelled on unmount                          |
+| `DsMotionView`                                              | Short fade, reveal, scale or slide entrance, optional item delay | Content stays visible; entrance is skipped; active timing is cancelled on unmount                          |
 | `DsMotionPressable`                                         | Fast scale and opacity press/release feedback               | Feedback is skipped; pressed value resets on disable, preference change, and unmount                       |
 | `DsPillButton`                                              | Shared press feedback and selected visual state             | Selected state remains static; disabled/loading state keeps its existing label and behavior                |
 | `DsIconButton`                                              | Shared press feedback; 1-point hit slop                     | Press motion is skipped                                                                                    |
 | `DsBackButton`                                              | Shared press feedback; 4-point hit slop                     | Press motion is skipped                                                                                    |
 | Welcome `SunBurst`                                          | One 2.88-second ease-out ray turn                           | No turn under reduced motion; the finite animation is cancelled on unmount                                 |
 | `DsSkeletonCard`                                            | Existing loading pulse                                      | Existing `AccessibilityInfo` check removes the pulse for reduced motion; currently not used by app screens |
-| `DsCard`, `DsScreen`, `DsBlobBackground`, `DsOfflineBanner` | Static layout, background, or status surface                | No motion to suppress                                                                                      |
+| `DsCard`, `DsBlobBackground` | Static layout, background, or status surface                | No motion to suppress                                                                                      |
 | `DsProgressBar`, `DsProgressRing`                           | Fill eases in over `slow` 360 ms                            | End state at once; timing cancelled on unmount                                                             |
 | `DsCountUp`                                                 | Number counts up over `countUp` 600 ms, `Easing.out(cubic)` | Final value at once; the spoken label is always the final value                                            |
-| `DsMedal`                                                   | Static drawing; the unlock screen animates it                | No motion of its own                                                                                      |
+| `DsMedal`                                                   | Static drawing on the unlock screen                | No motion of its own                                                                                      |
 | `DsConfetti`                                                | 40 pieces rise and fade over `celebrate` 900 ms             | Renders nothing; the animation is cancelled on unmount                                                   |
 | `DsRewardToast`                                             | Notice reveal, count-up, ten petals over 700 ms            | Static toast with the final number; no petals                                                             |
 
-The shared design-system primitives do not currently contain choice cards,
-chips, or a toggle component. Those controls live in feature folders and should
-use the shared pressable and entrance wrappers while keeping their own checked,
-selected, and switch accessibility states.
+Shared choices such as `DsChip` and `DsSelectCard` keep checked or selected accessibility state and use fades for the new selection. Press feedback is independent of navigation and selection.
 
 ## Focused checks
 

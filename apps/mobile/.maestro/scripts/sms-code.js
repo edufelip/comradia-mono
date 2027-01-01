@@ -7,7 +7,7 @@
  */
 const phone = PHONE_NUMBER;
 const response = http.get(
-  'http://localhost:9099/emulator/v1/projects/demo-comradia/verificationCodes',
+  'http://127.0.0.1:9099/emulator/v1/projects/demo-comradia/verificationCodes',
 );
 const codes = JSON.parse(response.body).verificationCodes || [];
 const sent = codes.filter((entry) => entry.phoneNumber === phone).pop();

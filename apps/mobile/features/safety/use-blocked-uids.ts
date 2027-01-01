@@ -1,37 +1,54 @@
 import { useFocusEffect } from 'expo-router';
-import { useCallback, useRef, useState } from 'react';
-
+import { useCallback, useEffect, useRef, useState } from 'react';
 import type { Backend } from '@/services/backend/types';
 
-/** The one backend call the safety surfaces need to know who to hide. */
-export type BlockedBackend = Pick<Backend, 'listBlockedUids'>;
+export type BlockedBackend = Pick<Backend, 'onBlockedUids'>;
 
-/**
- * The uids I must hide: people I blocked plus people who blocked me. Reads once when the
- * screen mounts and again every time it regains focus, so a block made in the safety modal
- * shows up in Matches and Chat without a reload.
- */
-export function useBlockedUids(backend: BlockedBackend, uid: string | undefined) {
-  const [blockedUids, setBlockedUids] = useState<string[]>([]);
-  const inFlight = useRef(false);
+/** Keep both sides of a block current, even when the recipient stays on the same screen. */
+export function useBlockedUids(
+  backend: BlockedBackend,
+  uid: string | undefined,
+  onUnblock?: () => void,
+) {
+  const [result, setResult] = useState<{
+    uid: string;
+    ids: string[] | null;
+  } | null>(null);
+  const [attempt, setAttempt] = useState(0);
+  const refresh = useCallback(() => setAttempt((value) => value + 1), []);
 
-  const refresh = useCallback(async () => {
-    if (!uid || inFlight.current) return;
-    inFlight.current = true;
-    try {
-      setBlockedUids(await backend.listBlockedUids(uid));
-    } catch {
-      // Keep the list we already have: a failed read must not un-hide anyone.
-    } finally {
-      inFlight.current = false;
-    }
-  }, [backend, uid]);
-
+  const firstFocus = useRef(true);
   useFocusEffect(
     useCallback(() => {
-      void refresh();
+      if (firstFocus.current) firstFocus.current = false;
+      else refresh();
     }, [refresh]),
   );
 
-  return { blockedUids, refresh };
+  // Keep mounted tabs current. Reopening a tab must not flash the old card or a loader.
+  useEffect(() => {
+    if (!uid) return;
+    let active = true;
+    setResult((prior) => (prior?.uid === uid && prior.ids ? prior : null));
+    let last: string[] | undefined;
+    const update = (ids: string[] | null) => {
+      if (!active) return;
+      setResult({ uid, ids });
+      // A previously denied card is absent from the match snapshot. Refresh once on unblock.
+      if (ids && last?.some((id) => !ids.includes(id))) onUnblock?.();
+      if (ids) last = ids;
+    };
+    const stop = backend.onBlockedUids(uid, update, () => update(null));
+    return () => {
+      active = false;
+      stop();
+    };
+  }, [backend, uid, attempt, onUnblock]);
+
+  const ids = result?.uid === uid ? result?.ids : undefined;
+  return {
+    blockedUids: ids ?? [],
+    blockStatus: ids === undefined ? 'loading' : ids === null ? 'error' : 'ready',
+    refresh,
+  };
 }

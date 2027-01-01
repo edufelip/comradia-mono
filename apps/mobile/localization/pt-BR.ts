@@ -175,6 +175,7 @@ export const ptBR: Record<TranslationKey, string> = {
   'auth.google': 'Continuar com o Google',
   'auth.or_phone': 'ou use seu número de celular',
   'auth.phone_label': 'Número de celular',
+  'auth.phone_hint': 'Digite 10 ou 11 dígitos, incluindo o DDD.',
   'auth.phone_placeholder': '(11) 98765-4321',
   'auth.country_code_label': 'Código do país {code}',
   'auth.send_code': 'Enviar código por SMS',
@@ -244,6 +245,7 @@ export const ptBR: Record<TranslationKey, string> = {
   'onboarding.union.app_workers': 'Trabalhadores de apps',
   'onboarding.values.title': 'Valores e paixões.',
   'onboarding.values.lede': 'Escolha de 3 a 5. Vamos destacar as que vocês têm em comum.',
+  'onboarding.values.limit': 'Para escolher outro valor, desmarque um primeiro.',
   'onboarding.values.count': '{count}/5',
   'onboarding.values.climate_outdoors': 'Clima e natureza',
   'onboarding.values.public_transit': 'Transporte público',
@@ -276,6 +278,10 @@ export const ptBR: Record<TranslationKey, string> = {
   'onboarding.consent.toggle':
     'Concordo que a Comradia trate meus valores políticos, minha filiação sindical e minhas preferências de relacionamento para fazer a combinação.',
   'onboarding.consent.privacy_link': 'Ler a política de privacidade',
+  'pilot.title': 'É preciso ter um convite',
+  'pilot.body':
+    'Você precisa de um convite válido para a conta que está usando. O acesso é atualizado automaticamente.',
+  'pilot.switch': 'Para trocar de conta, saia primeiro.',
   'session.error.title': 'Não conseguimos carregar seu perfil.',
   'session.error.body': 'Verifique sua conexão e tente de novo.',
   'session.error.retry': 'Tentar de novo',
@@ -309,14 +315,16 @@ export const ptBR: Record<TranslationKey, string> = {
   'profile.delete_account': 'Excluir minha conta',
   'profile.delete.title': 'Excluir sua conta?',
   'profile.delete.body':
-    'Seu perfil, seus matches e suas mensagens serão excluídos. Não dá para desfazer.',
-  'profile.delete.confirm': 'Excluir tudo',
+    'Seu perfil, seus matches e suas mensagens serão excluídos. Não dá para desfazer. Denúncias podem ser mantidas.',
+  'profile.delete.confirm': 'Excluir minha conta',
   'profile.delete.cancel': 'Manter minha conta',
-  'profile.delete.error': 'Não foi possível excluir sua conta. Tente de novo.',
+  'profile.delete.error':
+    'Não foi possível concluir a exclusão da conta. Alguns dados já podem ter sido excluídos. Tente de novo.',
   'profile.delete.reauth': 'Por segurança, saia e entre de novo antes de excluir a conta.',
   'discover.values_label': 'VALORES E PAIXÕES',
   'discover.loading': 'Procurando pessoas perto de você…',
   'discover.error': 'Não foi possível carregar perfis. Verifique sua conexão.',
+  'discover.choice_error': 'Não foi possível salvar sua escolha. Tente de novo.',
   'discover.retry': 'Tentar de novo',
   'discover.empty.refresh': 'Atualizar',
   'onboarding.basics.section': 'Sobre você',
@@ -330,7 +338,8 @@ export const ptBR: Record<TranslationKey, string> = {
   'safety.block.body':
     'Quem você bloqueia não consegue falar com você e some do Descobrir e dos seus matches.',
   'safety.block.action': 'Bloquear {name}',
-  'safety.block.confirm_text': 'Bloquear {name}? Só dá para desfazer começando de novo.',
+  'safety.block.confirm_text':
+    'Bloquear {name}? Você pode desbloquear essa pessoa em Perfil → Pessoas bloqueadas.',
   'safety.block.confirm': 'Sim, bloquear',
   'safety.block.cancel': 'Cancelar',
   'safety.report.title': 'Denunciar',

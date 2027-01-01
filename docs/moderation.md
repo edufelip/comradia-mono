@@ -16,7 +16,7 @@ There is no in-app moderation tool. Review happens in the Firebase console.
    For several owners, separate uids with commas. Empty means no alerts.
 3. Redeploy the functions from `apps/firebase`:
    `firebase deploy --project dev --only functions`
-4. For production, do the same with a `.env.<prod project id>` file. `.firebaserc` has no prod alias yet, so add one before deploying there.
+4. The existing `prod` alias targets `comradia-prod`. Keep the alert recipients separate from development. Confirm coverage with the responsible operators and obtain approval before any production configuration or deployment.
 
 ## Review a report
 

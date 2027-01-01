@@ -13,4 +13,15 @@ export function emulatorHost(
   return host ? host : null;
 }
 
+/** Only the iOS simulator can opt in to the local Firestore test relay. */
+export function nativeFirestorePort(
+  host: string,
+  platform: string,
+  relay = process.env.EXPO_PUBLIC_IOS_FIRESTORE_RELAY,
+): number {
+  return platform === 'ios' && host === '127.0.0.1' && relay === '1'
+    ? 18090
+    : FIRESTORE_EMULATOR_PORT;
+}
+
 export const DISCOVERY_PAGE_SIZE = 50;

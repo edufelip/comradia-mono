@@ -1,6 +1,13 @@
 import { expect, test } from '@playwright/test';
 import { expectPathname, gotoApp, isSmallPhone } from './support/app';
-import { latestSmsCode, signUpWithPhone, uniquePhone } from './support/firebase';
+import {
+  grantGooglePilot,
+  latestSmsCode,
+  setPilotAccess,
+  submitPhone,
+  uidForPhone,
+  uniquePhone,
+} from './support/firebase';
 
 const WRONG_CODE = '000000';
 /** A complete number for the flows that need to know it (edit number, resend). */
@@ -19,10 +26,17 @@ async function openVerification(page: import('@playwright/test').Page, digits = 
 
 test.describe('sign in', () => {
   test('signs up with a phone number and lands on the first onboarding step', async ({ page }) => {
-    await signUpWithPhone(page);
+    // Exercise an immediate grant as Auth completes, before waiting for the invitation screen.
+    const phone = await submitPhone(page);
+    const uid = await uidForPhone(phone);
+    await setPilotAccess(uid);
 
     await expectPathname(page, '/vibe');
     await expect(page.getByTestId('register-phone-input')).toBeHidden();
+    // Admission via the initial server recheck must still observe revocation.
+    await setPilotAccess(uid, false);
+    await expect(page.getByTestId('pilot-restricted')).toBeVisible();
+    await expect(page.getByTestId('onboarding-name')).toBeHidden();
   });
 
   test('shows the Brazilian number formatted while it is typed', async ({ page }) => {
@@ -82,6 +96,7 @@ test.describe('sign in', () => {
     const e164 = await openVerification(page);
 
     await page.getByTestId('verify-code-input').fill(await latestSmsCode(e164));
+    await setPilotAccess(await uidForPhone(e164));
 
     await expectPathname(page, '/vibe');
   });
@@ -145,10 +160,6 @@ test.describe('sign in', () => {
   });
 
   test.describe('Google', () => {
-    // shortcut: the auth emulator popup sometimes never hands its result to the opener
-    // (worse under load; see docs/testing.md). Retry until the cause is found.
-    test.describe.configure({ retries: 2 });
-
     test('signs in with Google through the auth emulator popup', async ({ page }) => {
       // The popup handshake is the slowest step and depends on the opener staying awake.
       test.slow();
@@ -170,8 +181,32 @@ test.describe('sign in', () => {
       }).toPass({ timeout: 10_000 });
       await popup.locator('#email-input').fill(email);
       await popup.locator('#display-name-input').fill('Comradia E2E');
+      // The emulator posts the result once to the opener's matching Auth iframe.
+      // A visible popup form alone doesn't mean the receiver finished loading.
+      const relayPath = '/emulator/auth/iframe';
+      const relay = () =>
+        page.frames().find((frame) => {
+          const url = new URL(frame.url(), page.url());
+          return url.origin === 'http://127.0.0.1:9099' && url.pathname === relayPath;
+        });
+      // The iframe's window.load can stall behind external resources, and
+      // the async Google library may initialize the message channel later.
+      // Inspect the emulator's actual receiver without submitting credentials.
+      await page.bringToFront();
+      await expect
+        .poll(
+          async () => {
+            const frame = relay();
+            return frame?.evaluate(() => Boolean(Reflect.get(window, 'parentContainer')));
+          },
+          { message: 'Auth emulator message channel ready', timeout: 25_000 },
+        )
+        .toBe(true);
+      await popup.bringToFront();
       await popup.locator('#sign-in').click();
       await page.bringToFront();
+      await expect(page.getByTestId('pilot-restricted')).toBeVisible({ timeout: 30_000 });
+      await grantGooglePilot(email);
 
       // The emulator reports the credential back to the opener, then closes the popup.
       await expect.poll(() => popup.isClosed(), { message: 'popup closes' }).toBe(true);
@@ -218,9 +253,14 @@ test('reviews both legal drafts without losing the registration form', async ({ 
   for (const kind of ['terms', 'privacy']) {
     await page.getByTestId('draft-' + kind).click();
     const body = page.getByTestId('legal-sheet-body');
+    await expect(page.getByRole('dialog')).toHaveCount(1);
+    await expect(page.getByRole('dialog')).toHaveAccessibleName(
+      kind === 'terms' ? /terms of use/i : /privacy policy/i,
+    );
     await expect(body).toContainText('DRAFT');
     await expect(body).toContainText(kind === 'terms' ? 'Terms of Use' : 'Pilot invitations');
     await page.getByTestId('legal-sheet-close').click();
+    await expect(page.getByRole('dialog')).toHaveCount(0);
     await expect(phone).toHaveValue('(11) 98765-4321');
   }
 });

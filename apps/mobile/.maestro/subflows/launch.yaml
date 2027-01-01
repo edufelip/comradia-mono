@@ -1,6 +1,6 @@
 appId: com.edufelip.comradia.dev
 ---
-# Restart the app and sign out when a previous flow left the session on Discover.
+# Restart the app and sign out when a previous flow left the session restricted or on Discover.
 #
 # A dev build cannot start with `clearState`: that wipes the Metro URL the Expo dev
 # client saved, so the app opens on its launcher instead of the bundle. And the Firebase
@@ -13,15 +13,30 @@ appId: com.edufelip.comradia.dev
 # catch it.
 # shortcut: a fixed 3 s pause; replace it if Maestro starts retrying that error.
 - runScript: ../scripts/settle.js
+# Cold iOS Metro builds can spend more than 20 seconds on the splash screen.
 - extendedWaitUntil:
     visible:
-      id: 'welcome-cta-start|onboarding-progress|discover-screen'
-    timeout: 20000
+      id: 'welcome-cta-start|onboarding-progress|pilot-restricted|discover-screen'
+    timeout: 120000
+- runFlow:
+    when:
+      visible:
+        id: pilot-restricted
+    commands:
+      - tapOn:
+          id: pilot-sign-out
+      - extendedWaitUntil:
+          visible:
+            id: welcome-cta-start
+          timeout: 20000
 - runFlow:
     when:
       visible:
         id: discover-screen
     commands:
       - tapOn: 'Profile(, tab, 3 of 3)?'
+      - scrollUntilVisible:
+          element:
+            id: profile-sign-out
       - tapOn:
           id: profile-sign-out

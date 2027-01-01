@@ -1,16 +1,16 @@
 import { useIsFocused } from '@react-navigation/native';
 import { useLocalSearchParams, useRouter } from 'expo-router';
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { StyleSheet, Text, TextInput, View } from 'react-native';
-import { DsMotionView } from '@/components/ds/motion/DsMotionView';
+import { DsStateFade } from '@/components/ds/motion/DsStateFade';
 import { DsBackButton } from '@/components/ds/primitives/DsBackButton';
 import { DsCard } from '@/components/ds/primitives/DsCard';
+import { DsChip } from '@/components/ds/primitives/DsChip';
 import { DsPillButton } from '@/components/ds/primitives/DsPillButton';
 import { DsScreen } from '@/components/ds/primitives/DsScreen';
-import { DsRadius, DsSpace, DsTypography, getDsTheme } from '@/constants/design-system';
+import { DsBorder, DsRadius, DsSpace, DsTypography, getDsTheme } from '@/constants/design-system';
 import { useSessionStore } from '@/features/auth/session-store';
 import { useDiscoveryStore } from '@/features/discovery/discovery-store';
-import { DsChip } from '@/components/ds/primitives/DsChip';
 import { REPORT_DETAILS_MAX, safetyErrorKey } from '@/features/safety/safety';
 import { useColorScheme } from '@/hooks/use-color-scheme';
 import { useTranslation } from '@/localization';
@@ -36,7 +36,6 @@ export default function SafetyScreen() {
   const router = useRouter();
   const isFocused = useIsFocused();
   const isFocusedRef = useRef(isFocused);
-  isFocusedRef.current = isFocused;
   const uid = useSessionStore((state) => state.user?.uid);
   const deckName = useDiscoveryStore(
     (state) => state.candidates.find((person) => person.id === targetId)?.displayName,
@@ -48,6 +47,7 @@ export default function SafetyScreen() {
   const [reason, setReason] = useState<ReportReason | null>(null);
   const [details, setDetails] = useState('');
   const [busy, setBusy] = useState<BusyAction | null>(null);
+  const [failedAction, setFailedAction] = useState<BusyAction | null>(null);
   const [errorCode, setErrorCode] = useState<BackendErrorCode | null>(null);
   const [animatedErrorCode, setAnimatedErrorCode] = useState<BackendErrorCode | null>(null);
 
@@ -71,17 +71,26 @@ export default function SafetyScreen() {
   }, [uid, targetId, deckName]);
 
   const close = () => {
-    router.back();
+    if (router.canGoBack()) router.back();
+    else router.replace(context === 'chat' ? '/matches' : '/discover');
   };
 
-  /** Closes the sheet the way each context expects after the write landed. */
+  useLayoutEffect(() => {
+    isFocusedRef.current = isFocused;
+    return () => {
+      isFocusedRef.current = false;
+    };
+  }, [isFocused]);
+
+  /** Never pop a different screen or mutate the next account’s deck. */
   const finish = () => {
+    if (!isFocusedRef.current || useSessionStore.getState().user?.uid !== uid) return;
     if (context === 'chat') {
       router.dismissTo('/matches');
       return;
     }
     removeCandidate(targetId);
-    router.back();
+    close();
   };
 
   const block = async () => {
@@ -94,6 +103,7 @@ export default function SafetyScreen() {
       finish();
     } catch (error) {
       const code = toBackendError(error).code;
+      setFailedAction('block');
       setErrorCode(code);
       setAnimatedErrorCode(isFocusedRef.current ? code : null);
       setBusy(null);
@@ -110,14 +120,41 @@ export default function SafetyScreen() {
       finish();
     } catch (error) {
       const code = toBackendError(error).code;
+      setFailedAction('report');
       setErrorCode(code);
       setAnimatedErrorCode(isFocusedRef.current ? code : null);
       setBusy(null);
     }
   };
 
+  const errorMessage = errorCode ? (
+    animatedErrorCode === errorCode ? (
+      <DsStateFade enter stateKey={errorCode} active={isFocused} testID="safety-error-motion">
+        <Text
+          accessibilityLiveRegion="polite"
+          accessibilityRole="alert"
+          style={[DsTypography.body, { color: ds.color.danger }]}
+          testID="safety-error"
+        >
+          {t(safetyErrorKey(errorCode))}
+        </Text>
+      </DsStateFade>
+    ) : (
+      <Text
+        accessibilityLiveRegion="polite"
+        accessibilityRole="alert"
+        style={[DsTypography.body, { color: ds.color.danger }]}
+        testID="safety-error"
+      >
+        {t(safetyErrorKey(errorCode))}
+      </Text>
+    )
+  ) : null;
+
   return (
     <DsScreen
+      keyboardAware
+      keyboardDismissMode="on-drag"
       contentContainerStyle={styles.container}
       scheme={scheme}
       testID="safety-screen"
@@ -132,13 +169,13 @@ export default function SafetyScreen() {
         />
         <Text
           accessibilityRole="header"
-          style={[DsTypography.title, { color: ds.color.accentText }]}
+          style={[styles.heading, DsTypography.title, { color: ds.color.accentText }]}
         >
           {t('safety.title')}
         </Text>
       </View>
 
-      <View style={styles.intro}>
+      <DsStateFade active={isFocused} stateKey={name} style={styles.intro}>
         <Text
           style={[DsTypography.cardTitle, { color: ds.color.textPrimary }]}
           testID="safety-name"
@@ -148,46 +185,27 @@ export default function SafetyScreen() {
         <Text style={[DsTypography.body, { color: ds.color.textSecondary }]}>
           {t('safety.subtitle', { name })}
         </Text>
-      </View>
-
-      {errorCode ? (
-        animatedErrorCode === errorCode ? (
-          <DsMotionView key={errorCode} testID="safety-error-motion" variant="reveal">
-            <Text
-              accessibilityLiveRegion="polite"
-              accessibilityRole="alert"
-              style={[DsTypography.body, { color: ds.color.danger }]}
-              testID="safety-error"
-            >
-              {t(safetyErrorKey(errorCode))}
-            </Text>
-          </DsMotionView>
-        ) : (
-          <Text
-            accessibilityLiveRegion="polite"
-            accessibilityRole="alert"
-            style={[DsTypography.body, { color: ds.color.danger }]}
-            testID="safety-error"
-          >
-            {t(safetyErrorKey(errorCode))}
-          </Text>
-        )
-      ) : null}
+      </DsStateFade>
 
       <DsCard scheme={scheme} style={styles.card} testID="safety-block-card">
-        <Text style={[DsTypography.micro, { color: ds.color.accentText }]}>
+        <Text style={[DsTypography.cardTitle, { color: ds.color.accentText }]}>
           {t('safety.block.title')}
         </Text>
         <Text style={[DsTypography.body, { color: ds.color.textPrimary }]}>
           {t('safety.block.body', { name })}
         </Text>
 
-        {confirmingBlock ? (
-          <DsMotionView testID="safety-block-confirm-motion" variant="scale">
+        <DsStateFade
+          active={isFocused}
+          stateKey={confirmingBlock}
+          testID={confirmingBlock ? 'safety-block-confirm-motion' : undefined}
+        >
+          {confirmingBlock ? (
             <View style={styles.confirmPanel} testID="safety-block-confirm-panel">
               <Text style={[DsTypography.body, { color: ds.color.textPrimary }]}>
                 {t('safety.block.confirm_text', { name })}
               </Text>
+              {failedAction === 'block' && errorMessage}
               <DsPillButton
                 disabled={busy !== null}
                 label={t('safety.block.confirm')}
@@ -200,37 +218,44 @@ export default function SafetyScreen() {
               <DsPillButton
                 disabled={busy !== null}
                 label={t('safety.block.cancel')}
-                onPress={() => setConfirmingBlock(false)}
+                onPress={() => {
+                  setConfirmingBlock(false);
+                  if (failedAction === 'block') setErrorCode(null);
+                }}
                 scheme={scheme}
                 testID="safety-block-cancel"
                 variant="ghost"
               />
             </View>
-          </DsMotionView>
-        ) : (
-          <DsPillButton
-            disabled={busy !== null}
-            label={t('safety.block.action', { name })}
-            onPress={() => setConfirmingBlock(true)}
-            scheme={scheme}
-            testID="safety-block"
-            variant="outline"
-          />
-        )}
+          ) : (
+            <DsPillButton
+              disabled={busy !== null}
+              label={t('safety.block.action', { name })}
+              onPress={() => setConfirmingBlock(true)}
+              scheme={scheme}
+              testID="safety-block"
+              variant="outline"
+            />
+          )}
+        </DsStateFade>
       </DsCard>
 
       <DsCard scheme={scheme} style={styles.card} testID="safety-report-card">
-        <Text style={[DsTypography.micro, { color: ds.color.accentText }]}>
+        <Text style={[DsTypography.cardTitle, { color: ds.color.accentText }]}>
           {t('safety.report.title')}
         </Text>
         <Text style={[DsTypography.body, { color: ds.color.textPrimary }]}>
           {t('safety.report.body', { name })}
         </Text>
 
-        <Text style={[DsTypography.screenTitle, { color: ds.color.textPrimary }]}>
+        <Text style={[DsTypography.cardTitle, { color: ds.color.textPrimary }]}>
           {t('safety.report.reason_label')}
         </Text>
-        <View style={styles.reasons}>
+        <View
+          accessibilityRole="radiogroup"
+          accessibilityLabel={t('safety.report.reason_label')}
+          style={styles.reasons}
+        >
           {REPORT_REASONS.map((id) => (
             <DsChip
               key={id}
@@ -245,7 +270,11 @@ export default function SafetyScreen() {
           ))}
         </View>
 
+        <Text style={[DsTypography.cardTitle, { color: ds.color.textPrimary }]}>
+          {t('safety.report.details_label')}
+        </Text>
         <TextInput
+          editable={busy === null}
           accessibilityLabel={t('safety.report.details_label')}
           maxLength={REPORT_DETAILS_MAX}
           multiline
@@ -268,6 +297,7 @@ export default function SafetyScreen() {
           {t('safety.report.details_count', { count: details.length })}
         </Text>
 
+        {failedAction === 'report' && errorMessage}
         <DsPillButton
           disabled={!reason || busy !== null}
           label={t('safety.report.submit')}
@@ -287,6 +317,7 @@ const styles = StyleSheet.create({
     gap: DsSpace.md,
     padding: DsSpace.lg,
   },
+  heading: { flex: 1 },
   header: {
     alignItems: 'center',
     flexDirection: 'row',
@@ -309,7 +340,7 @@ const styles = StyleSheet.create({
   details: {
     borderRadius: DsRadius.sm,
     ...DsTypography.input,
-    borderWidth: 1,
+    borderWidth: DsBorder.hairline,
     minHeight: 96,
     paddingHorizontal: DsSpace.md,
     paddingVertical: DsSpace.sm,

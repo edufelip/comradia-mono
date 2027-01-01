@@ -3,11 +3,12 @@ import { useRouter } from 'expo-router';
 import { useEffect, useRef, useState } from 'react';
 import { StyleSheet, Text, View } from 'react-native';
 import { DsMotionPressable } from '@/components/ds/motion/DsMotionPressable';
-import { DsMotionView } from '@/components/ds/motion/DsMotionView';
+import { DsStateFade } from '@/components/ds/motion/DsStateFade';
 import { DsCard } from '@/components/ds/primitives/DsCard';
 import { DsPillButton } from '@/components/ds/primitives/DsPillButton';
 import { DsScreen } from '@/components/ds/primitives/DsScreen';
-import { DsRadius, DsSpace, DsTypography, getDsTheme } from '@/constants/design-system';
+import { DsLayout, DsRadius, DsSpace, DsTypography, getDsTheme } from '@/constants/design-system';
+import { LegalLinks } from '@/features/auth/components/LegalLinks';
 import { useSessionStore } from '@/features/auth/session-store';
 import { ProgramSettings } from '@/features/gamification/ProgramSettings';
 import { useGamification } from '@/features/gamification/provider';
@@ -64,7 +65,10 @@ export default function ProfileScreen() {
     setPhotoBusy(true);
     try {
       const photoPath = await backend.setProfilePhoto(uid, localUri);
-      useSessionStore.getState().updateProfile({ ...profile, photoPath });
+      const current = useSessionStore.getState();
+      if (current.user?.uid === uid && current.profile) {
+        current.updateProfile({ ...current.profile, photoPath });
+      }
     } catch {
       setPhotoError(true);
       setAnimatePhotoError(isFocusedRef.current);
@@ -85,7 +89,7 @@ export default function ProfileScreen() {
       setAnimatePhotoError(isFocusedRef.current);
       return;
     }
-    if (localUri) await savePhoto(localUri);
+    if (localUri && useSessionStore.getState().user?.uid === uid) await savePhoto(localUri);
   };
 
   const signOut = async () => {
@@ -149,6 +153,7 @@ export default function ProfileScreen() {
       contentContainerStyle={styles.container}
       scheme={scheme}
       testID="profile-screen"
+      transitionKey={profile ? (editingUid === uid ? 'editing' : 'view') : 'missing'}
     >
       <View style={styles.header}>
         <Text
@@ -184,65 +189,20 @@ export default function ProfileScreen() {
             />
           )}
           <DsCard scheme={scheme} style={styles.card}>
-            <ProfilePhoto
-              path={profile.photoPath}
-              name={profile.displayName}
-              shape="arch"
-              scheme={scheme}
-              style={{ width: 160, aspectRatio: 3 / 4, alignSelf: 'center' }}
-              testID="profile-photo"
-            />
-            <DsPillButton
-              disabled={photoBusy || editingUid === uid}
-              label={profile.photoPath ? t('photo.change') : t('photo.add')}
-              onPress={() => void choosePhoto()}
-              scheme={scheme}
-              testID="profile-photo-change"
-              variant="secondary"
-            />
-            {profile.photoPath ? (
-              <DsMotionPressable
-                accessibilityRole="button"
-                disabled={photoBusy || editingUid === uid}
-                onPress={() => void savePhoto(null)}
-                style={styles.textButton}
-                testID="profile-photo-remove"
-              >
-                <Text style={[DsTypography.caption, { color: ds.color.danger }]}>
-                  {t('photo.remove')}
-                </Text>
-              </DsMotionPressable>
-            ) : null}
-            {photoBusy ? (
-              <Text
-                style={[DsTypography.caption, { color: ds.color.textSecondary }]}
-                testID="profile-photo-saving"
-              >
-                {t('photo.saving')}
-              </Text>
-            ) : null}
-            {photoError ? (
-              animatePhotoError ? (
-                <DsMotionView testID="profile-photo-error-motion" variant="reveal">
-                  <Text
-                    accessibilityRole="alert"
-                    style={[DsTypography.caption, { color: ds.color.danger }]}
-                    testID="profile-photo-error"
-                  >
-                    {t('photo.error')}
-                  </Text>
-                </DsMotionView>
-              ) : (
-                <Text
-                  accessibilityRole="alert"
-                  style={[DsTypography.caption, { color: ds.color.danger }]}
-                  testID="profile-photo-error"
-                >
-                  {t('photo.error')}
-                </Text>
-              )
-            ) : null}
-
+            <DsStateFade
+              active={isFocused}
+              stateKey={profile.photoPath}
+              testID="profile-photo-motion"
+            >
+              <ProfilePhoto
+                path={profile.photoPath}
+                name={profile.displayName}
+                shape="arch"
+                scheme={scheme}
+                style={{ width: 160, aspectRatio: 3 / 4, alignSelf: 'center' }}
+                testID="profile-photo"
+              />
+            </DsStateFade>
             <Text
               style={[DsTypography.title, { color: ds.color.textPrimary }]}
               testID="profile-card-name"
@@ -266,28 +226,64 @@ export default function ProfileScreen() {
                 </Text>
               </View>
             ) : null}
-          </DsCard>
-
-          {cravosEnabled && (
-            <DsCard scheme={scheme} style={styles.card}>
-              <Text
-                accessibilityRole="header"
-                style={[DsTypography.cardTitle, { color: ds.color.textPrimary }]}
+            <DsPillButton
+              disabled={photoBusy || editingUid === uid}
+              label={profile.photoPath ? t('photo.change') : t('photo.add')}
+              onPress={() => void choosePhoto()}
+              scheme={scheme}
+              testID="profile-photo-change"
+              variant="secondary"
+            />
+            {profile.photoPath ? (
+              <DsMotionPressable
+                accessibilityRole="button"
+                disabled={photoBusy || editingUid === uid}
+                onPress={() => void savePhoto(null)}
+                style={styles.textButton}
+                testID="profile-photo-remove"
               >
-                {t('gam.wallet')}
-              </Text>
-              <Text style={[DsTypography.body, { color: ds.color.textSecondary }]}>
-                {t('gam.balance_label', { count: Math.max(cravosMember?.balance ?? 0, 0) })}
-              </Text>
-              <DsPillButton
-                label={t('gam.view_wallet')}
-                scheme={scheme}
-                variant="secondary"
-                testID="gam-wallet-link"
-                onPress={() => router.push('/cravos')}
-              />
-            </DsCard>
-          )}
+                <Text style={[DsTypography.caption, { color: ds.color.danger }]}>
+                  {t('photo.remove')}
+                </Text>
+              </DsMotionPressable>
+            ) : null}
+            {photoBusy ? (
+              <DsStateFade enter stateKey={photoBusy} active={isFocused}>
+                <Text
+                  style={[DsTypography.caption, { color: ds.color.textSecondary }]}
+                  testID="profile-photo-saving"
+                >
+                  {t('photo.saving')}
+                </Text>
+              </DsStateFade>
+            ) : null}
+            {photoError ? (
+              animatePhotoError ? (
+                <DsStateFade
+                  enter
+                  active={isFocused}
+                  stateKey={photoError}
+                  testID="profile-photo-error-motion"
+                >
+                  <Text
+                    accessibilityRole="alert"
+                    style={[DsTypography.caption, { color: ds.color.danger }]}
+                    testID="profile-photo-error"
+                  >
+                    {t('photo.error')}
+                  </Text>
+                </DsStateFade>
+              ) : (
+                <Text
+                  accessibilityRole="alert"
+                  style={[DsTypography.caption, { color: ds.color.danger }]}
+                  testID="profile-photo-error"
+                >
+                  {t('photo.error')}
+                </Text>
+              )
+            ) : null}
+          </DsCard>
 
           <DsCard scheme={scheme} style={styles.card}>
             <Text style={[DsTypography.micro, { color: ds.color.accentText }]}>
@@ -315,6 +311,28 @@ export default function ProfileScreen() {
               {profile.promptAnswer}
             </Text>
           </DsCard>
+          {cravosEnabled && (
+            <DsStateFade active={isFocused} stateKey={cravosMember?.balance}>
+              <DsCard scheme={scheme} style={styles.card}>
+                <Text
+                  accessibilityRole="header"
+                  style={[DsTypography.cardTitle, { color: ds.color.textPrimary }]}
+                >
+                  {t('gam.wallet')}
+                </Text>
+                <Text style={[DsTypography.body, { color: ds.color.textSecondary }]}>
+                  {t('gam.balance_label', { count: Math.max(cravosMember?.balance ?? 0, 0) })}
+                </Text>
+                <DsPillButton
+                  label={t('gam.view_wallet')}
+                  scheme={scheme}
+                  variant="secondary"
+                  testID="gam-wallet-link"
+                  onPress={() => router.push('/cravos')}
+                />
+              </DsCard>
+            </DsStateFade>
+          )}
         </>
       ) : null}
 
@@ -328,8 +346,33 @@ export default function ProfileScreen() {
         variant="secondary"
       />
 
-      {confirmingDelete ? (
-        <DsMotionView testID="profile-delete-motion" variant="scale">
+      <ProgramSettings scheme={scheme} />
+
+      <DsCard scheme={scheme}>
+        <LegalLinks scheme={scheme} screen="profile" />
+      </DsCard>
+      {signOutError ? (
+        <DsStateFade active={isFocused} enter stateKey={signOutError}>
+          <Text accessibilityRole="alert" style={[DsTypography.body, { color: ds.color.danger }]}>
+            {t('profile.sign_out.error')}
+          </Text>
+        </DsStateFade>
+      ) : null}
+
+      <DsPillButton
+        label={t('profile.sign_out')}
+        loading={signingOut}
+        onPress={() => void signOut()}
+        scheme={scheme}
+        testID="profile-sign-out"
+        variant="ghost"
+      />
+      <DsStateFade
+        active={isFocused}
+        stateKey={confirmingDelete}
+        testID={confirmingDelete ? 'profile-delete-motion' : undefined}
+      >
+        {confirmingDelete ? (
           <DsCard
             scheme={scheme}
             style={styles.card}
@@ -344,10 +387,11 @@ export default function ProfileScreen() {
             </Text>
             {deleteError ? (
               animateDeleteError ? (
-                <DsMotionView
-                  key={deleteError}
+                <DsStateFade
+                  enter
+                  active={isFocused}
+                  stateKey={deleteError}
                   testID="profile-delete-error-motion"
-                  variant="reveal"
                 >
                   <Text
                     accessibilityRole="alert"
@@ -356,7 +400,7 @@ export default function ProfileScreen() {
                   >
                     {t('profile.delete.error')}
                   </Text>
-                </DsMotionView>
+                </DsStateFade>
               ) : (
                 <Text
                   accessibilityRole="alert"
@@ -369,14 +413,19 @@ export default function ProfileScreen() {
             ) : null}
             {needsReauth ? (
               animateDeleteReauth ? (
-                <DsMotionView testID="profile-delete-reauth-motion" variant="reveal">
+                <DsStateFade
+                  enter
+                  active={isFocused}
+                  stateKey={needsReauth}
+                  testID="profile-delete-reauth-motion"
+                >
                   <Text
                     style={[DsTypography.body, { color: ds.color.textPrimary }]}
                     testID="profile-delete-reauth"
                   >
                     {t('profile.delete.reauth')}
                   </Text>
-                </DsMotionView>
+                </DsStateFade>
               ) : (
                 <Text
                   style={[DsTypography.body, { color: ds.color.textPrimary }]}
@@ -404,32 +453,16 @@ export default function ProfileScreen() {
               variant="ghost"
             />
           </DsCard>
-        </DsMotionView>
-      ) : (
-        <DsPillButton
-          label={t('profile.delete_account')}
-          onPress={openDeletePanel}
-          scheme={scheme}
-          testID="profile-delete-account"
-          variant="ghost"
-        />
-      )}
-
-      {signOutError ? (
-        <Text accessibilityRole="alert" style={[DsTypography.body, { color: ds.color.danger }]}>
-          {t('profile.sign_out.error')}
-        </Text>
-      ) : null}
-
-      <ProgramSettings scheme={scheme} />
-      <DsPillButton
-        label={t('profile.sign_out')}
-        loading={signingOut}
-        onPress={() => void signOut()}
-        scheme={scheme}
-        testID="profile-sign-out"
-        variant="ghost"
-      />
+        ) : (
+          <DsPillButton
+            label={t('profile.delete_account')}
+            onPress={openDeletePanel}
+            scheme={scheme}
+            testID="profile-delete-account"
+            variant="ghost"
+          />
+        )}
+      </DsStateFade>
     </DsScreen>
   );
 }
@@ -463,6 +496,8 @@ const styles = StyleSheet.create({
     paddingVertical: DsSpace.xxs,
   },
   textButton: {
+    minHeight: DsLayout.minTouchTarget,
+    justifyContent: 'center',
     alignSelf: 'center',
     paddingVertical: DsSpace.xxs,
   },

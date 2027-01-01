@@ -1,3 +1,4 @@
+import { requirePilotAccess } from '../../pilot-access';
 import { FieldValue, Timestamp, type Firestore } from 'firebase-admin/firestore';
 import { HttpsError } from 'firebase-functions/v2/https';
 import { isoDateInZone } from './weeks';
@@ -21,6 +22,7 @@ export async function updatePreferences(
   }
 
   await db.runTransaction(async (tx) => {
+    await requirePilotAccess(tx, db, uid);
     const ref = db.doc(`gamPreferences/${uid}`);
     const [account, previous, projection] = await tx.getAll(
       db.doc(`users/${uid}`), ref, db.doc(`gamification/${uid}`),

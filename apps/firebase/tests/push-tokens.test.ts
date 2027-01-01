@@ -16,7 +16,7 @@ import {
   setDoc,
   Timestamp,
 } from 'firebase/firestore';
-import { db, testEnvironment } from './helpers';
+import { db, seedPilots, testEnvironment } from './helpers';
 
 let env: RulesTestEnvironment;
 let alice: ReturnType<RulesTestEnvironment['authenticatedContext']>;
@@ -36,6 +36,7 @@ after(async () => {
 
 beforeEach(async () => {
   await env.clearFirestore();
+  await seedPilots(env, 'alice', 'bob');
 });
 
 function tokenId(token: string): string {

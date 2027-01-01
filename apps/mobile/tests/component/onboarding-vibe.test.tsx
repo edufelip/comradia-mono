@@ -1,3 +1,4 @@
+import { within } from '@testing-library/react-native';
 import { act, fireEvent, renderRouter, screen } from 'expo-router/testing-library';
 import { AccessibilityInfo } from 'react-native';
 import ValuesScreen from '@/app/(onboarding)/values';
@@ -264,12 +265,50 @@ describe('VibeScreen (S2)', () => {
     expect(screen.queryByTestId('onboarding-photo-error')).not.toBeOnTheScreen();
   });
 
-  it('removes the photo again', async () => {
+  for (const outcome of ['cancelled', 'denied'] as const) {
+    it(`keeps the portrait and answers when a replacement is ${outcome}`, async () => {
+      const router = await renderVibe();
+      await fillValidAnswers();
+      const original = 'file:///tmp/original.jpg';
+      mockPickPhoto.mockResolvedValueOnce(original);
+      await press('onboarding-photo-pick');
+      const draft = { ...store() };
+
+      if (outcome === 'denied') {
+        mockPickPhoto.mockRejectedValueOnce(new Error('Media library access denied'));
+      } else {
+        mockPickPhoto.mockResolvedValueOnce(null);
+      }
+      await press('onboarding-photo-pick');
+
+      expect(mockPickPhoto).toHaveBeenCalledTimes(2);
+      expect(store()).toEqual(draft);
+      expect(screen.getByTestId('onboarding-photo-image', HIDDEN).props.source).toEqual([
+        { uri: original },
+      ]);
+      if (outcome === 'denied') {
+        expect(screen.getByTestId('onboarding-photo-error')).toHaveTextContent(enUS['photo.error']);
+      } else {
+        expect(screen.queryByTestId('onboarding-photo-error')).toBeNull();
+      }
+      await press('onboarding-continue');
+      expect(router.getPathname()).toBe('/values');
+      expect(store().photoUri).toBe(original);
+    });
+  }
+
+  it('clears a failed replacement message when the old photo is removed', async () => {
     mockPickPhoto.mockResolvedValueOnce('file:///tmp/me.jpg');
     await renderVibe();
     await press('onboarding-photo-pick');
 
+    mockPickPhoto.mockRejectedValueOnce(new Error('picker broke'));
+    await press('onboarding-photo-pick');
+    expect(screen.getByTestId('onboarding-photo-error')).toBeOnTheScreen();
+    const photo = screen.getByTestId('onboarding-photo-motion');
     await press('onboarding-photo-remove');
+    expect(within(photo).getByTestId('onboarding-photo-pick')).toHaveTextContent(enUS['photo.add']);
+    expect(screen.queryByTestId('onboarding-photo-error')).toBeNull();
 
     expect(store().photoUri).toBeNull();
     expect(screen.queryByTestId('onboarding-photo-image', HIDDEN)).not.toBeOnTheScreen();

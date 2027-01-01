@@ -25,11 +25,12 @@ to false to hide the form and close intake separately at the server.
 
 The endpoint must accept a JSON POST without cookies or redirects. The `X-Pilot-Notice` and
 `X-Pilot-Days` headers must match the server. Bump the version whenever a disclosure changes.
-A stale client receives HTTP 409 and must reload before giving consent. The four fields are
+A stale client receives HTTP 409 and must reload before giving consent. If intake closes while
+the form is open, HTTP 404 retires the form and tells the visitor enrollment is closed. The four fields are
 `city` (municipality only, up to 100 characters), `email` (up to 254), `adult: true` and
 `consent: true`. Validate on the server, reject unknown fields and do not log request bodies.
 Deduplicate by email and return the same 2xx JSON `{"accepted":true}` for a persisted request
-or a duplicate. A failure, invalid response or 15-second timeout leaves the form available
+or a duplicate. A temporary failure, invalid response or 15-second timeout leaves the form available
 for retry. Never include contact details in the response.
 
 Before opening, verify persistence, safe retries, consent records, restricted access, withdrawal,

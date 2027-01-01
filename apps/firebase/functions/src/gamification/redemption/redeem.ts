@@ -7,6 +7,7 @@
 // Amounts are signed: `redeem` and `expire` are negative, `refund` positive, so the
 // projection balance is always `balance += amount`. Spending never touches lifetimeNet.
 
+import { requirePilotAccess } from '../../pilot-access';
 import { createHash } from 'node:crypto';
 import {
   FieldValue,
@@ -372,7 +373,7 @@ export async function redeemItem(uid: string, data: unknown, deps: RedemptionDep
   if (start.kind === 'fulfilled') {
     return { redemptionId, code: start.code, celebrations: redemptionCelebrations(start.cravos) };
   }
-  const { status, itemId, cravos } = start.redemption;
+  const { status, cravos } = start.redemption;
   if (status === 'failed') {
     // Terminal for this key: the Cravos were refunded; a fresh attempt needs a new key.
     throw new RedeemError(
@@ -382,7 +383,7 @@ export async function redeemItem(uid: string, data: unknown, deps: RedemptionDep
   }
 
   // Recover any older receipt created by the two-transaction flow.
-  const code = start.redemption.code ?? await fulfilRedemption(deps, redemptionId, itemId) ??
+  const code = start.redemption.code ?? await fulfilRedemption(deps, request, redemptionId) ??
     await failRedemption(deps, request, redemptionId);
   if (code === null) {
     throw new RedeemError('out_of_stock', 'This item ran out of codes; the Cravos are back in your wallet.');
@@ -399,6 +400,7 @@ async function startRedemption(
   enabled: boolean,
 ): Promise<RedemptionStart> {
   const redemptionRef = firestore.doc(`redemptions/${redemptionId}`);
+  await requirePilotAccess(tx, firestore, request.uid);
   const existing = await tx.get(redemptionRef);
   if (existing.exists) {
     const redemption = readRedemption(existing);
@@ -503,13 +505,14 @@ function availableCodes(firestore: Firestore, itemId: string) {
 /** Claims one unassigned code and marks the redemption fulfilled. Returns the code, the
  *  already-assigned code on a replay, or null when the pool (or the redemption) is
  *  exhausted. */
-async function fulfilRedemption(deps: RedemptionDeps, redemptionId: string, itemId: string): Promise<string | null> {
+async function fulfilRedemption(deps: RedemptionDeps, request: RedeemRequest, redemptionId: string): Promise<string | null> {
   const redemptionRef = deps.firestore.doc(`redemptions/${redemptionId}`);
   return deps.firestore.runTransaction(async (tx) => {
+    await requirePilotAccess(tx, deps.firestore, request.uid);
     const current = readRedemption(await tx.get(redemptionRef));
     if (current.status === 'fulfilled' && current.code !== null) return current.code;
     if (current.status !== 'pending') return null;
-    const pool = await tx.get(availableCodes(deps.firestore, itemId));
+    const pool = await tx.get(availableCodes(deps.firestore, request.itemId));
     if (pool.empty) return null;
     const code = pool.docs[0];
     tx.update(code.ref, { assignedTo: redemptionId, assignedAt: FieldValue.serverTimestamp() });
@@ -529,6 +532,7 @@ async function failRedemption(deps: RedemptionDeps, request: RedeemRequest, rede
   const redemptionRef = deps.firestore.doc(`redemptions/${redemptionId}`);
   const ledgerRef = (entryId: string) => deps.firestore.doc(`gamification/${request.uid}/ledger/${entryId}`);
   return deps.firestore.runTransaction(async (tx) => {
+    await requirePilotAccess(tx, deps.firestore, request.uid);
     const current = readRedemption(await tx.get(redemptionRef));
     if (current.status === 'fulfilled') return current.code;
     if (current.status !== 'pending') return null;

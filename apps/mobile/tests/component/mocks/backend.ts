@@ -5,7 +5,7 @@ import { buildProfileEdits } from '@/features/profile/profile-edits';
  * call fail, and inspect what the screen wrote.
  */
 import { BackendError, type BackendErrorCode } from '@/services/backend/errors';
-import { matchIdFor, otherUid } from '@/services/backend/shared';
+import { matchIdFor, MESSAGE_PAGE_SIZE, otherUid } from '@/services/backend/shared';
 import type { DiscoveryProfile, PublicProfile } from '@/features/profile/profile-schema';
 import type {
   AuthUser,
@@ -113,7 +113,8 @@ function createFakeBackend() {
     matchesListeners.forEach(({ uid, listener }) => listener(matchesOf(uid)));
   const notifyMessages = (matchId: string) =>
     messagesListeners.forEach((l) => {
-      if (l.matchId === matchId) l.listener([...(state.messages.get(matchId) ?? []).slice(-200)]);
+      if (l.matchId === matchId)
+        l.listener([...(state.messages.get(matchId) ?? []).slice(-MESSAGE_PAGE_SIZE)]);
     });
   const createMatch = (a: string, b: string) => {
     const id = matchIdFor(a, b);
@@ -129,6 +130,8 @@ function createFakeBackend() {
     listeners.forEach((l) => l(user));
   };
 
+  const blockListeners = new Set<(ids: string[]) => void>();
+  const notifyBlocks = () => blockListeners.forEach((listener) => listener([...state.blocked]));
   const backend: Backend = {
     onAuthChanged(listener) {
       listeners.add(listener);
@@ -136,6 +139,15 @@ function createFakeBackend() {
       return () => {
         listeners.delete(listener);
       };
+    },
+    onPilotAccess(_uid, listener) {
+      listener(Date.now() + 3600000);
+      return () => {};
+    },
+    async deleteRestrictedAccount(uid) {
+      record('deleteRestrictedAccount', [uid]);
+      if (state.user?.uid !== uid) throw new BackendError('unknown');
+      emit(null);
     },
     async isAppleSignInAvailable() {
       return state.appleAvailable;
@@ -193,7 +205,7 @@ function createFakeBackend() {
     },
     async photoUrl(path) {
       record('photoUrl', [path]);
-      return `https://photos.test/${path}`;
+      return { uri: `https://photos.test/${path}`, release: () => {} };
     },
     async listDiscovery(uid) {
       record('listDiscovery', [uid]);
@@ -259,12 +271,12 @@ function createFakeBackend() {
       }
       const entry = { matchId, listener };
       messagesListeners.add(entry);
-      listener([...(state.messages.get(matchId) ?? []).slice(-200)]);
+      listener([...(state.messages.get(matchId) ?? []).slice(-MESSAGE_PAGE_SIZE)]);
       return () => {
         messagesListeners.delete(entry);
       };
     },
-    async loadOlderMessages(matchId, beforeId, limit = 200) {
+    async loadOlderMessages(matchId, beforeId, limit = MESSAGE_PAGE_SIZE) {
       record('loadOlderMessages', [matchId, beforeId, limit]);
       const messages = state.messages.get(matchId) ?? [];
       const anchor = messages.findIndex((message) => message.id === beforeId);
@@ -280,11 +292,20 @@ function createFakeBackend() {
     async blockUser(uid, targetId) {
       record('blockUser', [uid, targetId]);
       state.blocked.add(targetId);
+      notifyBlocks();
     },
     async reportUser(uid, input) {
       record('reportUser', [uid, input]);
       state.reports.push(input);
       state.blocked.add(input.targetId);
+      notifyBlocks();
+    },
+    onBlockedUids(uid, listener, onError) {
+      blockListeners.add(listener);
+      void backend.listBlockedUids(uid).then(listener, onError);
+      return () => {
+        blockListeners.delete(listener);
+      };
     },
     async listBlockedUids(uid) {
       record('listBlockedUids', [uid]);
@@ -293,6 +314,7 @@ function createFakeBackend() {
     async unblockUser(uid, targetId) {
       record('unblockUser', [uid, targetId]);
       state.blocked.delete(targetId);
+      notifyBlocks();
     },
     async listBlocked(uid) {
       record('listBlocked', [uid]);
@@ -338,7 +360,9 @@ function createFakeBackend() {
       state.messages.set(matchId, list);
       notifyMessages(matchId);
     },
+    notifyBlocks,
     reset() {
+      blockListeners.clear();
       listeners.clear();
       matchesListeners.clear();
       messagesListeners.clear();

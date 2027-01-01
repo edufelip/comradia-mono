@@ -15,6 +15,8 @@ const HIDDEN = { includeHiddenElements: true };
 const mockPush = jest.fn();
 let mockIsFocused = true;
 jest.mock('expo-router', () => ({
+  useFocusEffect: (effect: () => void) =>
+    jest.requireActual<typeof import('react')>('react').useEffect(effect, [effect]),
   useRouter: () => ({ back: jest.fn(), navigate: jest.fn(), push: mockPush, replace: jest.fn() }),
 }));
 jest.mock('@react-navigation/native', () => ({
@@ -123,6 +125,7 @@ describe('DiscoverScreen', () => {
     await render(<DiscoverScreen />);
     await screen.findByText('Maya, 28');
     await fireEvent.press(screen.getByTestId('discover-filters-open'));
+    expect(screen.queryByTestId('discover-like')).toBeNull();
     await fireEvent.changeText(screen.getByTestId('discover-filter-min-age'), '40');
     await fireEvent.changeText(screen.getByTestId('discover-filter-max-age'), '20');
     await fireEvent.press(screen.getByTestId('discover-filters-apply'));
@@ -278,7 +281,7 @@ describe('DiscoverScreen', () => {
 
     expect(screen.getByText('Maya, 28')).toBeOnTheScreen();
     expect(screen.queryByText('Lucas, 31')).not.toBeOnTheScreen();
-    expect(timing).not.toHaveBeenCalled();
+    expect(timing).not.toHaveBeenCalledWith(1, expect.objectContaining({ duration: 220 }));
 
     await act(async () => finishLike?.({ matched: false }));
 
@@ -421,12 +424,14 @@ describe('DiscoverScreen', () => {
     await render(<DiscoverScreen />);
     await fireEvent.press(await screen.findByTestId('discover-like'));
 
-    await waitFor(() => expect(screen.getByText('Maya, 28')).toBeOnTheScreen());
+    expect(await screen.findByRole('alert')).toHaveTextContent(enUS['discover.choice_error']);
     expect(screen.getByText('Maya, 28')).toBeOnTheScreen();
     expect(useDiscoveryStore.getState().candidates[0].id).toBe('p-maya');
     expect(mockPush).not.toHaveBeenCalled();
     expect(fakeBackend.callsTo('like')).toHaveLength(1);
-    expect(timing).not.toHaveBeenCalled();
+    expect(timing).not.toHaveBeenCalledWith(1, expect.objectContaining({ duration: 220 }));
+    await fireEvent.press(screen.getByTestId('discover-like'));
+    expect(screen.queryByRole('alert')).toBeNull();
   });
 
   it('puts the card back on top when the pass cannot be saved', async () => {
@@ -437,7 +442,7 @@ describe('DiscoverScreen', () => {
     await render(<DiscoverScreen />);
     await fireEvent.press(await screen.findByTestId('discover-pass'));
 
-    await waitFor(() => expect(screen.getByText('Maya, 28')).toBeOnTheScreen());
+    expect(await screen.findByRole('alert')).toHaveTextContent(enUS['discover.choice_error']);
     expect(screen.getByText('Maya, 28')).toBeOnTheScreen();
     expect(fakeBackend.callsTo('recordSwipe')).toHaveLength(1);
   });
@@ -462,9 +467,23 @@ describe('DiscoverScreen', () => {
 
     expect(await screen.findByText('Lucas, 31')).toBeOnTheScreen();
     expect(screen.queryByText('Maya, 28')).not.toBeOnTheScreen();
-    expect(fakeBackend.callsTo('listBlockedUids')).toEqual([
-      { method: 'listBlockedUids', args: [TEST_USER.uid] },
-    ]);
+    expect(fakeBackend.callsTo('listBlockedUids')).toContainEqual({
+      method: 'listBlockedUids',
+      args: [TEST_USER.uid],
+    });
+  });
+
+  it('removes the visible card immediately on a remote block', async () => {
+    signIn();
+    seedDeck(MAYA, LUCAS);
+    await render(<DiscoverScreen />);
+    await screen.findByText('Maya, 28');
+    const timing = jest.spyOn(Reanimated, 'withTiming');
+    fakeBackend.state.blocked.add(MAYA.id);
+    await act(() => fakeBackend.notifyBlocks());
+    expect(timing).toHaveBeenCalledWith(1, expect.objectContaining({ duration: 120 }));
+    expect(screen.getByText('Lucas, 31')).toBeOnTheScreen();
+    expect(screen.queryByText('Maya, 28')).toBeNull();
   });
 
   it('opens the safety sheet to report the person on the card', async () => {

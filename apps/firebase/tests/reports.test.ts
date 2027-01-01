@@ -15,7 +15,7 @@ import {
   Timestamp,
   updateDoc,
 } from 'firebase/firestore';
-import { db, report, testEnvironment, without } from './helpers';
+import { db, report, seedPilots, testEnvironment, without } from './helpers';
 
 let env: RulesTestEnvironment;
 let alice: ReturnType<RulesTestEnvironment['authenticatedContext']>;
@@ -35,6 +35,7 @@ after(async () => {
 
 beforeEach(async () => {
   await env.clearFirestore();
+  await seedPilots(env, 'alice', 'bob');
 });
 
 const reportRef = (id = 'alice_bob') => doc(db(alice), `reports/${id}`);

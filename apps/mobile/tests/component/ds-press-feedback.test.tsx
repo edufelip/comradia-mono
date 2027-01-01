@@ -8,6 +8,18 @@ import { DS_MOTION } from '@/constants/motion';
 describe('shared press feedback', () => {
   afterEach(() => jest.restoreAllMocks());
 
+  it('fades eligibility changes only when the disabled state changes', async () => {
+    const timing = jest.spyOn(Reanimated, 'withTiming');
+    const button = (disabled: boolean) => (
+      <DsPillButton disabled={disabled} label="Next" onPress={jest.fn()} scheme="light" />
+    );
+    const view = await render(button(true));
+    await view.rerender(button(false));
+    await view.rerender(button(false));
+    await view.rerender(button(true));
+    expect(timing).toHaveBeenCalledTimes(2);
+  });
+
   it('releases normal press feedback and dispatches the action once', async () => {
     const withTiming = jest.spyOn(Reanimated, 'withTiming');
     const onPress = jest.fn();

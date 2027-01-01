@@ -10,6 +10,20 @@ export function onboardingStep(page: Page, step: 'vibe' | 'values' | 'starter') 
   return page.getByTestId(`onboarding-${step}`);
 }
 
+export async function fillBasics(page: Page, name = 'Rosa', birthday = '14/03/1994') {
+  const vibe = onboardingStep(page, 'vibe');
+  const firstName = vibe.getByTestId('onboarding-name');
+  const birthDate = vibe.getByTestId('onboarding-birthday');
+  await firstName.click();
+  await firstName.fill(name);
+  await expect(firstName).toHaveValue(name);
+  // Exercise the controlled date mask one digit at a time, including after a photo choice.
+  await birthDate.click();
+  await expect(birthDate).toBeFocused();
+  await birthDate.pressSequentially(birthday.replace(/\D/g, ''));
+  await expect(birthDate).toHaveValue(birthday);
+}
+
 /**
  * Fills S2–S4 with valid answers and finishes onboarding. Starts on `/vibe` (right after
  * `signUpWithPhone`) and ends on `/discover`. Uses the test ids in docs/architecture.md.
@@ -20,8 +34,7 @@ export async function completeOnboarding(
 ): Promise<void> {
   await expectPathname(page, '/vibe');
   const vibe = onboardingStep(page, 'vibe');
-  await vibe.getByTestId('onboarding-name').fill(name);
-  await vibe.getByTestId('onboarding-birthday').fill(birthday);
+  await fillBasics(page, name, birthday);
   await vibe.getByTestId('vibe-bookworm').click();
   await vibe.getByTestId('looking-for-everyone').click();
   await vibe.getByTestId('onboarding-continue').click();
@@ -35,8 +48,15 @@ export async function completeOnboarding(
 
   await expectPathname(page, '/starter');
   const starter = onboardingStep(page, 'starter');
-  await starter.getByTestId('prompt-green_flag').click();
-  await starter.getByTestId('starter-answer').fill('You know your neighbours by name.');
+  const prompt = starter.getByTestId('prompt-green_flag');
+  await prompt.click();
+  await expect(prompt).toBeChecked();
+  const answer = starter.getByTestId('starter-answer');
+  const text = 'You know your neighbours by name.';
+  await answer.click();
+  await answer.fill(text);
+  // Wait for the controlled draft to commit before moving focus to the switch.
+  await expect(starter.getByTestId('starter-answer-count')).toHaveText(text.length + '/280');
   await starter.getByTestId('starter-consent-toggle').click();
   await starter.getByTestId('starter-finish').click();
 

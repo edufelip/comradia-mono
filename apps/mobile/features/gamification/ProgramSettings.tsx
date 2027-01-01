@@ -1,5 +1,6 @@
 import { useRef, useState } from 'react';
-import { Text, View } from 'react-native';
+import { Text } from 'react-native';
+import { DsStateFade } from '@/components/ds/motion/DsStateFade';
 import { DsPillButton } from '@/components/ds/primitives/DsPillButton';
 import { DsSpace, DsTypography, getDsTheme, type DsColorScheme } from '@/constants/design-system';
 import { useTranslation } from '@/localization';
@@ -41,7 +42,7 @@ export function ProgramSettings({
     : t(preferences.optedOut ? 'gam.enable' : 'gam.disable');
   const next = pauseOnly ? { pauseWeeks: paused ? 0 : 1 } : { optedOut: !preferences.optedOut };
   return (
-    <View style={{ gap: DsSpace.xs }}>
+    <DsStateFade stateKey={error ? 'error' : label} style={{ gap: DsSpace.xs }}>
       <DsPillButton
         scheme={scheme}
         variant="ghost"
@@ -60,6 +61,6 @@ export function ProgramSettings({
           {t('gam.failed')}
         </Text>
       )}
-    </View>
+    </DsStateFade>
   );
 }

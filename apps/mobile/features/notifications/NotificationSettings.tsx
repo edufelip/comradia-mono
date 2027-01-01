@@ -1,5 +1,5 @@
 import { StyleSheet, Text, View } from 'react-native';
-import { DsMotionView } from '@/components/ds/motion/DsMotionView';
+import { DsStateFade } from '@/components/ds/motion/DsStateFade';
 import { DsCard } from '@/components/ds/primitives/DsCard';
 import { DsPillButton } from '@/components/ds/primitives/DsPillButton';
 import { DsSpace, DsTypography, getDsTheme } from '@/constants/design-system';
@@ -48,11 +48,10 @@ export function NotificationSettings({
               : 'notifications.unavailable';
 
   return (
-    <DsMotionView
+    <DsStateFade
       active={motionActive}
-      key={status}
+      stateKey={status === 'error' ? errorAction : status}
       testID="notifications-settings-motion"
-      variant="scale"
     >
       <DsCard scheme={scheme} style={styles.card} testID="notifications-settings">
         <View style={styles.copy}>
@@ -121,7 +120,7 @@ export function NotificationSettings({
           </View>
         ) : null}
       </DsCard>
-    </DsMotionView>
+    </DsStateFade>
   );
 }
 

@@ -15,7 +15,7 @@ import {
   updateDoc,
   writeBatch,
 } from 'firebase/firestore';
-import { account, db, profile, testEnvironment, without } from './helpers';
+import { account, db, profile, seedPilots, testEnvironment, without } from './helpers';
 
 let env: RulesTestEnvironment;
 let alice: ReturnType<RulesTestEnvironment['authenticatedContext']>;
@@ -37,6 +37,7 @@ after(async () => {
 
 beforeEach(async () => {
   await env.clearFirestore();
+  await seedPilots(env, 'alice', 'alice-two', 'bob');
 });
 
 const aliceCard = () => doc(db(alice), 'profiles/alice');

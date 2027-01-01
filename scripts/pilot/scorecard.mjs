@@ -19,7 +19,7 @@ export function scorecard(input) {
   only(input, ['accounts', 'pairs', 'asOf', 'reports', 'blocks', 'unresolved', 'exits']);
   const { accounts, pairs, asOf, reports, blocks, unresolved, exits } = input;
   requireValid(Array.isArray(accounts) && Array.isArray(pairs));
-  requireValid([asOf, reports, blocks, unresolved, exits].every(count) && unresolved <= reports);
+  requireValid([asOf, reports, blocks, unresolved, exits].every(count) && unresolved <= reports && exits <= accounts.length);
   const observed = (time, start) => count(time) && count(start) && time >= start && time <= asOf;
   const byKey = new Map();
   let completed = 0, observed24h = 0, firstCard24h = 0, matureAccounts = 0, returned7d = 0;
@@ -44,6 +44,11 @@ export function scorecard(input) {
     }
   }
 
+  const firstTen = [...accounts].sort((a, b) => a.signup - b.signup || a.key - b.key).slice(0, 10);
+  const observedTen = firstTen.filter(({ signup }) => asOf - signup >= DAY);
+  const firstTenCards24h = observedTen.filter(({ signup, firstCard }) =>
+    firstCard != null && firstCard - signup <= DAY).length;
+
   const seen = new Set();
   const withChat = new Set();
   let maturePairs = 0, reciprocal7d = 0, started = 0, observedReplies24h = 0, replies24h = 0;
@@ -52,13 +57,13 @@ export function scorecard(input) {
     const { members, matched, firstSends } = pair;
     requireValid(Array.isArray(members) && members.length === 2 && members[0] !== members[1]);
     requireValid(Array.isArray(firstSends) && firstSends.length === 2);
-    requireValid(members.every((key) => observed(matched, byKey.get(key)?.firstCard)));
+    requireValid([...members].every((key) => observed(matched, byKey.get(key)?.firstCard)));
     const id = [...members].sort((a, b) => a - b).join('/');
     requireValid(!seen.has(id));
     seen.add(id);
     const mature = asOf - matched >= WEEK;
     if (mature) maturePairs++;
-    const sends = firstSends.filter((time) => time !== null);
+    const sends = [...firstSends].filter((time) => time !== null);
     requireValid(sends.every((time) => observed(time, matched)));
     if (!sends.length) continue;
     started++;
@@ -78,6 +83,9 @@ export function scorecard(input) {
 
   return {
     starts: accounts.length, completed, observed24h, firstCard24h,
+    firstTenObserved24h: observedTen.length, firstTenCards24h,
+    pauseAdmissions: observedTen.length === 10 ? firstTenCards24h < 5 : null,
+    pendingAccounts: accounts.length - matureAccounts, pendingReplies24h: started - observedReplies24h,
     matureAccounts, returned7d, accountsWithChat7d: withChat.size,
     maturePairs, pendingPairs: pairs.length - maturePairs, reciprocal7d,
     started, observedReplies24h, replies24h, reports, blocks, unresolved, exits,

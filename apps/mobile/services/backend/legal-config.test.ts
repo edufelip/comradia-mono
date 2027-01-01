@@ -5,8 +5,11 @@ import type { ConfigContext } from 'expo/config';
 
 void it('includes marked legal drafts only in development', (context) => {
   const config = () => buildConfig({ config: {} } as ConfigContext).extra;
+  const origin = process.env.EXPO_PUBLIC_LEGAL_ORIGIN;
   const original = process.env.APP_VARIANT;
   context.after(() => {
+    if (origin === undefined) delete process.env.EXPO_PUBLIC_LEGAL_ORIGIN;
+    else process.env.EXPO_PUBLIC_LEGAL_ORIGIN = origin;
     if (original === undefined) delete process.env.APP_VARIANT;
     else process.env.APP_VARIANT = original;
   });
@@ -26,5 +29,21 @@ void it('includes marked legal drafts only in development', (context) => {
     }
   }
   process.env.APP_VARIANT = 'prod';
+  delete process.env.EXPO_PUBLIC_LEGAL_ORIGIN;
+  assert.throws(config, /EXPO_PUBLIC_LEGAL_ORIGIN/);
+  for (const value of [
+    'http://comradia-prod.web.app',
+    'https://example.org',
+    'https://pilot.example',
+    'https://localhost.local',
+    'https://127.0.0.1',
+    'https://site.invalid',
+    'https://site.test',
+    'https://comradia-prod.web.app/path',
+  ]) {
+    process.env.EXPO_PUBLIC_LEGAL_ORIGIN = value;
+    assert.throws(config, /EXPO_PUBLIC_LEGAL_ORIGIN/);
+  }
+  process.env.EXPO_PUBLIC_LEGAL_ORIGIN = 'https://comradia-prod.web.app';
   assert.equal(config()?.legalDrafts, undefined);
 });

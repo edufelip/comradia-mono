@@ -69,6 +69,7 @@ export async function requestInvite(config, origin, fields, send = fetch) {
     body: JSON.stringify({ city, email, adult, consent }),
     signal: AbortSignal.timeout(15000),
   });
+  if (response.status === 404) throw new Error('Intake closed');
   if (response.status === 409) throw new Error('Notice changed');
   if (!response.ok || (await response.json())?.accepted !== true) {
     throw new Error('Missing acknowledgment');
@@ -91,17 +92,25 @@ function openEnrollment(section) {
         <label>E-mail
           <input name="email" type="email" autocomplete="email" maxlength="254" required />
         </label>
-        <label class="check"><input name="adult" type="checkbox" required />Tenho 18 anos ou mais.</label>
-        <label class="check"><input name="consent" type="checkbox" required />Autorizo a Comradia a usar meus dados para me convidar para o piloto.</label>
+        <label class="check"><input name="adult" type="checkbox" autocomplete="off" required />Tenho 18 anos ou mais.</label>
+        <label class="check"><input name="consent" type="checkbox" autocomplete="off" required />Autorizo a Comradia a usar meus dados para me convidar para o piloto.</label>
         <button>Pedir convite</button>
       </fieldset>
     </form>
-    <p role="status"></p>`;
+    <p role="status" tabindex="-1"></p>
+    <button type="button" hidden>Recarregar página</button>`;
   container.querySelector('span').textContent = pilot.withdrawalEmail;
   container.querySelector('a').href = pilot.policyUrl;
   const form = container.querySelector('form');
+  const reload = container.querySelector('button[type="button"]');
+  reload.onclick = () => location.reload();
+  bindInviteForm(form, container.querySelector('[role="status"]'), reload,
+    (fields) => requestInvite(pilot, location.origin, fields));
+  section.querySelector('.early-access').replaceWith(container);
+}
+
+export function bindInviteForm(form, status, reload, submit) {
   const controls = form.querySelector('fieldset');
-  const status = container.querySelector('[role="status"]');
   const { city, email, adult, consent } = form.elements;
   city.oninput = () => city.setCustomValidity('');
   email.oninput = () => email.setCustomValidity('');
@@ -117,7 +126,7 @@ function openEnrollment(section) {
     controls.disabled = true;
     status.textContent = 'Enviando pedido…';
     try {
-      await requestInvite(pilot, location.origin, {
+      await submit({
         city: city.value,
         email: email.value,
         adult: adult.checked,
@@ -125,16 +134,23 @@ function openEnrollment(section) {
       });
       form.remove();
       status.textContent = 'Pedido recebido. Se houver convite para você, ele chegará por e-mail.';
+      status.focus();
     } catch (error) {
-      if (error.message === 'Notice changed') {
-        status.textContent = 'As condições mudaram. Recarregue a página e leia o aviso atualizado.';
+      const closed = error?.message === 'Intake closed';
+      if (closed || error?.message === 'Notice changed') {
+        form.remove();
+        reload.hidden = closed;
+        status.textContent = closed
+          ? 'Inscrições fechadas. Não foi possível confirmar seu pedido.'
+          : 'As condições mudaram. Recarregue a página e leia o aviso atualizado.';
+        status.focus();
         return;
       }
       controls.disabled = false;
       status.textContent = 'Não foi possível confirmar seu pedido. Tente novamente.';
+      form.querySelector('button').focus();
     }
   };
-  section.querySelector('.early-access').replaceWith(container);
 }
 
 if (typeof document !== 'undefined' && canEnroll(pilot, location.origin)) {

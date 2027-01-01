@@ -1,4 +1,5 @@
 import {
+  Platform,
   ScrollView,
   StyleSheet,
   View,
@@ -12,11 +13,15 @@ import { type DsColorScheme, getDsTheme } from '@/constants/design-system';
 import { type DsContentWidth, resolveDsContentLayout } from '@/constants/ds-content-width';
 import { DsBlobBackground } from './DsBlobBackground';
 import { useDsKeyboardAwareScroll } from './useDsKeyboard';
+import { DsStateFade, type StateKey } from '../motion/DsStateFade';
 import type { ReactNode } from 'react';
 
 type DsScreenProps = {
   scheme: DsColorScheme;
   children: ReactNode;
+  transitionKey?: StateKey;
+  /** Reset scroll position between different people without remounting the transition. */
+  scrollResetKey?: string;
   testID?: string;
   contentContainerStyle?: StyleProp<ViewStyle>;
   withBlobs?: boolean;
@@ -37,7 +42,23 @@ type DsScreenProps = {
   keyboardAware?: boolean;
 } & Omit<ScrollViewProps, 'style' | 'contentContainerStyle' | 'children'>;
 
-export function DsScreen({
+export function DsScreen(props: DsScreenProps) {
+  const { transitionKey, scrollResetKey, ...content } = props;
+  const screen = <ScreenBody key={scrollResetKey} {...content} />;
+  return 'transitionKey' in props ? (
+    <DsStateFade
+      stateKey={transitionKey}
+      style={styles.container}
+      testID={props.testID && props.testID + '.fade'}
+    >
+      {screen}
+    </DsStateFade>
+  ) : (
+    screen
+  );
+}
+
+function ScreenBody({
   scheme,
   children,
   testID,
@@ -59,6 +80,11 @@ export function DsScreen({
     onScroll: scrollViewProps.onScroll,
     onLayout: scrollViewProps.onLayout,
   });
+  // RN Web dismisses on every scroll, including a browser revealing the
+  // focused field. Let the browser manage focus and keep native drag dismissal.
+  if (Platform.OS === 'web' && scrollViewProps.keyboardDismissMode === 'on-drag') {
+    scrollViewProps.keyboardDismissMode = 'none';
+  }
   const responsiveContentStyle: ViewStyle = {
     ...resolveDsContentLayout(viewportWidth, contentWidth),
     width: '100%',

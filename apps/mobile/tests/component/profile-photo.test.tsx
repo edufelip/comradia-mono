@@ -32,6 +32,13 @@ describe('pickPhoto', () => {
     expect(manipulate).not.toHaveBeenCalled();
   });
 
+  it('propagates denied library access without processing an image', async () => {
+    const denial = new Error('Media library access denied');
+    launch.mockRejectedValueOnce(denial);
+    await expect(pickPhoto()).rejects.toBe(denial);
+    expect(manipulate).not.toHaveBeenCalled();
+  });
+
   it('crops to 3:4 and caps a tall photo at the max height', async () => {
     launch.mockResolvedValue({
       canceled: false,
@@ -124,6 +131,44 @@ describe('ProfilePhoto', () => {
       { uri: 'file:///tmp/new.jpg' },
     ]);
     expect(timing).not.toHaveBeenCalled();
+  });
+
+  it('releases downloaded portraits on replacement and after a late completion', async () => {
+    const first = jest.fn();
+    const second = jest.fn();
+    let finish!: () => void;
+    const load = jest
+      .spyOn(fakeBackend.backend, 'photoUrl')
+      .mockResolvedValueOnce({ uri: 'blob:first', release: first })
+      .mockImplementationOnce(
+        () =>
+          new Promise((resolve) => {
+            finish = () => resolve({ uri: 'blob:second', release: second });
+          }),
+      );
+    try {
+      const portrait = (id: string) => (
+        <ProfilePhoto
+          name="Rosa"
+          path={'photos/u1/' + id + '.jpg'}
+          scheme="dark"
+          shape="circle"
+          testID="p"
+        />
+      );
+      const view = await render(portrait('a'));
+      await waitFor(() =>
+        expect(screen.getByTestId('p-image', HIDDEN).props.cachePolicy).toBe('none'),
+      );
+      await view.rerender(portrait('b'));
+      expect(first).toHaveBeenCalledTimes(1);
+      expect(screen.queryByTestId('p-image', HIDDEN)).toBeNull();
+      await view.unmount();
+      finish();
+      await waitFor(() => expect(second).toHaveBeenCalledTimes(1));
+    } finally {
+      load.mockRestore();
+    }
   });
 
   it('falls back to the initial when the image fails to load', async () => {

@@ -29,6 +29,10 @@ tags:
       # The code field auto-focuses; `opacity: 0` keeps it out of the iOS accessibility
       # tree, so the flow types into the focused field. The sixth digit submits the code.
       - inputText: ${output.code}
+      - runFlow:
+          file: subflows/admit.yaml
+          env:
+            FIXTURE_PHONE: '+5511912345678'
 
 # S2-S4: a complete profile.
 - assertVisible:
@@ -97,11 +101,19 @@ tags:
       id: starter-finish
 - tapOn:
     id: starter-finish
+# Wait for the committed profile and session change before scrolling the new screen.
+- extendedWaitUntil:
+    visible:
+      id: discover-screen
+    timeout: 75000
 
 # The deck comes from Firestore. The seed profiles share one createdAt, so they come in
 # document-id order: Lucas, Maya, Val.
 - assertVisible: '.*Lucas, 31.*'
 - assertVisible: '.*Bookworm.*'
+- scrollUntilVisible:
+    element:
+      id: discover-pass
 - assertVisible:
     id: discover-pass
 - assertVisible:
@@ -121,19 +133,38 @@ tags:
 # Back on Discover, pass the rest of the deck to reach the empty state.
 - tapOn: 'Discover(, tab, 1 of 3)?'
 - assertVisible: '.*Maya, 28.*'
+- scrollUntilVisible:
+    element:
+      id: discover-pass
 - tapOn:
     id: discover-pass
 - assertVisible: '.*Val, 26.*'
+- scrollUntilVisible:
+    element:
+      id: discover-pass
 - tapOn:
     id: discover-pass
-# People who signed up in earlier flows (onboarding.yaml) come after the seed.
+# The deck resets its scroll position for each new profile. The previous
+# journey adds another profile. Pass can be below the fold on this card.
+- extendedWaitUntil:
+    visible:
+      id: 'discover-card-motion|discover-refresh'
+    timeout: 10000
 - repeat:
+    times: 8
     while:
       visible:
-        id: discover-pass
+        id: discover-card-motion
     commands:
+      - scrollUntilVisible:
+          element:
+            id: discover-pass
       - tapOn:
           id: discover-pass
+      - extendedWaitUntil:
+          visible:
+            id: 'discover-card-motion|discover-refresh'
+          timeout: 10000
 - assertVisible: '.*You are all caught up.*'
 - assertVisible:
     id: discover-refresh
@@ -145,6 +176,9 @@ tags:
 
 # Sign out returns to Welcome.
 - tapOn: 'Profile(, tab, 3 of 3)?'
+- scrollUntilVisible:
+    element:
+      id: profile-sign-out
 - assertVisible:
     id: profile-sign-out
 - tapOn:

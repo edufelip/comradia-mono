@@ -98,6 +98,10 @@ describe('ValuesScreen (S3)', () => {
 
     await press('value-volunteering');
     expect(store().values).toHaveLength(5);
+    expect(screen.getByTestId('values-limit')).toHaveTextContent(enUS['onboarding.values.limit']);
+    await press('value-bookshops_coffee');
+    expect(screen.queryByTestId('values-limit')).toBeNull();
+    expect(screen.getByTestId('value-volunteering')).toBeEnabled();
   });
 
   it('frees a slot when a chosen value is tapped again', async () => {

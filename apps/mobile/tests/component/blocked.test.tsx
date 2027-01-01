@@ -5,8 +5,16 @@ import { enUS } from '@/localization/en-US';
 import { TEST_PROFILE, TEST_USER, fakeBackend } from './mocks/backend';
 
 const mockBack = jest.fn();
+const mockReplace = jest.fn();
+const mockCanGoBack = jest.fn(() => true);
 jest.mock('expo-router', () => ({
-  useRouter: () => ({ back: mockBack, navigate: jest.fn(), push: jest.fn() }),
+  useRouter: () => ({
+    back: mockBack,
+    replace: mockReplace,
+    canGoBack: mockCanGoBack,
+    navigate: jest.fn(),
+    push: jest.fn(),
+  }),
 }));
 jest.mock('@/localization/get-device-locale', () => ({ getDeviceLocale: () => 'en-US' }));
 
@@ -113,6 +121,20 @@ describe('BlockedScreen', () => {
     );
     expect(screen.getByTestId('blocked-row-maya')).toBeOnTheScreen();
     expect(fakeBackend.state.blocked.has('maya')).toBe(true);
+    await fireEvent.press(screen.getByTestId('blocked-unblock-cancel-maya'));
+    expect(screen.queryByTestId('blocked-error')).toBeNull();
+  });
+
+  it('keeps the pending confirmation on its original row', async () => {
+    block('maya', 'Maya');
+    block('lucas', 'Lucas');
+    jest
+      .spyOn(fakeBackend.backend, 'unblockUser')
+      .mockReturnValueOnce(new Promise(() => undefined));
+    await render(<BlockedScreen />);
+    await fireEvent.press(await screen.findByTestId('blocked-unblock-maya'));
+    await fireEvent.press(screen.getByTestId('blocked-unblock-confirm-maya'));
+    expect(screen.getByTestId('blocked-unblock-lucas')).toBeDisabled();
   });
 
   it('shows a load error when the list cannot be read', async () => {
@@ -124,5 +146,15 @@ describe('BlockedScreen', () => {
       enUS['blocked.error'],
     );
     expect(screen.queryByTestId('blocked-empty')).toBeNull();
+    await fireEvent.press(screen.getByTestId('blocked-retry'));
+    expect(await screen.findByTestId('blocked-empty')).toBeOnTheScreen();
   });
+});
+
+it('returns to Profile when a direct link has no history', async () => {
+  signIn();
+  mockCanGoBack.mockReturnValueOnce(false);
+  await render(<BlockedScreen />);
+  await fireEvent.press(await screen.findByTestId('blocked-back'));
+  expect(mockReplace).toHaveBeenCalledWith('/profile');
 });

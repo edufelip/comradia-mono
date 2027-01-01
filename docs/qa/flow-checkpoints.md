@@ -2,7 +2,7 @@
 
 Source snapshot: `982fa3cc56cff181bd28181e82a4de2427b966ec`. Definition only; no atlas capture has run.
 
-17 flows; 140 web checkpoints × three viewports = 420 planned base screenshots. 20 native checkpoints are tracked separately and excluded from web completeness.
+17 flows; 141 web checkpoints × three viewports = 423 planned base screenshots. 20 native checkpoints are tracked separately and excluded from web completeness.
 
 Machine-readable source: [flow-checkpoints.json](flow-checkpoints.json).
 
@@ -27,11 +27,12 @@ Cold start → session guard → appropriate destination.
 
 Sources: `apps/mobile/app/index.tsx`, `apps/mobile/app/_layout.tsx`
 
-Behavior evidence: `apps/mobile/tests/component/root-layout.test.tsx`
+Behavior evidence: `apps/mobile/tests/component/root-layout.test.tsx`, `apps/mobile/tests/component/pilot-access.test.tsx`, `apps/mobile/tests/e2e/pilot-access.spec.ts`
 
 | Checkpoint | Fixture / action | Expected capture |
 | --- | --- | --- |
 | `01-entry.signed-out` | Restore signed-out session | Welcome replaces entry route |
+| `01-entry.restricted` | Restore a signed-in account without a current invitation | Show invitation guidance and account controls without mounting member screens |
 | `01-entry.onboarding` | Authenticate user with no public profile | Vibe onboarding replaces entry route |
 | `01-entry.ready` | Restore authenticated complete profile | Discover replaces entry route |
 | `01-entry.loading` | Hold initial auth/profile resolution | Loading gate; no protected-content flash |

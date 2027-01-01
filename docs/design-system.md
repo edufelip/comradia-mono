@@ -157,7 +157,7 @@ Screen gutter (`DsLayout.screenGutter`) is 22 on phones (the one value off the `
 
 - **Breakpoints**: `DsLayout.breakpointTablet` 768 and `breakpointDesktop` 1024. Bottom sheets become centered dialogs from 768 (`useDsModalSheetLayout`: max 560 wide, 85% tall).
 - **Safe areas**: `DsScreen` handles the top inset (`withTopInset`, default on); screens that dock a footer add `insets.bottom`. Never place a control under the home indicator or notch.
-- **Keyboard**: screens with text fields use `<DsScreen keyboardAware>` and `keyboardDismissMode="on-drag"`; sheets lift themselves with `useDsKeyboardOverlap`. Keep the primary action reachable while the keyboard is open.
+- **Keyboard**: screens with text fields use `<DsScreen keyboardAware>` and `keyboardDismissMode="on-drag"`. Native screens dismiss on drag. On web, `DsScreen` leaves focus with the browser so scrolling an input into view preserves typing. Sheets lift themselves with `useDsKeyboardOverlap`. Keep the primary action reachable while the keyboard is open.
 - **Small phones**: test at 320 × 568; nothing may clip or overlap, and long text wraps.
 
 ### Elevation
@@ -178,7 +178,9 @@ Source of truth: `DS_MOTION` in `constants/motion.ts` and [`motion-design.md`](m
 
 - Durations: `fast` 120 ms (press feedback), `standard` 220 ms (content and state changes), `slow` 360 ms (large transitions), `countUp` 600 ms (a number counting to its final value), `celebrate` 900 ms (a one-shot celebration such as confetti). Easing: ease-out cubic `[0.16, 1, 0.3, 1]`. No springs or bounce; the count-up and medal entrance use the celebration curve `Easing.out(cubic)`, as `MatchCelebration` does.
 - One visual lead at a time. Stagger only the items of one small group. Do not reveal every section of every screen.
-- Entrances use `DsMotionView` (`reveal`, `scale`, `slide`); the first frame stays visible, so paused or reduced-motion renders never hide content.
+- Follow the [transition map](qa/transition-map.md). Use `useStackMotion` for stack screen layouts and `tabContent` for tabs. A destination slides, an in-place state fades.
+- For a state change use `DsStateFade` around the smallest affected region or `DsScreen transitionKey` for a whole screen. Use stable semantic keys and reserve `scrollResetKey` for intentional scroll resets. Keep the same input mounted.
+- Entrances use `DsMotionView` (`fade`, `reveal`, `scale`, `slide`); the first frame stays visible, so paused or reduced-motion renders never hide content.
 - Press feedback uses `DsMotionPressable` (scale 0.95–0.985, a 6% opacity dip).
 - Reduce Motion (`useReducedMotion`): no scale, slide or loop; show the end state at once. The skeleton does not pulse.
 - Never animate layout properties of long lists, and never gate content or an action behind an animation.
@@ -197,9 +199,9 @@ All primitives live in `apps/mobile/components/ds/primitives` (motion in `compon
 | `DsChip` | Pill chip with optional emoji. | `selected`, `disabled`, `role` `checkbox` (multi, default) or `radio` (single). Selected = accent fill + `onAccent` label. Min height 44. |
 | `DsSwitch` | 44 × 26 switch. | `value`, `onValueChange`, optional `label` (then the whole row is the 44 pt target and the label is the name), `disabled`. Own implementation: RN Web paints the native thumb teal. |
 | `DsSelectCard` | Selectable card: tinted emoji tile, label, description. | `radio`; `accent` tints the tile and the selected border; `disabled`. |
-| `DsTextField` | Text field with label, helper or error, prefix and suffix. | States: default, focused, filled, error, disabled, read-only. The row draws the focus border; an error replaces the helper, shows an icon and is announced as an alert. Row 52 high, `input` text. Props pass through to `TextInput` (`keyboardType`, `autoComplete`, ...). |
+| `DsTextField` | Text field with label, helper or error, prefix and suffix. | States: default, focused, filled, error, disabled, read-only. The row draws the focus border; an error replaces the helper, shows an icon and is announced as an alert. Validation fades in and out without replacing the input. Row 52 high, `input` text. Props pass through to `TextInput` (`keyboardType`, `autoComplete`, ...). |
 | `DsStepProgress` | Segmented bar with "Step n of N" text and optional back button. | `step`, `total`, `label` (localized text, the spoken progress); the bar is decorative. |
-| `DsSheet` | Bottom sheet on phones, centered dialog from 768. | `visible`, `onClose`, `title`, `closeLabel`, `footer`. Closes by the visible button, a scrim tap, Android back or Escape. `accessibilityViewIsModal`; focus moves in and returns. |
+| `DsSheet` | Bottom sheet on phones, centered dialog from 768. | `visible`, `onClose`, `title`, `closeLabel`, `footer`. Closes by the visible button, a scrim tap, Android back or Escape. Keep the sheet mounted and change its visibility. Its last panel stays inert for the 120 ms exit or disappears immediately with reduced motion. `accessibilityViewIsModal`; focus moves in and returns. |
 | `DsNotice` | Card notice: tone, title, optional body, actions. | `tone` `info` / `success` / `warning` / `danger`; `urgency` `alert` or `status`; `overlay` adds the floating shadow; `icon` overrides the tone glyph (e.g. the flower on a reward toast); `onClose` + `closeLabel` add a close button on the title line (44 pt target, 20 pt `close` glyph in `textSecondary`) that fires `onClose` and plays the same 120 ms exit; auto-dismisses only when it has no actions, never under 5 s. The title may be a node (the reward toast counts a number inside it). |
 | `DsEmptyState` | `DsCard` with a title, one warm line and an optional single action. | The empty state of every list (Matches, Discover, Blocked). |
 | `DsListRow` | Row: leading avatar, title, subtitle, trailing meta, chevron, unread dot. | One button with a combined spoken name (unread, title, subtitle). Min 64 high, optional inset divider. |

@@ -78,6 +78,12 @@ export async function captureCheckpoint(page: Page, c: Checkpoint): Promise<void
     throw new Error(`Checkpoint driver not implemented: ${c.id}. ${c.setup}`);
   };
   if (flow === '01-entry') {
+    if (state === 'restricted') {
+      await visible('pilot-sign-out');
+      await visible('pilot-delete');
+      await expect(id('discover-screen')).toHaveCount(0);
+      return;
+    }
     if (state === 'loading') return visible('session-loading');
     if (state === 'profile-error') return visible('session-error');
     return visible(
@@ -490,10 +496,19 @@ export async function captureCheckpoint(page: Page, c: Checkpoint): Promise<void
       if (state === 'edit-account-switch') await hold('updateProfile');
       await click('profile-edit-save');
       if (state === 'edit-account-switch') {
+        const saveState = () => control(page, 'profileSaveState');
+        await expect.poll(saveState).toMatchObject({ pending: 1 });
         await control(page, 'switchAccount');
+        // A new session remounts the protected tabs at Discover. Reopen Profile as that user.
+        await visible('discover-screen');
+        await page.getByRole('tab', { name: 'Profile' }).click();
         await expect(id('profile-card-name')).toContainText('Other');
         await control(page, 'release', 'updateProfile');
+        await expect
+          .poll(saveState)
+          .toEqual({ pending: 0, original: 'Rosa Atlas', other: 'Other' });
         await expect(id('profile-card-name')).toContainText('Other');
+        await expect(id('profile-editor')).toHaveCount(0);
         return;
       }
       await visible(

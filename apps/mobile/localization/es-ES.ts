@@ -174,6 +174,7 @@ export const esES: Record<TranslationKey, string> = {
   'auth.google': 'Continuar con Google',
   'auth.or_phone': 'o usa tu número de teléfono',
   'auth.phone_label': 'Número de teléfono',
+  'auth.phone_hint': 'Introduce 10 u 11 dígitos, incluido el código de área.',
   'auth.phone_placeholder': '(11) 98765-4321',
   'auth.country_code_label': 'Código de país {code}',
   'auth.send_code': 'Enviar código por SMS',
@@ -243,6 +244,7 @@ export const esES: Record<TranslationKey, string> = {
   'onboarding.union.app_workers': 'Trabajadores de apps',
   'onboarding.values.title': 'Valores y pasiones.',
   'onboarding.values.lede': 'Elige de 3 a 5. Destacaremos las que compartís.',
+  'onboarding.values.limit': 'Para elegir otro valor, desmarca uno primero.',
   'onboarding.values.count': '{count}/5',
   'onboarding.values.climate_outdoors': 'Clima y naturaleza',
   'onboarding.values.public_transit': 'Transporte público',
@@ -275,6 +277,10 @@ export const esES: Record<TranslationKey, string> = {
   'onboarding.consent.toggle':
     'Acepto que Comradia trate mis valores políticos, mi afiliación sindical y mis preferencias de citas para hacer las combinaciones.',
   'onboarding.consent.privacy_link': 'Leer la política de privacidad',
+  'pilot.title': 'Necesitas una invitación',
+  'pilot.body':
+    'Necesitas una invitación vigente para la cuenta con la que has iniciado sesión. El acceso se actualiza automáticamente.',
+  'pilot.switch': 'Para cambiar de cuenta, cierra sesión primero.',
   'session.error.title': 'No pudimos cargar tu perfil.',
   'session.error.body': 'Revisa tu conexión e inténtalo de nuevo.',
   'session.error.retry': 'Reintentar',
@@ -307,15 +313,18 @@ export const esES: Record<TranslationKey, string> = {
   'profile.age': '{age}',
   'profile.delete_account': 'Eliminar mi cuenta',
   'profile.delete.title': '¿Eliminar tu cuenta?',
-  'profile.delete.body': 'Se eliminan tu perfil, tus matches y tus mensajes. No se puede deshacer.',
-  'profile.delete.confirm': 'Eliminar todo',
+  'profile.delete.body':
+    'Se eliminan tu perfil, tus matches y tus mensajes. No se puede deshacer. Las denuncias pueden conservarse.',
+  'profile.delete.confirm': 'Eliminar mi cuenta',
   'profile.delete.cancel': 'Mantener mi cuenta',
-  'profile.delete.error': 'No pudimos eliminar tu cuenta. Inténtalo de nuevo.',
+  'profile.delete.error':
+    'No se pudo completar la eliminación de la cuenta. Puede que ya se hayan eliminado algunos datos. Inténtalo de nuevo.',
   'profile.delete.reauth':
     'Por tu seguridad, cierra sesión y vuelve a entrar antes de eliminar la cuenta.',
   'discover.values_label': 'VALORES Y PASIONES',
   'discover.loading': 'Buscando gente cerca de ti…',
   'discover.error': 'No se pudieron cargar perfiles. Revisa tu conexión.',
+  'discover.choice_error': 'No se guardó tu elección. Inténtalo de nuevo.',
   'discover.retry': 'Reintentar',
   'discover.empty.refresh': 'Actualizar',
   'onboarding.basics.section': 'Sobre ti',
@@ -329,7 +338,8 @@ export const esES: Record<TranslationKey, string> = {
   'safety.block.body':
     'Quien bloqueas no puede contactarte y desaparece de Descubrir y de tus matches.',
   'safety.block.action': 'Bloquear a {name}',
-  'safety.block.confirm_text': '¿Bloquear a {name}? Solo se deshace empezando de nuevo.',
+  'safety.block.confirm_text':
+    '¿Bloquear a {name}? Puedes desbloquear a esta persona en Perfil → Personas bloqueadas.',
   'safety.block.confirm': 'Sí, bloquear',
   'safety.block.cancel': 'Cancelar',
   'safety.report.title': 'Denunciar',

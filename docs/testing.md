@@ -7,12 +7,96 @@ Five test layers, fastest first. Run the cheapest layer that proves your change,
 | Unit | Pure logic: stores, theme tokens and contrast, translations, locale resolution, backend helpers (`services/backend`) | `node:test` via `tsx` | next to the source: `constants/`, `features/`, `localization/`, `services/` `**/*.test.ts` | `yarn test` | ~1 s |
 | Component | Screens and components render and react to taps; routing redirects | Jest + `jest-expo` + React Native Testing Library + `expo-router/testing-library` | `apps/mobile/tests/component/*.test.tsx` | `yarn test:component` (`:coverage` to enforce thresholds) | ~2 s warm, ~10 s cold |
 | E2E web | Real user journeys in real browsers (Chromium + WebKit, 390×844 and 320×568, dark mode, pt-BR / es-ES, accessibility tree) | Playwright, against `expo start --web` and the Firebase emulators | `apps/mobile/tests/e2e/*.spec.ts` | `yarn test:e2e` (`:ui` to debug) | ~16 s |
-| E2E native | The same journeys on iOS / Android | Maestro | `apps/mobile/.maestro/*.yaml` | `maestro --device <simulator or emulator id> test .maestro` from `apps/mobile`, against a dev build (see "E2E native on iOS" and "E2E native on Android" below) | ~4 min iOS, ~6 min Android |
+| E2E native | The same journeys on iOS / Android | Maestro | `apps/mobile/.maestro/*.yaml` | `maestro --device <simulator or emulator id> test .maestro` from `apps/mobile`, against a dev build (see "E2E native on iOS" and "E2E native on Android" below) | ~6–10 min, plus any cold bundle build |
 | Firebase rules | Every allow and deny in `firestore.rules` and `storage.rules`, plus parity between the rules' option lists and `features/profile/profile-schema.ts` | `node:test` via `tsx` + `@firebase/rules-unit-testing` against the Firestore and Storage emulators | `apps/firebase/tests/*.test.ts` | `yarn test` (starts its own emulators; with them already on `:8089` and `:9199`, run `FIRESTORE_EMULATOR_HOST=127.0.0.1:8089 node --import tsx --test tests/*.test.ts`) | ~1 s |
 
 `yarn test:all` in `apps/mobile` runs typecheck, lint, unit, component (with coverage) and E2E web in that order.
 
 Run `node --test apps/website/index.test.mjs` from the repo root to check the static landing page.
+
+## Invitation checks
+
+Run the [local website intake and account cleanup smoke test](../scripts/pilot/README.md#invitation-intake-and-auth-deletion-trigger) with the Node 22 toolchain. The standard Functions test command runs files sequentially because unrelated test processes can exhaust Firestore emulator transaction locks. The tests for simultaneous deliveries and purchases still race their requests within each file.
+
+The photo journey in `tests/e2e/photos.spec.ts` revokes the viewer's invitation while a chat portrait and draft are open. It checks that the browser releases the portrait URL **before** a reload, then checks readmission and a fresh deep link. That does not invalidate historical Firebase download tokens.
+
+Run the rules and Functions suites with `yarn test` in `apps/firebase`. Existing member fixtures seed explicit grants. The pilot tests keep the same signed-in client while a trusted fixture changes the grant. The browser tests use only emulated Auth and Firestore. No application-side shortcut grants access.
+
+For isolated browser runs on the shared Mac, start in `apps/firebase` with the emulator ports and 8199 free. Firebase owns the emulator lifetime and Playwright starts Metro. Omit the test path to run every browser case. Run the wallet separately with `E2E_GAMIFICATION=1`.
+
+```sh
+env -u CI ~/brain/bin/heavy-slot run -- node_modules/.bin/firebase emulators:exec \
+  --project demo-comradia --only auth,firestore,storage \
+  'cd ../mobile && yarn test:e2e tests/e2e/pilot-access.spec.ts --workers=3 --retries=0'
+```
+
+## Transition checks
+
+1. At the repository root run `node --test scripts/pilot/transition-map.test.mjs`. Review new bindings against the [transition map](qa/transition-map.md) before regenerating the inventory.
+2. In `apps/mobile` run `yarn test:component --runInBand route-motion safety discover`. Cover same-depth Back, interruption, hidden updates, reduced motion, pending writes and input identity.
+3. With local Firebase emulators running, use `yarn test:e2e navigation-motion two-account-smoke --workers=2`. Verify six directed tab changes, direct entry, registration mode and Back, plus remote blocking with both accounts open.
+4. For native qualification use a dedicated release build with test data. Check rapid reversals, cancelled back gestures, sheets, keyboard focus and live arrivals while another tab is visible. Repeat with Reduce Motion. Browser and component passes cannot establish native frame timing.
+
+### Frame-by-frame browser checks
+
+From `apps/mobile`, build a temporary web export with the Atlas in-memory backend. Use the installed Playwright Chromium and WebKit browsers. The server binds to loopback port 8401. Never distribute this build.
+
+```bash
+work=$(mktemp -d)
+export COMRADIA_MOTION_SITE="$work/site"
+~/brain/bin/heavy-slot run -- timeout -k 10s 260s env COMRADIA_ATLAS=1 CI=1 APP_VARIANT=dev EXPO_PUBLIC_FIREBASE_EMULATOR_HOST=127.0.0.1 \
+  yarn expo export --platform web --output-dir "$COMRADIA_MOTION_SITE" --max-workers 2 &&
+~/brain/bin/heavy-slot run -- timeout -k 10s 320s yarn playwright test -c playwright.motion.config.ts
+```
+
+The nine journeys run in each engine with motion enabled and reduced. The test starts sampling on pointer down and checks direction, intermediate frames, settled position, tab travel, sheet exit and input continuity. Inspect the JSON attachments in `$work/site-motion.json` for the measured frames. Failed test traces are in `$work/site-motion-results`. These are synthetic sessions at 390 × 844. External providers, physical device performance and production data are outside this suite.
+
+## Bloodwright screen checks
+
+Run the optional [Bloodwright](https://github.com/Thimorrow/bloodwright) suite with Node 24.15 and the pinned runner below. It checks 26 synthetic scenarios at four widths. It exercises navigation, loading and recovery, safety, chat and form actions. The static Atlas export uses a local fake backend. Keep it on loopback and out of distribution builds. Use the regular Playwright suite for Firebase and multi-account behavior.
+
+The packaged closed page adds three widths per browser on loopback port 8599. It checks both conversation choices, absence of signup controls, local GET requests and horizontal fit. The separate website suite adds five scenarios at three widths per browser. It intercepts every request to a fictional origin and serves the actual site files, injecting synthetic settings into the browser copy only. It checks closed enrollment, age and consent, retry, closure during signup and stale notices. The Firestore emulator tests in `apps/firebase/functions/tests/pilot.test.ts` separately verify storage, duplicates, expiration and operator withdrawal.
+
+The admin suite mounts the six operator sections with a synthetic client, including a pending lookup. It checks member changes, simulation results, reports and 320/1024 px layouts. It does not exercise sign-in, claims, App Check or any real operation. Install the admin app's locked dependencies before bundling the test entry point.
+
+The five Portuguese review pages are private, marked drafts. They are generated outside the deployable website using the Markdown parser from the Firebase app's locked dependencies. The additional suite checks headings, notices, navigation and horizontal overflow at 320 and 1024 px. It intercepts all browser requests. The support, deletion and child safety contacts still require confirmation.
+
+On the shared macOS development host with `heavy-slot` and GNU `timeout`, start in `apps/mobile`. Use free ports 8399 and 8599 and a fresh directory outside the project so the runner does not pick up the emulator configuration.
+
+```sh
+(
+set -eu
+work=$(mktemp -d)
+export WEBSITE_DIR="$(cd ../website && pwd)"
+node --test ../../scripts/pilot/review-pages.test.mjs
+node ../../scripts/pilot/review-pages.mjs
+export REVIEW_DIR="$(cd ../../outputs/comradia-review && pwd)"
+closed=$(node ../../scripts/pilot/closed-site.mjs)
+cp ../../scripts/pilot/closed-site.spec.ts ../../scripts/pilot/review-pages.spec.ts "$work/"
+cp tests/bloodwright/pilot.spec.ts ../../scripts/pilot/website.spec.ts ../../scripts/pilot/admin.spec.ts "$work/"
+../admin/node_modules/.bin/esbuild ../admin/tests/ops.fixture.tsx --bundle --jsx=automatic \
+  --outfile="$work/ops.js" --minify
+COMRADIA_ATLAS=1 EXPO_PUBLIC_FIREBASE_EMULATOR_HOST=127.0.0.1 CI=1 \
+  ~/brain/bin/heavy-slot run -- yarn expo export --platform web --output-dir "$work/site" --max-workers 2
+cd "$work"
+npm install --ignore-scripts --no-audit --no-fund bloodwright@0.2.0
+export PW_BROWSER_DIR="$work/browsers"
+node_modules/.bin/bloodwright install chromium
+node_modules/.bin/bloodwright install webkit
+node_modules/.bin/bloodwright install firefox
+python3 -m http.server 8399 --bind 127.0.0.1 --directory site &
+server=$!
+python3 -m http.server 8599 --bind 127.0.0.1 --directory "$closed/public" &
+landing=$!
+trap 'kill "$server" "$landing" 2>/dev/null || true' EXIT
+curl --retry 4 --retry-connrefused --fail --silent --output /dev/null http://127.0.0.1:8599/
+curl --retry 4 --retry-connrefused --fail --silent --output /dev/null http://127.0.0.1:8399/
+for browser in chromium webkit firefox; do
+  ~/brain/bin/heavy-slot run -- timeout -k 10s 240s node_modules/.bin/bloodwright test \
+    --browser "$browser" -j 2 --reuse-browser --timeout 14000 pilot.spec.ts website.spec.ts admin.spec.ts review-pages.spec.ts closed-site.spec.ts
+done
+)
+```
 
 ## E2E native on iOS
 
@@ -25,42 +109,77 @@ npx expo prebuild --platform ios           # once, and after any native config c
 npx expo run:ios --device <udid> --no-bundler
 ```
 
-Metro must run with the emulator host so the bundle talks to `127.0.0.1:9099` / `:8089`. Reset
-the emulators, then run the flows against the same simulator:
+Use separate terminals in `apps/mobile`. Start fresh, disposable Firebase emulators first.
+Each concurrent Firebase CLI session needs separate ports and its own temporary directory
+because Storage uses a shared directory under `TMPDIR`.
 
 ```bash
-EXPO_PUBLIC_FIREBASE_EMULATOR_HOST=127.0.0.1 npx expo start --dev-client --port 8085
-GCLOUD_PROJECT=comradia-dev node ../firebase/scripts/seed.mjs --clear
-curl -X DELETE -H 'Authorization: Bearer owner' \
-  http://127.0.0.1:9099/emulator/v1/projects/demo-comradia/accounts
+# Terminal 1
+TMPDIR="$(mktemp -d)" yarn --cwd ../firebase emulators
+
+# Terminal 2
+node scripts/testing/ios-firestore.mjs
+
+# Terminal 3
+EXPO_PUBLIC_FIREBASE_EMULATOR_HOST=127.0.0.1 EXPO_PUBLIC_IOS_FIRESTORE_RELAY=1 \
+  npx expo start --dev-client --port 8085
+
+# Terminal 4, after the servers are ready
+GCLOUD_PROJECT=comradia-dev node ../firebase/scripts/seed.mjs
 maestro --device <udid> test .maestro
 ```
 
-`config.yaml` runs the flows in a fixed order (welcome, sign-in, onboarding, discover): they
-share one app session, and the last flow ends signed out, ready for the next run.
+Stop the three servers after testing. With the direct iOS simulator connection, the initial
+profile write sometimes stalled while the invitation listener was open. The opt-in relay
+forwards each Firestore RPC over its own HTTP/2 connection from `127.0.0.1:18090` to
+`127.0.0.1:8089`. It forwards the SDK credentials and database response without adding
+privileges. The fixture scripts still use Firestore directly. Check the relay with
+`node --test scripts/testing/ios-firestore.test.mjs`. Omit the flag and relay to test the
+direct transport. Android and web always use 8089.
+
+Run the entire `.maestro` directory in order with fresh Auth and Firestore emulators.
+The five flows share fixture accounts and end signed out.
+
+1. Open Welcome.
+2. Reject an incorrect verification code, sign in and admit the first fixture member.
+3. Finish onboarding, including Back and the saved answers.
+4. Register a second member and check an unreciprocated like, an empty Matches list, the end of the deck and sign-out.
+5. Sign back in as the first member. The host script `scripts/peer.js` adds an incoming like from seeded Lucas on loopback only. The app must create the mutual match and persist the outgoing message before the fixture supplies a reply. Restart the app, reopen Matches and check both messages.
+
+Each fresh phone sign-in must show `pilot-restricted` before onboarding. Maestro runs
+`scripts/grant-pilot.js` on the Mac. It looks up the exact fixture phone in Auth
+(`127.0.0.1:9099`, `demo-comradia`) and writes a one-hour `pilotAccess/{uid}` grant
+in both Firestore emulator namespaces on `127.0.0.1:8089`. The same session must reach onboarding.
+Use fresh disposable emulator data so a previous grant cannot skip the restriction.
+Run `node --test .maestro/fixture.test.mjs` from `apps/mobile` for offline checks.
 
 On the shared Mac, wrap the build and Maestro in `~/.claude/bin/mobile-lock run -- <command>`
 and keep Metro on 8085: 8081 and 8199 belong to other runs.
 
 Native gotchas:
 
+- **Keep simulator signing enabled.** For a local Xcode simulator build use
+  `CODE_SIGNING_ALLOWED=YES CODE_SIGN_IDENTITY=-` with the simulator SDK. Disabling signing
+  stripped the simulated entitlements in the audit build. Expo Notifications reported a
+  Keychain error and Apple sign-in failed before presenting the system account prompt.
+  A signed simulator build still needs a configured test account for provider authorization.
 - **Firebase pods stay static libraries.** `forceStaticLinking` in `app.config.ts` keeps
   `RNFBApp`/`Auth`/`Crashlytics`/`Firestore` out of the static frameworks, otherwise the
   compile fails with "include of non-modular header inside framework module" (expo/expo#39607).
-- **Native Firestore data lives under `comradia-dev` in the emulator, not `demo-comradia`.**
-  The native SDK takes the project id from `GoogleService-Info.plist`, so the app reads and
+- **Check the native Firebase project ID before seeding.**
+  The iOS SDK takes the project id from `GoogleService-Info.plist`, so the app reads and
   writes `projects/comradia-dev` on `:8089` (the web build and the Playwright suite use
   `demo-comradia`). Seed and inspect that project: `GCLOUD_PROJECT=comradia-dev` for
   `seed.mjs`, and `/v1/projects/comradia-dev/...` for REST reads. Auth codes are still read
   from `demo-comradia` (`scripts/sms-code.js`).
 - **`clearState` does not reset the session.** It wipes the Metro URL the dev client saved, and
   it does not clear the iOS Keychain where Firebase Auth keeps the user. Every flow starts with
-  `subflows/launch.yaml` instead: it restarts the app and signs out from Discover. Onboarding has
+  `subflows/launch.yaml` instead: it restarts the app and signs out from the restricted screen or Discover. Onboarding has
   no sign-out, so `welcome.yaml` finishes onboarding first when a stopped run left one open.
 - **The first screen read after a launch can abort the flow.** While the dev client swaps its
   loading view for the app, iOS fails the snapshot (`kAXErrorInvalidUIElement`), and Maestro
   stops the flow even inside `retry` or with `optional`. `subflows/launch.yaml` waits 3 s
-  (`scripts/settle.js`) before its first check.
+  (`scripts/settle.js`) before its first check. It allows up to two minutes for a cold Metro build.
 - **Some fields have no Done key.** The birthday number pad and the multiline answer can't be
   closed with `hideKeyboard`; the onboarding screens close the keyboard on drag, so the flows
   swipe a little instead.
@@ -84,6 +203,13 @@ EXPO_PUBLIC_FIREBASE_EMULATOR_HOST=10.0.2.2 \
   ~/.claude/bin/mobile-lock run -- npx expo run:android --no-bundler
 ```
 
+For a **bundled development APK** that runs without Metro, set
+`APP_VARIANT=dev` and `EXPO_PUBLIC_FIREBASE_EMULATOR_HOST=10.0.2.2` during both
+Android prebuild and Gradle assembly. The release manifest otherwise refuses local Firebase
+HTTP requests. Only the Android emulator bridge gets a cleartext exception. Regenerate
+the manifest without that host before building for a different target. Never distribute
+the emulator APK.
+
 Metro uses 8086 (8085 is the iOS one) and the emulator host `10.0.2.2` (the emulator's name for
 this Mac). The debug build asks for `10.0.2.2:8081` unless told otherwise, so point it at 8086
 once, then relaunch:
@@ -96,17 +222,28 @@ adb shell "run-as com.edufelip.comradia.dev sh -c 'mkdir -p shared_prefs; echo \
 adb shell monkey -p com.edufelip.comradia.dev 1     # or agent-device: open com.edufelip.comradia.dev --relaunch
 ```
 
-Then reset the data and run (same reset commands as iOS):
+Then run against fresh, disposable emulators:
 
 ```bash
 adb shell cmd locale set-app-locales com.edufelip.comradia.dev --locales en-US
-GCLOUD_PROJECT=comradia-dev node ../firebase/scripts/seed.mjs --clear
+GCLOUD_PROJECT=demo-comradia node ../firebase/scripts/seed.mjs --clear
 curl -X DELETE -H 'Authorization: Bearer owner' \
   http://127.0.0.1:9099/emulator/v1/projects/demo-comradia/accounts
-~/.claude/bin/mobile-lock run -- maestro --device emulator-5554 test .maestro
+~/.claude/bin/mobile-lock run -- ~/brain/bin/heavy-slot run -- maestro --device emulator-5554 test .maestro
 ```
 
-Check the data landed: `GET /v1/projects/comradia-dev/databases/(default)/documents/profiles`
+The Android leg of `onboarding.yaml` opens and cancels filters, switches between all six
+ordered tab pairs, reselects Profile, cancels profile editing and uses system Back to leave
+the blocked list and the legal draft sheet. Use a dev build with bundled drafts and
+three-button navigation for the regression check. After scrolling the last onboarding
+step, **Start swiping** must stay above Home and open the deck. These checks verify
+destinations. Review a recording separately for timing and reduced motion.
+
+Release your own interactive inspector before Maestro takes over the emulator.
+Android permits only one UI automation service at a time. If another session is using
+the emulator, select a free emulator instead.
+
+The Android demo configuration uses `demo-comradia`, as does the Storage emulator for its cross-service lookup. Check the data with `GET /v1/projects/demo-comradia/databases/(default)/documents/profiles`
 (header `Authorization: Bearer owner`) lists the seed plus one new profile per sign-up.
 
 Gotchas:
@@ -126,8 +263,8 @@ Gotchas:
 - **Back on S2 keeps the scroll offset on Android**, iOS starts at the top, so `onboarding.yaml`
   scrolls up to `vibe-bookworm` before asserting it.
 - **Same as iOS:** the flows are not independent (a stopped run can leave a session on
-  onboarding, which `welcome.yaml` finishes), and `scripts/sms-code.js` runs on the Mac, so
-  `localhost:9099` is right.
+  onboarding, which `welcome.yaml` finishes), and the SMS and grant scripts run on the Mac.
+  Keep their loopback URLs even when Metro uses `10.0.2.2`.
 
 ## CI
 
@@ -208,9 +345,9 @@ From `docs/architecture.md` "Deferred" and "Costs":
 - **Voice intros.** Photos run on the emulator in tests; `comradia-dev` has a real bucket since 2026-11-12.
 - **Age recompute, ranking by shared passions and distance:** a Cloud Function.
 - **App Check.** Account deletion, blocking and reporting are implemented in `apps/mobile` (S12 and S11).
-- **Website early access.** The landing page displays a coming-soon message until a signup service is available.
+- **Website early access.** The public package keeps enrollment closed. The local emulator smoke test covers the invitation request endpoint. Live intake, the withdrawal mailbox and scheduled expiry still need separate validation.
 
-Known flaky test:
+### Browser handoff and native coverage
 
-- `sign-in.spec.ts` › Google popup (Chromium projects). After "Sign in" in the auth emulator popup, the result sometimes never reaches the app and the popup stays open, more often when many workers run at once. The test retries twice. Cause not found yet (2026-11-11).
-- **Native E2E** passes 4/4 on the iOS simulator and on the Android emulator (2026-11-12). The flows do not cover Like → match → chat (S8–S10): the seed has no likes back.
+- `sign-in.spec.ts` › Google popup (Chromium projects). The widget posts the result to an iframe on the opener. Wait for the Auth emulator iframe to establish its message channel, then submit and wait for the restricted account before granting access. The channel check reads the emulator widget’s parentContainer variable. Recheck this name when updating firebase-tools. No test-level retries are configured. The phone signup case also covers granting access before the first invitation notice and revoking it as soon as onboarding opens.
+- **Native E2E** uses an emulator peer for the incoming like and reply. Simultaneous sessions on two physical devices and notification delivery remain separate checks.

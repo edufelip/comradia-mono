@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from 'react';
 import { StyleSheet, Text, TextInput, View } from 'react-native';
-import { DsMotionView } from '@/components/ds/motion/DsMotionView';
+import { DsStateFade } from '@/components/ds/motion/DsStateFade';
 import { DsCard } from '@/components/ds/primitives/DsCard';
 import { DsPillButton } from '@/components/ds/primitives/DsPillButton';
 import { DsRadius, DsSpace, DsTypography, getDsTheme } from '@/constants/design-system';
@@ -90,7 +90,7 @@ export function ProfileEditor({ uid, profile, scheme, active, onClose }: Props) 
     },
   ];
   return (
-    <DsMotionView active={active} variant="reveal" testID="profile-editor">
+    <DsStateFade active={active} stateKey={error} testID="profile-editor">
       <DsCard scheme={scheme} style={styles.panel}>
         {heading(t('profile.edit.title'))}
         <Text style={[DsTypography.caption, { color: ds.color.textSecondary }]}>
@@ -239,7 +239,7 @@ export function ProfileEditor({ uid, profile, scheme, active, onClose }: Props) 
           onPress={onClose}
         />
       </DsCard>
-    </DsMotionView>
+    </DsStateFade>
   );
 }
 const styles = StyleSheet.create({

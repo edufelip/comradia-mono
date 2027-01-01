@@ -26,6 +26,7 @@ import {
   getDsTheme,
   type DsColorScheme,
 } from '@/constants/design-system';
+import { DsStateFade } from '@/components/ds/motion/DsStateFade';
 import { DS_MOTION } from '@/constants/motion';
 
 type DsTextFieldProps = Omit<
@@ -128,7 +129,11 @@ export function DsTextField({
   const name = accessibilityLabel ?? label;
 
   return (
-    <View style={[styles.wrapper, style]}>
+    <DsStateFade
+      stateKey={errorText}
+      testID={testID && testID + '.fade'}
+      style={[styles.wrapper, style]}
+    >
       {label ? (
         <Text
           style={[DsTypography.caption, { color: ds.color.textSecondary }]}
@@ -212,7 +217,7 @@ export function DsTextField({
           {helperText}
         </Text>
       ) : null}
-    </View>
+    </DsStateFade>
   );
 }
 

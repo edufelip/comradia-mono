@@ -1,7 +1,7 @@
 import path from 'node:path';
 import { expect, type Locator, type Page, test } from '@playwright/test';
 import { expectPathname } from './support/app';
-import { signUpWithPhone, uidForPhone } from './support/firebase';
+import { setPilotAccess, signUpWithPhone, uidForPhone } from './support/firebase';
 import { completeOnboarding, onboardingStep } from './support/onboarding';
 import { listObjects, objectMetadata, objectStatus, uploadJpeg } from './support/storage';
 
@@ -123,6 +123,7 @@ async function createRestUser(): Promise<{ uid: string }> {
   );
   if (!res.ok) throw new Error(`accounts:signUp → ${res.status} ${await res.text()}`);
   const body = (await res.json()) as { localId: string };
+  await setPilotAccess(body.localId);
   return { uid: body.localId };
 }
 
@@ -246,14 +247,32 @@ test.describe('photos', () => {
     const path = await savedPhotoPath(uid);
     expect(path).toMatch(photoPathRegex(uid));
     await expect.poll(() => objectStatus(path)).toBe(200);
-    // A path never changes content, so clients may cache it for a year.
+    // A revoked session must not keep a year-long cache entry.
     expect(await objectMetadata(path)).toMatchObject({
       contentType: 'image/jpeg',
-      cacheControl: 'private, max-age=31536000, immutable',
+      cacheControl: 'private, no-store',
     });
 
     await openProfile(page);
-    await expectPortraitLoaded(page.getByTestId('profile-photo-image'));
+    const portrait = page.getByTestId('profile-photo-image');
+    await expectPortraitLoaded(portrait);
+    const uri = await portrait.evaluate(
+      (el) => (el instanceof HTMLImageElement ? el : el.querySelector('img'))?.src ?? '',
+    );
+    expect(uri.startsWith('blob:')).toBe(true);
+    await setPilotAccess(uid, false);
+    await expect(page.getByTestId('pilot-restricted')).toBeVisible();
+    await expect
+      .poll(() =>
+        page.evaluate(async (url) => {
+          try {
+            return (await fetch(url)).ok;
+          } catch {
+            return false;
+          }
+        }, uri),
+      )
+      .toBe(false);
   });
 
   test('change and remove a photo from Profile', async ({ page }) => {
@@ -325,6 +344,67 @@ test.describe('photos', () => {
     await expectPathname(page, `/chat/${matchId}`);
     await expect(chat(page)).toBeVisible();
     await expectPortraitLoaded(chat(page).getByTestId('chat-photo-image'));
+  });
+
+  test('live revocation releases the chat portrait and discards the private draft', async ({
+    page,
+  }) => {
+    const uid = await uidForPhone(await signUpWithPhone(page));
+    await completeOnboarding(page);
+    const peer = await createRestUser();
+    await seedPhotoProfile(peer.uid, 'Bruno Silva');
+    const matchId = await seedMutualMatch(uid, peer.uid);
+    await page.getByRole('tab', { name: /Matches/ }).click();
+    const row = matches(page).getByTestId(`match-row-${matchId}`);
+    await row.click();
+    const portrait = page.getByTestId('chat-photo-image');
+    await expectPortraitLoaded(portrait);
+    const uri = await portrait.evaluate((element) => {
+      const image = element instanceof HTMLImageElement ? element : element.querySelector('img');
+      return image?.currentSrc ?? '';
+    });
+    expect(uri).toMatch(/^blob:/);
+    const readable = () =>
+      page.evaluate(async (url) => {
+        try {
+          return (await fetch(url)).ok;
+        } catch {
+          return false;
+        }
+      }, uri);
+    expect(await readable()).toBe(true);
+    const message = 'Private chat history';
+    await page.getByTestId('chat-input').fill(message);
+    await page.getByTestId('chat-send').click();
+    await expect(chat(page).getByText(message, { exact: true })).toBeVisible();
+    await expect(page.getByTestId('chat-input')).toHaveValue('');
+    await page.getByTestId('chat-input').fill('Private unsent draft');
+
+    await setPilotAccess(uid, false);
+    await expect(page.getByTestId('pilot-restricted')).toBeVisible();
+    await expect(chat(page)).toHaveCount(0);
+    await expect(page.getByTestId('chat-input')).toHaveCount(0);
+    await expect(portrait).toHaveCount(0);
+    await expect(page.getByText(message, { exact: true })).toHaveCount(0);
+    // Check in the same document. Reloading first would release the URL automatically.
+    await expect.poll(readable).toBe(false);
+    await setPilotAccess(uid);
+    // The protected stack was removed. Reopen the conversation as a member.
+    await expect(deck(page)).toBeVisible();
+    await page.getByRole('tab', { name: /Matches/ }).click();
+    await row.click();
+    await expect(chat(page).getByText(message, { exact: true })).toBeVisible();
+    await expect(page.getByTestId('chat-input')).toHaveValue('');
+    await expectPortraitLoaded(portrait);
+    expect(await readable()).toBe(false);
+
+    await setPilotAccess(uid, false);
+    await expect(page.getByTestId('pilot-restricted')).toBeVisible();
+    await page.goto(`/chat/${matchId}`);
+    await expect(page.getByTestId('pilot-restricted')).toBeVisible();
+    await expect(chat(page)).toHaveCount(0);
+    await expect(portrait).toHaveCount(0);
+    await expect(page.getByText(message, { exact: true })).toHaveCount(0);
   });
 
   test('deleting the account deletes my photos', async ({ page }) => {

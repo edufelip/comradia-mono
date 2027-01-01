@@ -30,6 +30,10 @@ tags:
       # The code field auto-focuses; `opacity: 0` keeps it out of the iOS accessibility
       # tree, so the flow types into the focused field. The sixth digit submits the code.
       - inputText: ${output.code}
+      - runFlow:
+          file: subflows/admit.yaml
+          env:
+            FIXTURE_PHONE: '+5511987654321'
 
 # S2 — step 1 of 3, no back button on the first signed-in screen.
 - assertVisible:
@@ -103,20 +107,14 @@ tags:
 
 # S4 — step 3 of 3. Finishing writes both documents and routing opens Discover.
 - assertVisible: 'Step 3 of 3'
-# The prompt chips scroll sideways; swipe the row until "green flag" shows.
-# shortcut: the row's height (31%) is measured on an iPhone 16-size screen; use a
-# testID on the row's ScrollView if the layout changes.
-- repeat:
-    times: 4
-    while:
-      notVisible:
-        id: prompt-green_flag
-    commands:
-      - swipe:
-          start: 80%, 31%
-          end: 20%, 31%
+- scrollUntilVisible:
+    element:
+      id: prompt-green_flag
 - tapOn:
     id: prompt-green_flag
+- scrollUntilVisible:
+    element:
+      id: starter-answer
 - tapOn:
     id: starter-answer
 - inputText: You know your neighbours by name.
@@ -134,5 +132,17 @@ tags:
       id: starter-finish
 - tapOn:
     id: starter-finish
+# Wait for the committed profile and session change before scrolling the new screen.
+- extendedWaitUntil:
+    visible:
+      id: discover-screen
+    timeout: 75000
+- scrollUntilVisible:
+    element:
+      id: discover-like
 - assertVisible:
     id: discover-like
+- runFlow:
+    when:
+      platform: Android
+    file: subflows/android-navigation.yaml

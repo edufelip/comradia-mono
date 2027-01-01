@@ -91,7 +91,7 @@ export function DsSelectCard({
         <DsMotionView
           style={styles.iconMotion}
           testID={testID ? `${testID}-selected-motion` : undefined}
-          variant="scale"
+          variant="fade"
         >
           {iconTile}
         </DsMotionView>

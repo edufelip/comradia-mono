@@ -37,3 +37,7 @@ export function earningPreview(draft: Draft) {
     return [{ id: rule.id, event: rule.event, amount: rule.award.amount, dailyMaximum: cap === null ? null : cap * rule.award.amount }];
   });
 }
+
+export function simulationInput(id: string, preview: Draft | null): string | null {
+  return preview === null ? null : JSON.stringify([id, preview]);
+}

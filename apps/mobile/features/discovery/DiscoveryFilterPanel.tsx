@@ -1,6 +1,6 @@
 import { useState } from 'react';
 import { StyleSheet, Text, TextInput, View } from 'react-native';
-import { DsMotionView } from '@/components/ds/motion/DsMotionView';
+import { DsStateFade } from '@/components/ds/motion/DsStateFade';
 import { DsCard } from '@/components/ds/primitives/DsCard';
 import { DsPillButton } from '@/components/ds/primitives/DsPillButton';
 import { DsRadius, DsSpace, DsTypography, getDsTheme } from '@/constants/design-system';
@@ -44,7 +44,7 @@ export function DiscoveryFilterPanel({ filters, scheme, busy, active, onApply, o
     { backgroundColor: ds.color.surfaceMuted, color: ds.color.textPrimary },
   ];
   return (
-    <DsMotionView active={active} variant="reveal" testID="discover-filters-panel">
+    <DsStateFade stateKey={invalid} active={active} testID="discover-filters-panel">
       <DsCard scheme={scheme} style={styles.panel}>
         <Text
           accessibilityRole="header"
@@ -142,7 +142,7 @@ export function DiscoveryFilterPanel({ filters, scheme, busy, active, onApply, o
           variant="ghost"
         />
       </DsCard>
-    </DsMotionView>
+    </DsStateFade>
   );
 }
 const styles = StyleSheet.create({

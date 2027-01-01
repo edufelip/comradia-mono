@@ -50,6 +50,23 @@ afterEach(() => {
 });
 
 describe('WelcomeScreen', () => {
+  it('reserves a separate slot for the sun beside wrapping coordinates', async () => {
+    await renderWelcome();
+    const row = screen.getByTestId('welcome-location');
+    expect(row).toHaveStyle({ flexDirection: 'row' });
+    expect(row.children[0]).toHaveStyle({ flex: 1 });
+    expect(row.children[1]).toHaveProp('aria-hidden', true);
+  });
+
+  it('groups the meeting suggestions under one spoken label', async () => {
+    await renderWelcome();
+    expect(
+      screen.getByRole('group', {
+        name: `${enUS['welcome.map_caption']}. ${enUS['welcome.map_places']}`,
+      }),
+    ).toBeOnTheScreen();
+  });
+
   it('suggests places to meet and explains matching without activity or weather claims', async () => {
     await renderWelcome();
 

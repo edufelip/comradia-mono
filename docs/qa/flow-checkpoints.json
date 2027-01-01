@@ -50,16 +50,35 @@
       "journey": "Cold start → session guard → appropriate destination.",
       "sources": [
         "apps/mobile/app/index.tsx",
-        "apps/mobile/app/_layout.tsx"
+        "apps/mobile/app/_layout.tsx",
+        "apps/mobile/features/auth/pilot-access-view.tsx"
       ],
       "evidenceSources": [
-        "apps/mobile/tests/component/root-layout.test.tsx"
+        "apps/mobile/tests/component/root-layout.test.tsx",
+        "apps/mobile/tests/component/pilot-access.test.tsx",
+        "apps/mobile/tests/e2e/pilot-access.spec.ts"
       ],
       "checkpoints": [
         {
           "id": "01-entry.signed-out",
           "setup": "Restore signed-out session",
           "expect": "Welcome replaces entry route",
+          "platforms": [
+            "web"
+          ],
+          "viewports": [
+            "mobile",
+            "tablet",
+            "web"
+          ],
+          "capture": "full-page",
+          "fixture": "deterministic-harness-or-emulator",
+          "coverageStatus": "not-captured"
+        },
+        {
+          "id": "01-entry.restricted",
+          "setup": "Restore a signed-in account without a current invitation",
+          "expect": "Show invitation guidance and account controls without mounting member screens",
           "platforms": [
             "web"
           ],
@@ -2835,8 +2854,8 @@
     }
   ],
   "coverage": {
-    "requiredWebCheckpoints": 140,
-    "requiredWebScreenshots": 420,
+    "requiredWebCheckpoints": 141,
+    "requiredWebScreenshots": 423,
     "nativeCheckpoints": 20,
     "verifiedScreenshots": null,
     "note": "Definition counts only. No capture or coverage verification has run."

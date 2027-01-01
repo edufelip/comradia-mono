@@ -154,12 +154,18 @@ it('closes the qualified week once and pays its correctly dated award', async ()
 it('stops awards for an opted-out member, and allows that member to rejoin', async () => {
   const { updatePreferences } = await import('../src/gamification/engine/preferences.js');
   const { first, deps, input, store, at } = await fixture({ shadow: true });
+  const grant = db.doc(`pilotAccess/${first}`);
+  await grant.set({ active: true, expiresAt: Timestamp.fromMillis(Date.now() + 60_000) });
   await updatePreferences(db, first, { optedOut: true }, 12, 'America/Sao_Paulo', at.toMillis());
   await processEvent(input, deps);
   assert.equal((await store.projectionRef(first, true).get()).exists, false);
   await updatePreferences(db, first, { optedOut: false }, 12, 'America/Sao_Paulo', at.toMillis());
   assert.equal((await db.doc(`gamPreferences/${first}`).get()).get('optedOut'), false);
   await assert.rejects(updatePreferences(db, first, { pauseWeeks: 13 }, 12, 'America/Sao_Paulo', at.toMillis()));
+  await grant.delete();
+  await assert.rejects(updatePreferences(db, first, { optedOut: true }, 12, 'America/Sao_Paulo'),
+    { code: 'permission-denied' });
+  assert.equal((await db.doc(`gamPreferences/${first}`).get()).get('optedOut'), false);
 });
 
 it('lapses and regains the active weekly badge without issuing Cravos', async () => {

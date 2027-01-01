@@ -71,7 +71,10 @@ export function DsAvatar({
     transform: [{ scale: 0.98 + fallbackProgress.value * 0.02 }],
   }));
 
-  const width = size ?? measuredWidth;
+  // A newly mounted tab can paint before onLayout. Use the known frame width
+  // immediately so the arch and initial do not jump on first entry.
+  const frameWidth = StyleSheet.flatten(style)?.width;
+  const width = size ?? (typeof frameWidth === 'number' ? frameWidth : measuredWidth);
   const top = shape === 'circle' ? DsRadius.pill : width / 2;
   const bottom = shape === 'circle' ? DsRadius.pill : DsRadius.lg;
   const radii = {
@@ -131,6 +134,7 @@ export function DsAvatar({
                 });
               }
             }}
+            cachePolicy="none"
             source={{ uri: imageUri }}
             style={StyleSheet.absoluteFill}
             testID={testID ? `${testID}-image` : undefined}

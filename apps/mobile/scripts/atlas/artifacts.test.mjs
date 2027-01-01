@@ -3,6 +3,7 @@ import assert from 'node:assert/strict';
 import { mkdtempSync, rmSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
+import { fileURLToPath } from 'node:url';
 import { createRunRoot, checkpointPath } from './artifacts.mjs';
 test('a fresh root is exclusive and a checkpoint cannot escape it', () => {
   const base = mkdtempSync(join(tmpdir(), 'comradia-atlas-'));
@@ -25,23 +26,44 @@ test('Metro fixture alias is opt-in and normal resolution stays unchanged', asyn
   const { runInNewContext } = await import('node:vm');
   const { createRequire } = await import('node:module');
   const require = createRequire(import.meta.url);
-  const source = readFileSync(new URL('../../metro.config.js', import.meta.url), 'utf8');
-  for (const enabled of [false, true]) {
+  const appRoot = fileURLToPath(new URL('../../', import.meta.url));
+  const source = readFileSync(join(appRoot, 'metro.config.js'), 'utf8');
+  const load = (env) => {
     const module = { exports: {} };
     runInNewContext(source, {
       module,
-      __dirname: '/fixture/app',
-      process: { env: { COMRADIA_ATLAS: enabled ? '1' : '0' } },
+      __dirname: appRoot,
+      process: { env },
       require: (id) =>
         id === 'expo/metro-config' ? { getDefaultConfig: () => ({ resolver: {} }) } : require(id),
     });
-    const resolver = module.exports.resolver.resolveRequest;
+    return module.exports;
+  };
+  assert.throws(() => load({ APP_VARIANT: 'prod', COMRADIA_ATLAS: '1' }), /COMRADIA_ATLAS/);
+  assert.equal(load({ APP_VARIANT: 'prod' }).resolver.resolveRequest, undefined);
+  assert.notEqual(load({}).cacheVersion, load({ COMRADIA_ATLAS: '1' }).cacheVersion);
+  const app = { EXPO_PUBLIC_FIREBASE_EMULATOR_HOST: '127.0.0.1' };
+  const wallet = { ...app, EXPO_PUBLIC_E2E_GAMIFICATION: 'true' };
+  assert.notEqual(load(app).cacheVersion, load(wallet).cacheVersion);
+  assert.notEqual(load(app).cacheVersion, load({}).cacheVersion);
+  assert.equal(
+    load(wallet).cacheVersion,
+    load({ EXPO_PUBLIC_E2E_GAMIFICATION: 'true', ...app, UNRELATED: '1' }).cacheVersion,
+  );
+  assert.doesNotMatch(load(wallet).cacheVersion, /127[.]0[.]0[.]1/);
+  for (const enabled of [false, true]) {
+    const resolver = load({ COMRADIA_ATLAS: enabled ? '1' : '0' }).resolver.resolveRequest;
     if (!enabled) assert.equal(resolver, undefined);
     else {
       assert.equal(
         resolver({}, '@/services/backend', 'web').filePath,
-        '/fixture/app/tests/atlas/backend.web.ts',
+        join(appRoot, 'tests/atlas/backend.web.ts'),
       );
+      for (const platform of ['android', 'ios']) {
+        for (const name of ['@/services/backend', '@/features/profile/pick-photo']) {
+          assert.equal(resolver({ resolveRequest: () => 'native' }, name, platform), 'native');
+        }
+      }
       assert.equal(
         resolver({ resolveRequest: () => 'unchanged' }, 'ordinary-module', 'web'),
         'unchanged',

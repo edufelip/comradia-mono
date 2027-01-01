@@ -1,21 +1,15 @@
 import { useRouter } from 'expo-router';
 import { useEffect, useState } from 'react';
-import { AccessibilityInfo, Platform, StyleSheet, Text, TextInput, View } from 'react-native';
+import { AccessibilityInfo, Platform, StyleSheet, Text, View } from 'react-native';
 import { DsMotionPressable } from '@/components/ds/motion/DsMotionPressable';
-import { DsMotionView } from '@/components/ds/motion/DsMotionView';
+import { DsStateFade } from '@/components/ds/motion/DsStateFade';
 import { DsCard } from '@/components/ds/primitives/DsCard';
 import { DsChip } from '@/components/ds/primitives/DsChip';
 import { DsPillButton } from '@/components/ds/primitives/DsPillButton';
 import { DsSelectCard } from '@/components/ds/primitives/DsSelectCard';
 import { DsSwitch } from '@/components/ds/primitives/DsSwitch';
-import {
-  DsBorder,
-  DsLayout,
-  DsRadius,
-  DsSpace,
-  DsTypography,
-  getDsTheme,
-} from '@/constants/design-system';
+import { DsTextField } from '@/components/ds/primitives/DsTextField';
+import { DsLayout, DsSpace, DsTypography, getDsTheme } from '@/constants/design-system';
 import { OnboardingScreen } from '@/features/onboarding/components/OnboardingScreen';
 import { useOnboardingStore } from '@/features/onboarding/onboarding-store';
 import { VIBE_VISUALS } from '@/features/onboarding/visuals';
@@ -95,139 +89,52 @@ export default function VibeScreen() {
           variant="primary"
         />
       }
-      lede={t('onboarding.vibe.lede')}
       scheme={scheme}
       step={1}
       testID="onboarding-vibe"
       title={t('onboarding.vibe.title')}
     >
-      <View style={styles.photoBlock}>
-        <ProfilePhoto
-          name={draft.displayName}
-          path={draft.photoUri}
-          scheme={scheme}
-          shape="arch"
-          style={styles.photo}
-          testID="onboarding-photo"
-        />
-        <DsPillButton
-          label={draft.photoUri ? t('photo.change') : t('photo.add')}
-          onPress={() => {
-            void handlePickPhoto();
-          }}
-          scheme={scheme}
-          fullWidth={false}
-          testID="onboarding-photo-pick"
-          variant="secondary"
-        />
-        {draft.photoUri ? (
-          <DsMotionPressable
-            accessibilityRole="button"
-            feedbackScale={0.97}
-            onPress={() => draft.setPhotoUri(null)}
-            style={styles.photoRemove}
-            testID="onboarding-photo-remove"
-          >
-            <Text style={[styles.photoRemoveLabel, { color: ds.color.textSecondary }]}>
-              {t('photo.remove')}
-            </Text>
-          </DsMotionPressable>
-        ) : null}
-        <Text style={[styles.hint, styles.photoHint, { color: ds.color.textTertiary }]}>
-          {t('photo.hint')}
-        </Text>
-        {photoError ? (
-          <DsMotionView testID="onboarding-photo-error-motion" variant="reveal">
-            <Text
-              accessibilityRole="alert"
-              style={[styles.error, styles.photoHint, { color: ds.color.danger }]}
-              testID="onboarding-photo-error"
-            >
-              {t('photo.error')}
-            </Text>
-          </DsMotionView>
-        ) : null}
-      </View>
-
       <Text
         accessibilityRole="header"
         style={[styles.sectionLabel, { color: ds.color.textPrimary }]}
       >
         {t('onboarding.basics.section')}
       </Text>
-      <View style={styles.field}>
-        <Text style={[styles.fieldLabel, { color: ds.color.textSecondary }]}>
-          {t('onboarding.basics.name')}
-        </Text>
-        <TextInput
-          accessibilityLabel={t('onboarding.basics.name')}
-          autoCapitalize="words"
-          autoComplete="given-name"
-          maxLength={NAME_MAX}
-          onBlur={() => setNameTouched(true)}
-          onChangeText={draft.setDisplayName}
-          placeholder={t('onboarding.basics.name_placeholder')}
-          placeholderTextColor={ds.color.textTertiary}
-          style={[
-            styles.input,
-            {
-              backgroundColor: ds.color.surface,
-              borderColor: showNameError ? ds.color.dangerBorder : ds.color.border,
-              color: ds.color.textPrimary,
-            },
-          ]}
-          testID="onboarding-name"
-          textContentType="givenName"
-          value={draft.displayName}
-        />
-        {showNameError ? (
-          <DsMotionView testID="onboarding-name-error-motion" variant="reveal">
-            <Text style={[styles.error, { color: ds.color.danger }]} testID="onboarding-name-error">
-              {t('onboarding.error.name_required')}
-            </Text>
-          </DsMotionView>
-        ) : null}
-      </View>
+      <DsTextField
+        scheme={scheme}
+        style={styles.field}
+        label={t('onboarding.basics.name')}
+        autoCapitalize="words"
+        autoComplete="given-name"
+        maxLength={NAME_MAX}
+        onBlur={() => setNameTouched(true)}
+        onChangeText={draft.setDisplayName}
+        placeholder={t('onboarding.basics.name_placeholder')}
+        testID="onboarding-name"
+        textContentType="givenName"
+        value={draft.displayName}
+        errorText={showNameError ? t('onboarding.error.name_required') : undefined}
+      />
+      <DsTextField
+        scheme={scheme}
+        style={styles.field}
+        label={t('onboarding.basics.birthday')}
+        keyboardType="numeric"
+        maxLength={10}
+        onBlur={() => setBirthdayTouched(true)}
+        onChangeText={draft.setBirthDateInput}
+        placeholder={t('onboarding.basics.birthday_placeholder')}
+        testID="onboarding-birthday"
+        value={draft.birthDateInput}
+        helperText={t('onboarding.basics.birthday_hint')}
+        errorText={
+          showBirthdayError && basicsError ? t(`onboarding.error.${basicsError}`) : undefined
+        }
+      />
 
-      <View style={styles.field}>
-        <Text style={[styles.fieldLabel, { color: ds.color.textSecondary }]}>
-          {t('onboarding.basics.birthday')}
-        </Text>
-        <TextInput
-          accessibilityLabel={t('onboarding.basics.birthday')}
-          keyboardType="numeric"
-          maxLength={10}
-          onBlur={() => setBirthdayTouched(true)}
-          onChangeText={draft.setBirthDateInput}
-          placeholder={t('onboarding.basics.birthday_placeholder')}
-          placeholderTextColor={ds.color.textTertiary}
-          style={[
-            styles.input,
-            {
-              backgroundColor: ds.color.surface,
-              borderColor: showBirthdayError ? ds.color.dangerBorder : ds.color.border,
-              color: ds.color.textPrimary,
-            },
-          ]}
-          testID="onboarding-birthday"
-          value={draft.birthDateInput}
-        />
-        {showBirthdayError && basicsError ? (
-          <DsMotionView testID="onboarding-birthday-error-motion" variant="reveal">
-            <Text
-              style={[styles.error, { color: ds.color.danger }]}
-              testID="onboarding-birthday-error"
-            >
-              {t(`onboarding.error.${basicsError}`)}
-            </Text>
-          </DsMotionView>
-        ) : (
-          <Text style={[styles.hint, { color: ds.color.textTertiary }]}>
-            {t('onboarding.basics.birthday_hint')}
-          </Text>
-        )}
-      </View>
-
+      <Text style={[styles.sectionLabel, { color: ds.color.textPrimary }]}>
+        {t('onboarding.vibe.lede')}
+      </Text>
       <View style={styles.grid}>
         {VIBES.map((vibe) => (
           <View key={vibe} style={styles.gridCell}>
@@ -264,7 +171,11 @@ export default function VibeScreen() {
       </View>
 
       <DsCard scheme={scheme} style={styles.unionCard}>
-        <View style={styles.unionRow}>
+        <DsStateFade
+          style={styles.unionRow}
+          stateKey={draft.unionMember ? (unionHint ?? true) : false}
+          testID="union-row-motion"
+        >
           <View style={styles.unionText}>
             <Text style={[styles.unionLabel, { color: ds.color.textPrimary }]}>
               {t('onboarding.union.title')}
@@ -280,19 +191,21 @@ export default function VibeScreen() {
             testID="union-toggle"
             value={draft.unionMember}
           />
-        </View>
+        </DsStateFade>
 
         {unionHint ? (
-          <Text
-            accessibilityLiveRegion="polite"
-            accessibilityRole="alert"
-            style={[styles.hint, { color: ds.color.accentText }]}
-          >
-            {unionHint}
-          </Text>
+          <DsStateFade enter>
+            <Text
+              accessibilityLiveRegion="polite"
+              accessibilityRole="alert"
+              style={[styles.hint, { color: ds.color.accentText }]}
+            >
+              {unionHint}
+            </Text>
+          </DsStateFade>
         ) : null}
         {draft.unionMember ? (
-          <View style={styles.unionChips}>
+          <DsStateFade enter stateKey={draft.unionMember} style={styles.unionChips}>
             {UNIONS.map((union) => (
               <DsChip
                 key={union}
@@ -304,9 +217,64 @@ export default function VibeScreen() {
                 testID={`union-${union}`}
               />
             ))}
-          </View>
+          </DsStateFade>
         ) : null}
       </DsCard>
+
+      <DsStateFade
+        stateKey={draft.photoUri}
+        style={styles.photoBlock}
+        testID="onboarding-photo-motion"
+      >
+        <ProfilePhoto
+          name={draft.displayName}
+          path={draft.photoUri}
+          scheme={scheme}
+          shape="arch"
+          style={styles.photo}
+          testID="onboarding-photo"
+        />
+        <DsPillButton
+          label={draft.photoUri ? t('photo.change') : t('photo.add')}
+          onPress={() => {
+            void handlePickPhoto();
+          }}
+          scheme={scheme}
+          fullWidth={false}
+          testID="onboarding-photo-pick"
+          variant="secondary"
+        />
+        {draft.photoUri ? (
+          <DsMotionPressable
+            accessibilityRole="button"
+            feedbackScale={0.97}
+            onPress={() => {
+              setPhotoError(false);
+              draft.setPhotoUri(null);
+            }}
+            style={styles.photoRemove}
+            testID="onboarding-photo-remove"
+          >
+            <Text style={[styles.photoRemoveLabel, { color: ds.color.textSecondary }]}>
+              {t('photo.remove')}
+            </Text>
+          </DsMotionPressable>
+        ) : null}
+        <Text style={[styles.hint, styles.photoHint, { color: ds.color.textTertiary }]}>
+          {t('photo.hint')}
+        </Text>
+        {photoError ? (
+          <DsStateFade enter stateKey={photoError} testID="onboarding-photo-error-motion">
+            <Text
+              accessibilityRole="alert"
+              style={[styles.error, styles.photoHint, { color: ds.color.danger }]}
+              testID="onboarding-photo-error"
+            >
+              {t('photo.error')}
+            </Text>
+          </DsStateFade>
+        ) : null}
+      </DsStateFade>
     </OnboardingScreen>
   );
 }
@@ -334,18 +302,6 @@ const styles = StyleSheet.create({
   field: {
     marginTop: DsSpace.md,
   },
-  fieldLabel: {
-    ...DsTypography.caption,
-    marginBottom: DsSpace.xs,
-  },
-  input: {
-    ...DsTypography.input,
-    borderRadius: DsRadius.lg,
-    borderWidth: DsBorder.strong,
-    minHeight: DsLayout.fieldHeight,
-    paddingHorizontal: DsSpace.md,
-    paddingVertical: DsSpace.sm,
-  },
   hint: {
     ...DsTypography.caption,
     marginTop: DsSpace.xs,
@@ -358,7 +314,7 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
     flexWrap: 'wrap',
     gap: DsSpace.sm,
-    marginTop: DsSpace.lg,
+    marginTop: DsSpace.sm,
   },
   gridCell: {
     flexBasis: '47%',

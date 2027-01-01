@@ -1,4 +1,4 @@
-import { StyleSheet, Text, View } from 'react-native';
+import { Platform, StyleSheet, Text, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { DsScreen } from '@/components/ds/primitives/DsScreen';
 import { DsStepProgress } from '@/components/ds/primitives/DsStepProgress';
@@ -18,16 +18,16 @@ type OnboardingScreenProps = {
   step: number;
   onBack?: () => void;
   title: string;
-  lede: string;
+  lede?: string;
   children: ReactNode;
-  /** Docked at the bottom of the screen, like the welcome CTAs. */
+  /** Bottom-aligned when the content fits. */
   footer: ReactNode;
   testID?: string;
 };
 
 /**
  * Shared shell for S2–S4: scrolled content with the step header, title and lede,
- * then the CTA pinned to the bottom edge above the safe area. Keyboard-aware so
+ * then the CTA at the end of the scroll content above the safe area. Keyboard-aware so
  * the birthday and answer fields stay visible while typing.
  */
 export function OnboardingScreen({
@@ -44,14 +44,20 @@ export function OnboardingScreen({
   const { t } = useTranslation();
   const insets = useSafeAreaInsets();
 
-  return (
+  // On edge-to-edge Android, content padding alone still lets the OS Home
+  // button cover a partly scrolled action. Keep scrolling between the system bars.
+  const android = Platform.OS === 'android';
+  const screen = (
     <DsScreen
       keyboardAware
       // The birthday number pad has no Done key on iOS; a drag closes it.
       keyboardDismissMode="on-drag"
       contentContainerStyle={[
         styles.content,
-        { paddingBottom: insets.bottom + DsSpace.lg, paddingTop: insets.top + DsSpace.md },
+        {
+          paddingBottom: (android ? 0 : insets.bottom) + DsSpace.lg,
+          paddingTop: (android ? 0 : insets.top) + DsSpace.md,
+        },
       ]}
       scheme={scheme}
       testID={testID}
@@ -75,14 +81,31 @@ export function OnboardingScreen({
         >
           {title}
         </Text>
-        <Text style={[DsTypography.body, styles.lede, { color: ds.color.textSecondary }]}>
-          {lede}
-        </Text>
+        {lede ? (
+          <Text style={[DsTypography.body, styles.lede, { color: ds.color.textSecondary }]}>
+            {lede}
+          </Text>
+        ) : null}
         {children}
       </View>
 
       <View style={styles.footer}>{footer}</View>
     </DsScreen>
+  );
+  return android ? (
+    <View
+      style={{
+        flex: 1,
+        backgroundColor: ds.color.canvas,
+        paddingTop: insets.top,
+        paddingBottom: insets.bottom,
+      }}
+      testID="onboarding-viewport"
+    >
+      {screen}
+    </View>
+  ) : (
+    screen
   );
 }
 

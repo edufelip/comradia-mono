@@ -85,6 +85,13 @@ export type OnboardingDocuments = {
  */
 export type Backend = {
   onAuthChanged(listener: (user: AuthUser | null) => void): () => void;
+  /** Server-confirmed expiration in epoch ms. Null means absent, malformed or revoked. */
+  onPilotAccess(
+    uid: string,
+    listener: (expiresAt: number | null) => void,
+    onError: () => void,
+  ): Unsubscribe;
+  deleteRestrictedAccount(uid: string): Promise<void>;
   isAppleSignInAvailable(): Promise<boolean>;
   signInWithApple(): Promise<void>;
   signInWithGoogle(): Promise<void>;
@@ -111,8 +118,8 @@ export type Backend = {
    * Returns the new `photoPath`.
    */
   setProfilePhoto(uid: string, localUri: string | null): Promise<string | null>;
-  /** Download URL for a `photoPath`; cached for the session. */
-  photoUrl(path: string): Promise<string>;
+  /** A local portrait handle. Release it when the view is replaced or unmounted. */
+  photoUrl(path: string): Promise<{ uri: string; release: () => void }>;
   listDiscovery(uid: string): Promise<DiscoveryProfile[]>;
   /** Records a pass. Likes go through `like`. */
   recordSwipe(uid: string, targetId: string, direction: SwipeDirection): Promise<void>;
@@ -144,6 +151,7 @@ export type Backend = {
   reportUser(uid: string, input: ReportInput): Promise<void>;
   /** Uids to hide from me: people I blocked plus people who blocked me (no duplicates). */
   listBlockedUids(uid: string): Promise<string[]>;
+  onBlockedUids(uid: string, listener: (ids: string[]) => void, onError: () => void): Unsubscribe;
   /** Deletes users/{uid}/blocks/{targetId} and blocks/{targetId}/by/{uid} in one batch. Reports stay. */
   unblockUser(uid: string, targetId: string): Promise<void>;
   /** People I blocked (not people who blocked me). */

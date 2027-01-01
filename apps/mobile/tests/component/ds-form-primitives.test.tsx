@@ -443,6 +443,18 @@ describe('DsTextField', () => {
     expect(screen.getByTestId('field')).toHaveAccessibleName('Phone number');
   });
 
+  it('fades validation in and out without replacing the field or fading each keystroke', async () => {
+    const timing = jest.spyOn(Reanimated, 'withTiming');
+    const view = await render(<Harness />);
+    const input = screen.getByTestId('field');
+    await view.rerender(<Harness errorText="Required" />);
+    await fireEvent.changeText(input, 'Rosa');
+    await view.rerender(<Harness />);
+    expect(screen.getByTestId('field')).toBe(input);
+    expect(input).toHaveProp('value', 'Rosa');
+    expect(timing).toHaveBeenCalledTimes(2);
+  });
+
   it('shows the helper text, and the error replaces it', async () => {
     const view = await render(<Harness helperText="As on your ID" />);
     expect(screen.getByText('As on your ID')).toBeOnTheScreen();

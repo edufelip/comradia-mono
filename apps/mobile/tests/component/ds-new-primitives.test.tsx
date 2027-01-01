@@ -235,6 +235,20 @@ describe('DsAvatar', () => {
     expect(screen.getByRole('image', { name: 'Photo of Rosa' })).toBeBusy();
   });
 
+  it('uses a fixed profile width before the first layout event', async () => {
+    await render(
+      <DsAvatar
+        name="Rosa"
+        scheme="light"
+        shape="arch"
+        style={[{ width: 120 }, { width: 160, aspectRatio: 3 / 4 }]}
+        testID="a"
+      />,
+    );
+    expect(screen.getByTestId('a', HIDDEN)).toHaveStyle({ borderTopLeftRadius: 80 });
+    expect(screen.getByText('R', HIDDEN)).toHaveStyle({ fontSize: 160 * 0.36 });
+  });
+
   it('rounds the top of an arch to half its measured width', async () => {
     await render(<DsAvatar name="Rosa" scheme="light" shape="arch" testID="a" />);
     await fireEvent(screen.getByTestId('a', HIDDEN), 'layout', {
@@ -765,6 +779,37 @@ describe('DsSheet', () => {
     );
 
     expect(screen.queryByTestId('sheet')).toBeNull();
+  });
+
+  it('keeps the panel during exit and ignores late completion after a reopen', async () => {
+    let finish: ((done: boolean) => void) | undefined;
+    jest.spyOn(Reanimated, 'withTiming').mockImplementation((value, _config, callback) => {
+      if (value === 0) finish = callback;
+      return value;
+    });
+    const panel = (item?: string) => (
+      <DsSheet
+        visible={!!item}
+        scheme="light"
+        title={item ?? 'Empty'}
+        testID="sheet"
+        closeLabel="Close"
+        onClose={jest.fn()}
+      >
+        <Text>{item && item + ' details'}</Text>
+      </DsSheet>
+    );
+    const view = await render(panel('One'));
+    await view.rerender(panel());
+    expect(screen.getByText('One details', HIDDEN)).toBeOnTheScreen();
+    expect(screen.getByTestId('sheet-title', HIDDEN)).toHaveTextContent('One');
+    expect(finish).toBeDefined();
+    await view.rerender(panel('Two'));
+    await act(() => finish?.(true));
+    expect(screen.getByText('Two details')).toBeOnTheScreen();
+    await view.rerender(panel());
+    await act(() => finish?.(true));
+    expect(screen.queryByTestId('sheet', HIDDEN)).toBeNull();
   });
 
   it('opens and closes without animation with reduced motion', async () => {

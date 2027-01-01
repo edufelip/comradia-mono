@@ -15,6 +15,7 @@ import Animated, {
   withTiming,
 } from 'react-native-reanimated';
 import { DS_MOTION } from '@/constants/motion';
+import { useStateOpacity } from './DsStateFade';
 
 const AnimatedPressable = Animated.createAnimatedComponent(Pressable);
 const easeOut = Easing.bezier(...DS_MOTION.easing.easeOut);
@@ -34,10 +35,14 @@ export function DsMotionPressable({
   ...pressableProps
 }: DsMotionPressableProps) {
   const reduceMotion = useReducedMotion();
+  const state = pressableProps.accessibilityState;
+  const fade = useStateOpacity(
+    [state?.selected, state?.busy, state?.checked, state?.expanded, Boolean(disabled)].join('/'),
+  );
   const pressed = useSharedValue(0);
 
   const feedbackStyle = useAnimatedStyle(() => ({
-    opacity: 1 - pressed.value * 0.06,
+    opacity: fade.value * (1 - pressed.value * 0.06),
     transform: [{ scale: 1 + (feedbackScale - 1) * pressed.value }],
   }));
 

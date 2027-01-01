@@ -1,5 +1,6 @@
 import { useRouter } from 'expo-router';
 import { StyleSheet, Text, View } from 'react-native';
+import { DsStateFade } from '@/components/ds/motion/DsStateFade';
 import { DsChip } from '@/components/ds/primitives/DsChip';
 import { DsPillButton } from '@/components/ds/primitives/DsPillButton';
 import { DsLayout, DsSpace, DsTypography, getDsTheme } from '@/constants/design-system';
@@ -44,13 +45,13 @@ export default function ValuesScreen() {
         />
       }
       lede={t('onboarding.values.lede')}
-      onBack={() => router.back()}
+      onBack={() => (router.canGoBack() ? router.back() : router.replace('/vibe'))}
       scheme={scheme}
       step={2}
       testID="onboarding-values"
       title={t('onboarding.values.title')}
     >
-      <View style={styles.countRow}>
+      <DsStateFade stateKey={count} style={styles.countRow} testID="values-count-motion">
         <Text
           accessibilityLiveRegion="polite"
           style={[DsTypography.label, { color: ds.color.accentText }]}
@@ -58,7 +59,7 @@ export default function ValuesScreen() {
         >
           {t('onboarding.values.count', { count })}
         </Text>
-      </View>
+      </DsStateFade>
 
       <View style={styles.cloud}>
         {VALUE_IDS.map((id) => (
@@ -75,6 +76,18 @@ export default function ValuesScreen() {
           />
         ))}
       </View>
+
+      {atMax ? (
+        <DsStateFade enter stateKey={atMax}>
+          <Text
+            accessibilityLiveRegion="polite"
+            style={[DsTypography.body, styles.limit, { color: ds.color.textSecondary }]}
+            testID="values-limit"
+          >
+            {t('onboarding.values.limit')}
+          </Text>
+        </DsStateFade>
+      ) : null}
 
       <OnboardingStepper
         decreaseLabel={t('onboarding.values.weight_decrease')}
@@ -95,6 +108,7 @@ const styles = StyleSheet.create({
     alignItems: 'flex-end',
     marginTop: DsSpace.sm,
   },
+  limit: { marginTop: DsSpace.sm },
   cloud: {
     flexDirection: 'row',
     flexWrap: 'wrap',

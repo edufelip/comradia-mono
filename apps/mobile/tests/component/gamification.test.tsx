@@ -1,5 +1,5 @@
 import AsyncStorage from '@react-native-async-storage/async-storage';
-import { act, fireEvent, render, screen, waitFor } from '@testing-library/react-native';
+import { act, fireEvent, render, screen, waitFor, within } from '@testing-library/react-native';
 import { randomUUID } from 'expo-crypto';
 import { AppState, Linking, Platform, Text, type AppStateStatus } from 'react-native';
 import CravosCelebrationScreen from '@/app/conquista/[id]';
@@ -167,7 +167,8 @@ it('shows only the treatment wallet, and replays unlocked badges', async () => {
   await screen.findByText('Flor');
   expect(screen.getByText('This week counts')).toBeOnTheScreen();
   expect(api.watchCatalog).not.toHaveBeenCalled();
-  await fireEvent.press(screen.getByTestId('gam-achievement-faisca'));
+  expect(screen.getByTestId('gam-achievement-papo')).toHaveAccessibleName('Papo que rende, Locked');
+  await fireEvent.press(screen.getByRole('button', { name: 'Primeira faísca, Unlocked' }));
   await fireEvent.press(await screen.findByText('Replay'));
   expect(await screen.findByText('Achievement unlocked')).toBeOnTheScreen();
 });
@@ -230,7 +231,9 @@ it('shows a fresh wallet for an eligible member without a projection', async () 
   expect(screen.getByText('Offline. Showing your saved balance.')).toBeOnTheScreen();
   expect(screen.getByText('Your streak is resting')).toBeOnTheScreen();
   await fireEvent.press(screen.getByTestId('gam-achievement-papo'));
-  expect(await screen.findByText('Locked')).toBeOnTheScreen();
+  expect(
+    within(await screen.findByTestId('gam-achievement-detail')).getByText('Locked'),
+  ).toBeOnTheScreen();
   expect(screen.queryByText('Replay')).toBeNull();
 });
 
@@ -334,6 +337,7 @@ it('keeps an older fullscreen badge out of the way until the member opens it', a
     </GamificationProvider>,
   );
   expect(await screen.findByTestId('gam-celebration')).toBeOnTheScreen();
+  expect(screen.getByTestId('gam-celebration').type).toBe('RCTScrollView');
   expect(mockPush).not.toHaveBeenCalled();
   await fireEvent.press(screen.getByText('Close'));
   expect(mockBack).toHaveBeenCalledTimes(1);

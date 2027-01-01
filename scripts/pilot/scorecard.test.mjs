@@ -21,6 +21,8 @@ const cohort = {
 test('uses separate observation clocks for pairs and accounts, counting each account once', () => {
   assert.deepEqual(scorecard(cohort), {
     starts: 4, completed: 3, observed24h: 3, firstCard24h: 2,
+    firstTenObserved24h: 4, firstTenCards24h: 2, pauseAdmissions: null,
+    pendingAccounts: 0, pendingReplies24h: 0,
     matureAccounts: 4, returned7d: 1, accountsWithChat7d: 2,
     maturePairs: 1, pendingPairs: 1, reciprocal7d: 1,
     started: 2, observedReplies24h: 2, replies24h: 2,
@@ -59,4 +61,57 @@ test('a match requires prior first-card reach by both members', () => {
     const accounts = cohort.accounts.map((a) => a.key === 1 ? { ...a, firstCard } : a);
     assert.throws(() => scorecard({ ...cohort, accounts }));
   }
+});
+
+test('first ten starts include unfinished accounts and exclude later successes', () => {
+  const accounts = Array.from({ length: 11 }, (_, key) => ({
+    key, signup: key, completed: key + 1, firstCard: key + day,
+  }));
+  for (let i = 4; i < 9; i++) accounts[i] = { key: i, signup: i };
+  accounts[9].firstCard++;
+  accounts.reverse();
+  const run = (asOf) => scorecard({
+    ...cohort, pairs: [], asOf,
+    accounts: accounts.map(a => a.firstCard > asOf ? { ...a, firstCard: null } : a),
+  });
+  assert.equal(run(day + 8).pauseAdmissions, null);
+  assert.equal(run(day + 9).pauseAdmissions, true);
+  assert.equal(run(day + 10).firstTenCards24h, 4);
+  assert.equal(run(day + 11).firstCard24h, 6);
+  assert.equal(run(day + 11).pauseAdmissions, true);
+  accounts[1].firstCard--;
+  assert.equal(run(day + 11).pauseAdmissions, false);
+  assert.equal(scorecard({ ...cohort, accounts: accounts.slice(2), pairs: [] }).pauseAdmissions, null);
+});
+
+test('signup ties use ascending keys regardless of input order', () => {
+  const accounts = Array.from({ length: 11 }, (_, key) =>
+    key < 4 || key === 10 ? { key, signup: 0, completed: 0, firstCard: 0 } : { key, signup: 0 });
+  assert.equal(scorecard({ ...cohort, accounts: accounts.reverse(), pairs: [] }).pauseAdmissions, true);
+});
+
+test('full windows include exact deadlines and exclude the next millisecond', () => {
+  const accounts = [1, 2].map(key => ({ key, signup: 0, completed: 0, firstCard: 0, returned: 7 * day }));
+  const pair = { members: [1, 2], matched: 0, firstSends: [7 * day, 6 * day] };
+  const run = asOf => scorecard({ ...cohort, accounts, pairs: [pair], asOf });
+  const exact = run(7 * day);
+  assert.deepEqual([exact.reciprocal7d, exact.accountsWithChat7d, exact.returned7d, exact.replies24h], [1, 2, 2, 1]);
+  pair.firstSends[0]++;
+  accounts[0].returned++;
+  const late = run(7 * day + 1);
+  assert.deepEqual([late.reciprocal7d, late.accountsWithChat7d, late.returned7d, late.replies24h], [0, 0, 1, 0]);
+  pair.firstSends[0] = null;
+  accounts.forEach(a => delete a.returned);
+  const pending = run(7 * day - 1);
+  assert.deepEqual([pending.pendingAccounts, pending.pendingPairs, pending.pendingReplies24h], [2, 1, 1]);
+});
+
+test('rejects duplicate accounts, excess exits and incomplete pair arrays', () => {
+  const pair = cohort.pairs[0];
+  for (const change of [
+    { accounts: [...cohort.accounts, cohort.accounts[0]] },
+    { exits: 5 },
+    { pairs: [{ ...pair, members: [, 2] }] },
+    { pairs: [{ ...pair, firstSends: [day * 4, ,] }] },
+  ]) assert.throws(() => scorecard({ ...cohort, ...change }));
 });

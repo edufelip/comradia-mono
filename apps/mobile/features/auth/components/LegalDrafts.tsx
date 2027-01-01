@@ -42,17 +42,17 @@ export function LegalDrafts({
             onPress={() => setSelected(doc)}
           />
         ))}
-      {copy && selected && (
+      {copy && (
         <DsSheet
           scheme={scheme}
-          visible
+          visible={selected !== null}
           onClose={() => setSelected(null)}
-          title={label(selected)}
+          title={label(selected ?? 'privacy')}
           closeLabel={t('safety.close')}
           testID="legal-sheet"
         >
           <Text selectable style={[DsTypography.body, { color: color.textPrimary }]}>
-            {copy[selected]}
+            {selected && copy[selected]}
           </Text>
         </DsSheet>
       )}

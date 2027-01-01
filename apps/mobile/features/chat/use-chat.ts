@@ -20,7 +20,8 @@ export function useChat(backend: ChatBackend, uid: string | undefined, matchId: 
   const [match, setMatch] = useState<Match | null>(null);
   const [messages, setMessages] = useState<ChatMessage[]>([]);
   const [olderMessages, setOlderMessages] = useState<ChatMessage[]>([]);
-  const [olderPageWasFull, setOlderPageWasFull] = useState(false);
+  const [historyComplete, setHistoryComplete] = useState(false);
+  const previousWindow = useRef<ChatMessage[]>([]);
   const [loadingEarlier, setLoadingEarlier] = useState(false);
   const [earlierFailed, setEarlierFailed] = useState(false);
   const [attempt, setAttempt] = useState(0);
@@ -44,6 +45,11 @@ export function useChat(backend: ChatBackend, uid: string | undefined, matchId: 
     if (!uid) return;
     let active = true;
     let unsubscribe: Unsubscribe | undefined;
+    // A stalled first snapshot can leave a perfectly usable back button but no way to retry.
+    // Keep listening so a delayed response still recovers without user intervention.
+    const initialRead = setTimeout(() => {
+      if (active) setStatus((current) => (current === 'loading' ? 'error' : current));
+    }, 10000);
     const key = `${uid}:${matchId}`;
     if (conversationKey.current !== key) {
       // Only a different conversation starts empty; a focus reload keeps what is on screen.
@@ -52,7 +58,8 @@ export function useChat(backend: ChatBackend, uid: string | undefined, matchId: 
       setStatus('loading');
       setMessages([]);
       setOlderMessages([]);
-      setOlderPageWasFull(false);
+      setHistoryComplete(false);
+      previousWindow.current = [];
       setLoadingEarlier(false);
       setEarlierFailed(false);
     } else {
@@ -72,6 +79,21 @@ export function useChat(backend: ChatBackend, uid: string | undefined, matchId: 
           matchId,
           (list) => {
             if (!active) return;
+            clearTimeout(initialRead);
+            // A full live query drops its oldest rows on new arrivals. Preserve the contiguous
+            // prefix so loaded history never develops a gap at the moving page boundary.
+            const previous = previousWindow.current;
+            const overlap =
+              list.length === MESSAGE_PAGE_SIZE
+                ? previous.findIndex((item) => item.id === list[0].id)
+                : -1;
+            if (overlap > 0) {
+              setOlderMessages((current) => [...current, ...previous.slice(0, overlap)]);
+            } else if (overlap < 0 && previous.length) {
+              setOlderMessages([]);
+              setHistoryComplete(false);
+            }
+            previousWindow.current = list;
             setMessages(list);
             setStatus('ready');
           },
@@ -86,15 +108,16 @@ export function useChat(backend: ChatBackend, uid: string | undefined, matchId: 
       });
 
     return () => {
+      clearTimeout(initialRead);
       active = false;
       unsubscribe?.();
     };
   }, [backend, uid, matchId, attempt]);
 
-  const combinedMessages = [...olderMessages, ...messages].filter(
-    (message, index, all) => all.findIndex((candidate) => candidate.id === message.id) === index,
+  const combinedMessages = Array.from(
+    new Map([...olderMessages, ...messages].map((message) => [message.id, message])).values(),
   );
-  const canLoadEarlier = messages.length >= MESSAGE_PAGE_SIZE || olderPageWasFull;
+  const canLoadEarlier = messages.length >= MESSAGE_PAGE_SIZE && !historyComplete;
 
   const loadEarlier = useCallback(async () => {
     if (loadingEarlier) return;
@@ -108,7 +131,7 @@ export function useChat(backend: ChatBackend, uid: string | undefined, matchId: 
         const existing = new Set(current.map((message) => message.id));
         return [...page.filter((message) => !existing.has(message.id)), ...current];
       });
-      setOlderPageWasFull(page.length >= MESSAGE_PAGE_SIZE);
+      setHistoryComplete(page.length < MESSAGE_PAGE_SIZE);
     } catch {
       setEarlierFailed(true);
     } finally {

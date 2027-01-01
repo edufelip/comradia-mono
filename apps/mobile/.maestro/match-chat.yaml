@@ -1,0 +1,69 @@
+appId: com.edufelip.comradia.dev
+name: Returning member match and chat
+tags:
+  - smoke
+---
+# Resume the first member, whose deck is untouched. The existing grant must still
+# work. The second member signed out at the end of discover.yaml.
+- runFlow: subflows/launch.yaml
+- tapOn:
+    id: welcome-cta-login
+- tapOn:
+    id: register-phone-input
+- inputText: '11987654321'
+- tapOn:
+    id: register-send-code
+- assertVisible:
+    id: verify-edit
+- runScript:
+    file: scripts/sms-code.js
+    env:
+      PHONE_NUMBER: '+5511987654321'
+- inputText: ${output.code}
+- extendedWaitUntil:
+    visible:
+      id: discover-person-seed-lucas
+    timeout: 20000
+- runScript:
+    file: scripts/peer.js
+    env:
+      ACTION: like
+- scrollUntilVisible:
+    element:
+      id: discover-like
+- tapOn:
+    id: discover-like
+- assertVisible:
+    id: match-screen
+- scrollUntilVisible:
+    element:
+      id: match-send-message
+- tapOn:
+    id: match-send-message
+- tapOn:
+    id: chat-input
+- inputText: 'Coffee on Saturday?'
+- tapOn:
+    id: chat-send
+- assertVisible: '.*Coffee on Saturday.*'
+- runScript:
+    file: scripts/peer.js
+    env:
+      ACTION: reply
+- assertVisible: '.*See you at the market.*'
+# The persisted conversation must still exist after a cold start.
+- stopApp
+- launchApp
+- runScript: scripts/settle.js
+- extendedWaitUntil:
+    visible:
+      id: discover-screen
+    timeout: 20000
+- tapOn: 'Matches(, tab, 2 of 3)?'
+- tapOn:
+    id: 'match-row-.*'
+- assertVisible: '.*Coffee on Saturday.*'
+- assertVisible: '.*See you at the market.*'
+- runFlow: subflows/launch.yaml
+- assertVisible:
+    id: welcome-cta-start

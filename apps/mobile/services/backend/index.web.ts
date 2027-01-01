@@ -29,6 +29,7 @@ import {
   onSnapshot,
   orderBy,
   query,
+  runTransaction,
   serverTimestamp,
   startAfter,
   setDoc,
@@ -42,16 +43,22 @@ import {
 import {
   connectStorageEmulator,
   deleteObject,
-  getDownloadURL,
+  getBlob,
   getStorage,
   listAll,
   ref,
   uploadBytes,
 } from 'firebase/storage';
 import { buildProfileEdits } from '@/features/profile/profile-edits';
-import { newPhotoId, PHOTO_METADATA, photoPathFor } from '@/features/profile/profile-schema';
+import {
+  newPhotoId,
+  PHOTO_MAX_BYTES,
+  PHOTO_METADATA,
+  photoPathFor,
+} from '@/features/profile/profile-schema';
 import { shouldInitializeWebAppCheck, webAppCheckConfiguration } from './app-check';
 import { chunk, DELETE_BATCH_SIZE } from './batches';
+import { watchBlockLists } from './blocked-stream';
 import {
   AUTH_EMULATOR_PORT,
   DEMO_PROJECT_ID,
@@ -78,6 +85,7 @@ import {
   reportIdFor,
   toPublicProfile,
 } from './shared';
+import { watchInvitation } from './watch-invitation';
 import type { AuthUser, Backend, ChatMessage, LikeResult, Match } from './types';
 
 const host = emulatorHost();
@@ -169,8 +177,6 @@ async function run<T>(task: () => Promise<T>): Promise<T> {
 
 type Snapshot = { id: string; data(): Record<string, unknown> };
 
-/** Download URLs per path. Photo files are never overwritten, so an entry never goes stale. */
-const photoUrls = new Map<string, Promise<string>>();
 const profiles = new Map<string, Promise<Record<string, unknown> | null>>();
 const matchProfileIds = new Map<string, Set<string>>();
 
@@ -281,6 +287,59 @@ export const backend: Backend = {
       await firebaseSignOut(auth);
     }),
 
+  onPilotAccess(uid, listener, onError) {
+    const forgetMemberData = () => {
+      profiles.clear();
+      matchProfileIds.clear();
+    };
+    const failed = () => {
+      forgetMemberData();
+      onError();
+    };
+    const invitation = doc(db, 'pilotAccess', uid);
+    const expiry = (grant: Record<string, unknown> | undefined) =>
+      grant?.active === true && grant.expiresAt instanceof Timestamp
+        ? grant.expiresAt.toMillis()
+        : null;
+    const stop = watchInvitation(
+      (notify, fail) => {
+        let confirmed = false;
+        return onSnapshot(
+          invitation,
+          { includeMetadataChanges: true },
+          (snapshot) => {
+            if (snapshot.metadata.hasPendingWrites || snapshot.metadata.fromCache) {
+              // Wait for the first server response. Losing it later must hide member content.
+              if (confirmed) fail();
+              return;
+            }
+            confirmed = true;
+            forgetMemberData();
+            notify(expiry(snapshot.data()));
+          },
+          fail,
+        );
+      },
+      // A second getDoc or watch can reuse the same stale listen target.
+      () => runTransaction(db, async (tx) => expiry((await tx.get(invitation)).data())),
+      listener,
+      failed,
+    );
+    return () => {
+      stop();
+      forgetMemberData();
+    };
+  },
+
+  // A restricted account cannot read the member data required by client cleanup.
+  // The Auth deletion trigger removes its grant and all remaining account data.
+  deleteRestrictedAccount: (uid) =>
+    run(async () => {
+      const user = auth.currentUser;
+      if (!user || user.uid !== uid) throw new BackendError('unknown');
+      await deleteUser(user);
+    }),
+
   getProfile: (uid) =>
     run(async () => {
       const snapshot = await getDoc(doc(db, 'profiles', uid));
@@ -340,17 +399,12 @@ export const backend: Backend = {
       return next;
     }),
 
-  photoUrl: (path) => {
-    let url = photoUrls.get(path);
-    if (!url) {
-      url = getDownloadURL(ref(storage, path)).catch((error: unknown) => {
-        photoUrls.delete(path);
-        throw toBackendError(error);
-      });
-      photoUrls.set(path, url);
-    }
-    return url;
-  },
+  photoUrl: (path) =>
+    run(async () => {
+      const bytes = await getBlob(ref(storage, path), PHOTO_MAX_BYTES);
+      const uri = URL.createObjectURL(bytes);
+      return { uri, release: () => URL.revokeObjectURL(uri) };
+    }),
 
   listDiscovery: (uid) =>
     run(async () => {
@@ -593,6 +647,29 @@ export const backend: Backend = {
       if (mirrorWrite) batch.set(mirrorBlockRef, { createdAt: serverTimestamp() });
       if (reportWrite || ownWrite || mirrorWrite) await batch.commit();
     }),
+
+  onBlockedUids: (uid, listener, onError) =>
+    watchBlockLists(
+      (next, fail) =>
+        onSnapshot(
+          collection(db, 'users', uid, 'blocks'),
+          { includeMetadataChanges: true },
+          next,
+          fail,
+        ),
+      (next, fail) =>
+        onSnapshot(
+          collection(db, 'blocks', uid, 'by'),
+          { includeMetadataChanges: true },
+          next,
+          fail,
+        ),
+      (ids) => {
+        for (const id of ids) profiles.delete(id);
+        listener(ids);
+      },
+      onError,
+    ),
 
   listBlockedUids: (uid) =>
     run(async () => {

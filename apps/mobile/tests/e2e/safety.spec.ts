@@ -1,7 +1,7 @@
 import { expect, test, type Page } from '@playwright/test';
 
 import { expectPathname } from './support/app';
-import { seedMessage, signUpWithPhone, uidForPhone } from './support/firebase';
+import { seedMessage, setPilotAccess, signUpWithPhone, uidForPhone } from './support/firebase';
 import { completeOnboarding } from './support/onboarding';
 
 // Must match apps/firebase/firebase.json and services/backend/config.ts.
@@ -131,6 +131,7 @@ async function createRestUser(): Promise<{ uid: string; idToken: string }> {
   );
   if (!res.ok) throw new Error(`accounts:signUp → ${res.status} ${await res.text()}`);
   const body = (await res.json()) as { localId: string; idToken: string };
+  await setPilotAccess(body.localId);
   return { uid: body.localId, idToken: body.idToken };
 }
 

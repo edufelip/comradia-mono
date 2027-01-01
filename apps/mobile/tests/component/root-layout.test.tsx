@@ -93,6 +93,7 @@ describe('RootLayout session routing', () => {
 
     expect(await screen.findByTestId('session-error')).toBeOnTheScreen();
     expect(screen.getByText(enUS['session.error.title'])).toBeOnTheScreen();
+    expect(screen.getByRole('alert')).toHaveTextContent(enUS['session.error.body']);
   });
 
   it('recovers from a failed profile read through Retry', async () => {
@@ -107,6 +108,19 @@ describe('RootLayout session routing', () => {
 
     await expectPathname(router, '/discover');
     expect(screen.getByTestId('discover-screen')).toBeOnTheScreen();
+  });
+
+  it('shows a failed exit on the session error screen and allows another attempt', async () => {
+    fakeBackend.state.failNext.set('getProfile', 'network');
+    fakeBackend.state.failNext.set('signOut', 'network');
+    restoreUser(TEST_PROFILE);
+    const router = renderRoot();
+    await router;
+    await fireEvent.press(await screen.findByTestId('session-error-sign-out'));
+    expect(await screen.findByText(enUS['profile.sign_out.error'])).toBeOnTheScreen();
+    expect(screen.getByTestId('session-error-retry')).toBeEnabled();
+    await fireEvent.press(screen.getByTestId('session-error-sign-out'));
+    await expectPathname(router, '/welcome');
   });
 
   it('leaves for /welcome when the user signs out from the error view', async () => {
@@ -233,6 +247,23 @@ describe('RootLayout session routing', () => {
     await router;
 
     await expectPathname(router, '/welcome');
+  });
+
+  it('opens the authorized chat when the initial tap arrives at startup', async () => {
+    const matchId = await seedMatch();
+    restoreUser(TEST_PROFILE);
+    notificationApi.subscribeToPushEvents.mockImplementationOnce((listener) => {
+      void Promise.resolve().then(() =>
+        listener({ kind: 'tap', data: { type: 'message', matchId, recipientUid: TEST_USER.uid } }),
+      );
+      return () => {};
+    });
+
+    const router = renderRoot();
+    await router;
+
+    await expectPathname(router, `/chat/${matchId}`);
+    expect(useSessionStore.getState().status).toBe('ready');
   });
 
   it('routes a verified notification tap to its match after checking membership and blocks', async () => {

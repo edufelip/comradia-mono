@@ -1,5 +1,6 @@
 import { act, fireEvent, renderRouter, screen, waitFor, within } from 'expo-router/testing-library';
-import { View } from 'react-native';
+import { Platform, View } from 'react-native';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import StarterScreen from '@/app/(onboarding)/starter';
 import ValuesScreen from '@/app/(onboarding)/values';
 import { useSessionStore } from '@/features/auth/session-store';
@@ -96,6 +97,24 @@ function expectedProfile() {
 }
 
 describe('StarterScreen (S4)', () => {
+  it('keeps the scroll viewport above the Android three-button navigation bar', async () => {
+    const os = Platform.OS;
+    const safeArea = jest.mocked(useSafeAreaInsets);
+    const original = safeArea.getMockImplementation();
+    try {
+      Platform.OS = 'android';
+      safeArea.mockReturnValue({ top: 24, bottom: 48, left: 0, right: 0 });
+      seedDraft();
+      await renderStarter();
+      const viewport = screen.getByTestId('onboarding-viewport');
+      expect(viewport).toHaveStyle({ paddingTop: 24, paddingBottom: 48 });
+      expect(within(viewport).getByTestId('starter-finish')).toBeOnTheScreen();
+    } finally {
+      Platform.OS = os;
+      if (original) safeArea.mockImplementation(original);
+    }
+  });
+
   it('shows step 3 of 3 with back, the prompt picker and the chosen prompt card', async () => {
     seedDraft();
     await renderStarter();
@@ -134,7 +153,11 @@ describe('StarterScreen (S4)', () => {
     seedDraft();
     await renderStarter();
 
+    const question = screen.getByTestId('starter-prompt-motion');
+    const answer = screen.getByTestId('starter-answer');
     await press('prompt-green_flag');
+    expect(question).toHaveTextContent(enUS['onboarding.prompt.green_flag']);
+    expect(answer).toBeOnTheScreen();
 
     expect(store().promptId).toBe('green_flag');
     expect(screen.getByTestId('prompt-green_flag')).toBeChecked();
@@ -256,6 +279,33 @@ describe('StarterScreen (S4)', () => {
     const calls = fakeBackend.callsTo('saveOnboarding');
     expect(calls[0].args[2]).toBeNull();
     expect(useSessionStore.getState().profile?.photoPath).toBeNull();
+  });
+
+  it('locks the submitted answers until a failed save can be retried', async () => {
+    seedDraft({ promptAnswer: 'Sunday lunch' });
+    await renderStarter();
+    let fail!: () => void;
+    const save = jest.spyOn(fakeBackend.backend, 'saveOnboarding').mockImplementationOnce(
+      () =>
+        new Promise((_, reject) => {
+          fail = () => reject(new Error('offline'));
+        }),
+    );
+    try {
+      await press('starter-finish');
+      expect(screen.getByTestId('prompt-green_flag')).toBeDisabled();
+      expect(screen.getByTestId('starter-answer')).toHaveProp('editable', false);
+      expect(screen.getByTestId('starter-consent-toggle')).toBeDisabled();
+      expect(screen.queryByTestId('onboarding-back')).toBeNull();
+      await act(() => fail());
+      expect(screen.getByTestId('starter-answer')).toHaveProp('editable', true);
+      expect(screen.getByTestId('starter-consent-toggle')).toBeEnabled();
+      expect(screen.getByTestId('onboarding-back')).toBeOnTheScreen();
+      await press('prompt-green_flag');
+      expect(store().promptAnswer).toBe('Sunday lunch');
+    } finally {
+      save.mockRestore();
+    }
   });
 
   it('keeps the draft and explains a failed save', async () => {

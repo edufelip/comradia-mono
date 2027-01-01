@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import test from 'node:test';
-import { canEnroll, pilot, requestInvite } from './pilot.mjs';
+import { bindInviteForm, canEnroll, pilot, requestInvite } from './pilot.mjs';
 
 const html = readFileSync(new URL('./index.html', import.meta.url), 'utf8');
 const origin = 'https://pilot.example';
@@ -99,4 +99,80 @@ test('a stale consent notice requires a reload', async () => {
     requestInvite(approved, origin, entry, async () => new Response(null, { status: 409 })),
     /Notice changed/,
   );
+});
+
+test('pilot availability precedes the demo and explains choice privacy', () => {
+  assert.match(html, /Inscrições fechadas[\s\S]*Conversa fictícia[\s\S]*Sua escolha fica só nesta página/);
+});
+
+function inviteFixture(submit) {
+  let focus;
+  const controls = { disabled: false };
+  const button = { focus: () => { focus = 'submit'; } };
+  const status = { focus: () => { focus = 'status'; } };
+  const reload = { hidden: true };
+  const form = {
+    elements: {
+      city: { value: entry.city }, email: { value: entry.email },
+      adult: { checked: true }, consent: { checked: true },
+    },
+    querySelector: (selector) => selector === 'fieldset' ? controls : button,
+    reportValidity: () => true,
+    remove() { this.removed = true; },
+  };
+  bindInviteForm(form, status, reload, submit);
+  return { form, controls, status, reload, focus: () => focus,
+    send: () => form.onsubmit({ preventDefault() {} }) };
+}
+
+test('changed notice retires the old form and offers reload without resubmitting', async () => {
+  let calls = 0;
+  const ui = inviteFixture(async () => {
+    calls++;
+    throw new Error('Notice changed');
+  });
+  await ui.send();
+  await ui.send();
+  assert.equal(calls, 1);
+  assert.equal(ui.form.removed, true);
+  assert.equal(ui.reload.hidden, false);
+  assert.match(ui.status.textContent, /Recarregue/);
+  assert.equal(ui.focus(), 'status');
+});
+
+test('double submit is ignored, failure allows retry and success focuses confirmation', async () => {
+  let calls = 0;
+  const ui = inviteFixture(async (fields) => {
+    assert.deepEqual(fields, entry);
+    if (++calls === 1) throw new Error('offline');
+  });
+  await Promise.all([ui.send(), ui.send()]);
+  assert.equal(calls, 1);
+  assert.equal(ui.controls.disabled, false);
+  assert.equal(ui.focus(), 'submit');
+  assert.match(ui.status.textContent, /Tente novamente/);
+  await ui.send();
+  assert.equal(calls, 2);
+  assert.equal(ui.form.removed, true);
+  assert.equal(ui.reload.hidden, true);
+  assert.equal(ui.focus(), 'status');
+  assert.match(ui.status.textContent, /Pedido recebido/);
+});
+
+test('closing intake while the form is open stops retries and never confirms a request', async () => {
+  let calls = 0;
+  const ui = inviteFixture((fields) =>
+    requestInvite(approved, origin, fields, async () => {
+      calls++;
+      return new Response('Not Found', { status: 404 });
+    }),
+  );
+  await ui.send();
+  await ui.send();
+  assert.equal(calls, 1);
+  assert.equal(ui.form.removed, true);
+  assert.equal(ui.reload.hidden, true);
+  assert.match(ui.status.textContent, /Inscrições fechadas/);
+  assert.doesNotMatch(ui.status.textContent, /Pedido recebido|Tente novamente/);
+  assert.equal(ui.focus(), 'status');
 });

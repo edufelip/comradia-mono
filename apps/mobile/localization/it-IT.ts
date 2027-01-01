@@ -173,6 +173,7 @@ export const itIT: Record<TranslationKey, string> = {
   'auth.google': 'Continua con Google',
   'auth.or_phone': 'oppure usa il tuo numero di telefono',
   'auth.phone_label': 'Numero di telefono',
+  'auth.phone_hint': 'Inserisci 10 o 11 cifre, prefisso locale incluso.',
   'auth.phone_placeholder': '(11) 98765-4321',
   'auth.country_code_label': 'Prefisso internazionale {code}',
   'auth.send_code': 'Invia il codice via SMS',
@@ -242,6 +243,7 @@ export const itIT: Record<TranslationKey, string> = {
   'onboarding.union.app_workers': 'Lavoro tramite app',
   'onboarding.values.title': 'Valori e passioni.',
   'onboarding.values.lede': 'Scegline da 3 a 5. Metteremo in risalto quelli che condividete.',
+  'onboarding.values.limit': 'Per scegliere un altro valore, deselezionane prima uno.',
   'onboarding.values.count': '{count}/5',
   'onboarding.values.climate_outdoors': 'Clima e natura',
   'onboarding.values.public_transit': 'Trasporto pubblico',
@@ -275,6 +277,10 @@ export const itIT: Record<TranslationKey, string> = {
   'onboarding.consent.toggle':
     "Acconsento a che Comradia tratti i miei valori politici, l'iscrizione al sindacato e le mie preferenze di incontro per l'abbinamento.",
   'onboarding.consent.privacy_link': "Leggi l'informativa sulla privacy",
+  'pilot.title': 'Serve un invito',
+  'pilot.body':
+    'Ti serve un invito valido per l’account con cui hai effettuato l’accesso. L’accesso si aggiorna automaticamente.',
+  'pilot.switch': 'Per cambiare account, esci prima.',
   'session.error.title': 'Impossibile caricare il tuo profilo.',
   'session.error.body': 'Controlla la connessione e riprova.',
   'session.error.retry': 'Riprova',
@@ -308,15 +314,17 @@ export const itIT: Record<TranslationKey, string> = {
   'profile.delete_account': 'Elimina il mio account',
   'profile.delete.title': 'Vuoi eliminare il tuo account?',
   'profile.delete.body':
-    'Il tuo profilo, le affinità e i messaggi verranno eliminati. L’operazione è irreversibile.',
-  'profile.delete.confirm': 'Elimina tutto',
+    'Il tuo profilo, le affinità e i messaggi verranno eliminati. L’operazione è irreversibile. Le segnalazioni possono essere conservate.',
+  'profile.delete.confirm': 'Elimina il mio account',
   'profile.delete.cancel': 'Mantieni il mio account',
-  'profile.delete.error': 'Impossibile eliminare il tuo account. Riprova.',
+  'profile.delete.error':
+    'Non è stato possibile completare l’eliminazione dell’account. Alcuni dati potrebbero essere già stati eliminati. Riprova.',
   'profile.delete.reauth':
     'Per la tua sicurezza, esci e accedi di nuovo prima di eliminare l’account.',
   'discover.values_label': 'VALORI E PASSIONI',
   'discover.loading': 'Ricerca di persone vicino a te…',
   'discover.error': 'Impossibile caricare i profili. Controlla la connessione.',
+  'discover.choice_error': 'La tua scelta non è stata salvata. Riprova.',
   'discover.retry': 'Riprova',
   'discover.empty.refresh': 'Aggiorna',
   'onboarding.basics.section': 'Qualcosa su di te',
@@ -331,7 +339,7 @@ export const itIT: Record<TranslationKey, string> = {
     'Le persone bloccate non possono contattarti e scompaiono da Scopri e dalle tue affinità.',
   'safety.block.action': 'Blocca {name}',
   'safety.block.confirm_text':
-    'Vuoi bloccare {name}? Puoi annullare questa azione solo ricominciando da capo.',
+    'Vuoi bloccare {name}? Puoi sbloccare questa persona in Profilo → Persone bloccate.',
   'safety.block.confirm': 'Sì, blocca',
   'safety.block.cancel': 'Annulla',
   'safety.report.title': 'Segnala',

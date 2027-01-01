@@ -1,5 +1,4 @@
 import AsyncStorage from '@react-native-async-storage/async-storage';
-import Constants from 'expo-constants';
 import { getApp } from '@react-native-firebase/app';
 import { initializeAppCheck } from '@react-native-firebase/app-check';
 import {
@@ -40,7 +39,7 @@ import {
 import {
   connectStorageEmulator,
   deleteObject,
-  getDownloadURL,
+  writeToFile,
   getStorage,
   listAll,
   putFile,
@@ -48,7 +47,9 @@ import {
 } from '@react-native-firebase/storage';
 import { GoogleSignin } from '@react-native-google-signin/google-signin';
 import * as AppleAuthentication from 'expo-apple-authentication';
+import Constants from 'expo-constants';
 import * as Crypto from 'expo-crypto';
+import { cacheDirectory, deleteAsync } from 'expo-file-system/legacy';
 import { Platform } from 'react-native';
 import {
   resumeNotificationsAfterAccountDeletionFailure,
@@ -59,11 +60,12 @@ import { buildProfileEdits } from '@/features/profile/profile-edits';
 import { newPhotoId, PHOTO_METADATA, photoPathFor } from '@/features/profile/profile-schema';
 import { appCheckProviderOptions } from './app-check';
 import { chunk, DELETE_BATCH_SIZE } from './batches';
+import { watchBlockLists } from './blocked-stream';
 import {
   AUTH_EMULATOR_PORT,
   DISCOVERY_PAGE_SIZE,
   emulatorHost,
-  FIRESTORE_EMULATOR_PORT,
+  nativeFirestorePort,
   STORAGE_EMULATOR_PORT,
 } from './config';
 import { BackendError, toBackendError } from './errors';
@@ -108,7 +110,7 @@ const storage = getStorage();
 
 if (host) {
   connectAuthEmulator(auth, `http://${host}:${AUTH_EMULATOR_PORT}`);
-  connectFirestoreEmulator(db, host, FIRESTORE_EMULATOR_PORT);
+  connectFirestoreEmulator(db, host, nativeFirestorePort(host, Platform.OS));
   connectStorageEmulator(storage, host, STORAGE_EMULATOR_PORT);
 }
 
@@ -136,8 +138,6 @@ async function run<T>(task: () => Promise<T>): Promise<T> {
   }
 }
 
-/** Download URLs per path. Photo files are never overwritten, so an entry never goes stale. */
-const photoUrls = new Map<string, Promise<string>>();
 const profiles = new Map<string, Promise<Record<string, unknown> | null>>();
 const matchProfileIds = new Map<string, Set<string>>();
 
@@ -292,6 +292,51 @@ export const backend: Backend = {
       await firebaseSignOut(auth);
     }),
 
+  onPilotAccess(uid, listener, onError) {
+    let confirmed = false;
+    const forgetMemberData = () => {
+      profiles.clear();
+      matchProfileIds.clear();
+    };
+    const failed = () => {
+      forgetMemberData();
+      onError();
+    };
+    const stop = onSnapshot(
+      doc(db, 'pilotAccess', uid),
+      { includeMetadataChanges: true },
+      (snapshot) => {
+        if (snapshot.metadata.hasPendingWrites || snapshot.metadata.fromCache) {
+          // Wait for the first server response. Losing it later must hide member content.
+          if (confirmed) failed();
+          return;
+        }
+        confirmed = true;
+        forgetMemberData();
+        const grant = snapshot.data();
+        listener(
+          grant?.active === true && grant.expiresAt instanceof Timestamp
+            ? grant.expiresAt.toMillis()
+            : null,
+        );
+      },
+      failed,
+    );
+    return () => {
+      stop();
+      forgetMemberData();
+    };
+  },
+
+  // A restricted account cannot read the member data required by client cleanup.
+  // The Auth deletion trigger removes its grant and all remaining account data.
+  deleteRestrictedAccount: (uid) =>
+    run(async () => {
+      const user = auth.currentUser;
+      if (!user || user.uid !== uid) throw new BackendError('unknown');
+      await user.delete();
+    }),
+
   getProfile: (uid) =>
     run(async () => {
       const snapshot = await getDoc(doc(db, 'profiles', uid));
@@ -351,17 +396,23 @@ export const backend: Backend = {
       return next;
     }),
 
-  photoUrl: (path) => {
-    let url = photoUrls.get(path);
-    if (!url) {
-      url = getDownloadURL(ref(storage, path)).catch((error: unknown) => {
-        photoUrls.delete(path);
-        throw toBackendError(error);
-      });
-      photoUrls.set(path, url);
-    }
-    return url;
-  },
+  photoUrl: (path) =>
+    run(async () => {
+      // RN Firebase does not implement getBlob. Its download task uses the
+      // current Auth/App Check credentials, without creating a bearer URL.
+      if (!cacheDirectory) throw new BackendError('unknown');
+      const uri = cacheDirectory + 'portrait-' + Crypto.randomUUID() + '.jpg';
+      const release = () => {
+        void deleteAsync(uri, { idempotent: true }).catch(() => undefined);
+      };
+      try {
+        await writeToFile(ref(storage, path), uri);
+        return { uri, release };
+      } catch (error) {
+        release();
+        throw error;
+      }
+    }),
 
   listDiscovery: (uid) =>
     run(async () => {
@@ -607,6 +658,29 @@ export const backend: Backend = {
       if (mirrorWrite) batch.set(mirrorBlockRef, { createdAt: serverTimestamp() });
       if (reportWrite || ownWrite || mirrorWrite) await batch.commit();
     }),
+
+  onBlockedUids: (uid, listener, onError) =>
+    watchBlockLists(
+      (next, fail) =>
+        onSnapshot(
+          collection(db, 'users', uid, 'blocks'),
+          { includeMetadataChanges: true },
+          next,
+          fail,
+        ),
+      (next, fail) =>
+        onSnapshot(
+          collection(db, 'blocks', uid, 'by'),
+          { includeMetadataChanges: true },
+          next,
+          fail,
+        ),
+      (ids) => {
+        for (const id of ids) profiles.delete(id);
+        listener(ids);
+      },
+      onError,
+    ),
 
   listBlockedUids: (uid) =>
     run(async () => {

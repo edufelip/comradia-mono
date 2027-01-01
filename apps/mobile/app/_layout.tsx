@@ -3,25 +3,34 @@ import { GeistMono_500Medium } from '@expo-google-fonts/geist-mono';
 import { DarkTheme, DefaultTheme, ThemeProvider } from '@react-navigation/native';
 import { useFonts } from 'expo-font';
 import { Stack } from 'expo-router';
+import Head from 'expo-router/head';
 import { StatusBar } from 'expo-status-bar';
 import { useEffect, useState } from 'react';
-import { ActivityIndicator, View } from 'react-native';
+import { ActivityIndicator, Platform } from 'react-native';
 import { useReducedMotion } from 'react-native-reanimated';
+import { DsStateFade } from '@/components/ds/motion/DsStateFade';
+import { useStackMotion } from '@/components/ds/motion/RouteMotion';
 import { getDsTheme } from '@/constants/design-system';
 import { DS_MOTION } from '@/constants/motion';
+import { PilotAccessView } from '@/features/auth/pilot-access-view';
 import { SessionErrorView } from '@/features/auth/session-error-view';
 import { useSessionStore } from '@/features/auth/session-store';
 import { useSessionSync } from '@/features/auth/use-session-sync';
 import { CelebrationBridge } from '@/features/gamification/CelebrationBridge';
 import { GamificationProvider } from '@/features/gamification/provider';
-import { RatingSessionBridge } from '@/features/store-rating/RatingBanner';
 import { PushNotificationBridge } from '@/features/notifications/PushNotificationBridge';
+import { RatingSessionBridge } from '@/features/store-rating/RatingBanner';
 import { useColorScheme } from '@/hooks/use-color-scheme';
 import { LocaleProvider } from '@/localization/locale-context';
 
 export default function RootLayout() {
   return (
     <LocaleProvider>
+      {Platform.OS === 'web' && (
+        <Head>
+          <title>Comradia</title>
+        </Head>
+      )}
       <GamificationProvider>
         <RootLayoutContent />
       </GamificationProvider>
@@ -30,6 +39,7 @@ export default function RootLayout() {
 }
 
 function RootLayoutContent() {
+  const screenLayout = useStackMotion();
   const reduceMotion = useReducedMotion();
   const colorScheme = useColorScheme();
   const scheme = colorScheme === 'dark' ? 'dark' : 'light';
@@ -52,7 +62,8 @@ function RootLayoutContent() {
 
   if ((!fontsLoaded && !fontError && !fontLoadTimedOut) || status === 'loading') {
     return (
-      <View
+      <DsStateFade
+        enter
         style={{
           flex: 1,
           alignItems: 'center',
@@ -61,7 +72,18 @@ function RootLayoutContent() {
         }}
       >
         <ActivityIndicator color={ds.color.accentPrimary} testID="session-loading" />
-      </View>
+      </DsStateFade>
+    );
+  }
+
+  if (status === 'restricted') {
+    return (
+      <>
+        <DsStateFade enter style={{ flex: 1 }}>
+          <PilotAccessView />
+        </DsStateFade>
+        <StatusBar style={scheme === 'dark' ? 'light' : 'dark'} />
+      </>
     );
   }
 
@@ -81,46 +103,57 @@ function RootLayoutContent() {
   return (
     <ThemeProvider value={navTheme}>
       {status === 'error' ? (
-        <SessionErrorView />
+        <DsStateFade enter style={{ flex: 1 }}>
+          <SessionErrorView />
+        </DsStateFade>
       ) : (
         // Exactly one group is reachable per session state; flipping the state moves the
         // user to that group's first screen (docs/architecture.md, "Routing").
-        <Stack
-          screenOptions={{
-            headerShown: false,
-            animation: reduceMotion ? 'none' : 'slide_from_right',
-            animationDuration: DS_MOTION.duration.standard,
-          }}
-        >
-          <Stack.Screen name="index" />
-          <Stack.Protected guard={status === 'signedOut'}>
-            <Stack.Screen name="(auth)" />
-          </Stack.Protected>
-          <Stack.Protected guard={status === 'needsOnboarding'}>
-            <Stack.Screen name="(onboarding)" />
-          </Stack.Protected>
-          <Stack.Protected guard={status === 'ready'}>
-            <Stack.Screen name="(tabs)" />
-            <Stack.Screen
-              name="match/[id]"
-              options={{
-                presentation: 'modal',
-                animation: reduceMotion ? 'none' : 'slide_from_bottom',
-              }}
-            />
-            <Stack.Screen name="chat/[id]" />
-            <Stack.Screen name="cravos" />
-            <Stack.Screen name="conquista/[id]" options={{ presentation: 'fullScreenModal' }} />
-            <Stack.Screen name="blocked" />
-            <Stack.Screen
-              name="safety/[uid]"
-              options={{
-                presentation: 'modal',
-                animation: reduceMotion ? 'none' : 'slide_from_bottom',
-              }}
-            />
-          </Stack.Protected>
-        </Stack>
+        <DsStateFade style={{ flex: 1 }} enter stateKey={status}>
+          <Stack
+            screenLayout={screenLayout}
+            screenOptions={{
+              headerShown: false,
+              animation: reduceMotion ? 'none' : 'slide_from_right',
+              animationDuration: DS_MOTION.duration.standard,
+            }}
+          >
+            <Stack.Screen name="index" />
+            <Stack.Protected guard={status === 'signedOut'}>
+              <Stack.Screen name="(auth)" />
+            </Stack.Protected>
+            <Stack.Protected guard={status === 'needsOnboarding'}>
+              <Stack.Screen name="(onboarding)" />
+            </Stack.Protected>
+            <Stack.Protected guard={status === 'ready'}>
+              <Stack.Screen name="(tabs)" options={{ animationTypeForReplace: 'pop' }} />
+              <Stack.Screen
+                name="match/[id]"
+                options={{
+                  presentation: 'modal',
+                  animation: reduceMotion ? 'none' : 'slide_from_bottom',
+                }}
+              />
+              <Stack.Screen name="chat/[id]" />
+              <Stack.Screen name="cravos" />
+              <Stack.Screen
+                name="conquista/[id]"
+                options={{
+                  presentation: 'fullScreenModal',
+                  animation: reduceMotion ? 'none' : 'slide_from_bottom',
+                }}
+              />
+              <Stack.Screen name="blocked" />
+              <Stack.Screen
+                name="safety/[uid]"
+                options={{
+                  presentation: 'modal',
+                  animation: reduceMotion ? 'none' : 'slide_from_bottom',
+                }}
+              />
+            </Stack.Protected>
+          </Stack>
+        </DsStateFade>
       )}
       <RatingSessionBridge />
       <CelebrationBridge />
